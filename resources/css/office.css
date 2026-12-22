@@ -51,6 +51,37 @@
     background: #5cc0f0;
 }
 
+/* The page and long lists scroll with a floating pill, like the website. */
+.content-sheet::-webkit-scrollbar {
+    width: 12px;
+}
+
+.content-sheet .overflow-y-auto::-webkit-scrollbar,
+.content-sheet .overflow-x-auto::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.content-sheet::-webkit-scrollbar-track,
+.content-sheet .overflow-y-auto::-webkit-scrollbar-track,
+.content-sheet .overflow-x-auto::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.content-sheet::-webkit-scrollbar-thumb,
+.content-sheet .overflow-y-auto::-webkit-scrollbar-thumb,
+.content-sheet .overflow-x-auto::-webkit-scrollbar-thumb {
+    min-height: 56px;
+    border: 3px solid transparent;
+    border-radius: var(--o-radius-pill);
+    background: var(--o-primary) padding-box;
+}
+
+.content-sheet .overflow-y-auto::-webkit-scrollbar-thumb,
+.content-sheet .overflow-x-auto::-webkit-scrollbar-thumb {
+    border-width: 2px;
+}
+
 .app-shell {
     position: fixed;
     inset: 0;

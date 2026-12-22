@@ -252,6 +252,8 @@ export const technologies: {
             { name: 'Java', logo: 'openjdk' },
             { name: 'TypeScript', logo: 'typescript' },
             { name: 'JavaScript', logo: 'javascript' },
+            { name: 'Python', logo: 'python' },
+            { name: 'Dart', logo: 'dart' },
         ],
     },
     {

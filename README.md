@@ -97,5 +97,4 @@ pnpm build
 | `resources/js/pages/{site,office}` | Pages |
 | `resources/js/data/site.ts` | Website text, technologies, contact details and social links |
 | `resources/js/components/icon.tsx` | Every icon used in the project |
-| `resources/js/lang/sw.json` | Swahili translations of the office, still empty |
 | `docs/design` | The original Home page design |
