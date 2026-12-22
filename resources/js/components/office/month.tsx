@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { Icon } from '@/components/icon';
+import { formatMonth } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
@@ -35,8 +36,6 @@ export function MonthNav({
     month: string;
     onChange: (month: string) => void;
 }) {
-    const [y, m] = month.split('-').map(Number);
-
     return (
         <div className="flex items-center gap-2">
             <button
@@ -48,10 +47,7 @@ export function MonthNav({
                 <Icon name="CaretLeft" />
             </button>
             <span className="min-w-36 text-center font-semibold">
-                {new Date(y, m - 1).toLocaleDateString('en-GB', {
-                    month: 'long',
-                    year: 'numeric',
-                })}
+                {formatMonth(month)}
             </span>
             <button
                 type="button"

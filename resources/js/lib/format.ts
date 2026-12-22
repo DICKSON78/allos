@@ -40,6 +40,16 @@ export function formatMoney(amount: number, currency: string): string {
     })}`;
 }
 
+/** "2026-11-01" or "2026-11" -> "November 2026" */
+export function formatMonth(value: string): string {
+    const [y, m] = value.split('-').map(Number);
+
+    return new Date(y, m - 1).toLocaleDateString('en-GB', {
+        month: 'long',
+        year: 'numeric',
+    });
+}
+
 /** Local date as YYYY-MM-DD, optionally shifted by days. */
 export function isoDate(shift = 0): string {
     const d = new Date();

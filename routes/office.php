@@ -12,7 +12,12 @@ use App\Http\Controllers\Office\ExpenseController;
 use App\Http\Controllers\Office\InvoiceController;
 use App\Http\Controllers\Office\JobApplicationController;
 use App\Http\Controllers\Office\LeaveController;
+use App\Http\Controllers\Office\LoanController;
 use App\Http\Controllers\Office\OfficeController;
+use App\Http\Controllers\Office\OvertimeController;
+use App\Http\Controllers\Office\PayEmployeeController;
+use App\Http\Controllers\Office\PayrollController;
+use App\Http\Controllers\Office\PayStructureController;
 use App\Http\Controllers\Office\PeopleController;
 use App\Http\Controllers\Office\PortfolioController;
 use App\Http\Controllers\Office\PostController;
@@ -108,6 +113,82 @@ Route::controller(LeaveController::class)->group(function () {
     Route::post('leave/{leave}/cancel', 'cancel');
     Route::post('leave-types', 'storeType')->middleware('can:people.manage');
     Route::put('leave-types/{type}', 'updateType')->middleware('can:people.manage');
+});
+
+// Payroll. Only paid payslips of their own are open to everyone.
+Route::get('my-pay', [PayrollController::class, 'mine']);
+Route::get('payslips/{payslip}/pdf', [PayrollController::class, 'payslipPdf']);
+Route::controller(OvertimeController::class)->group(function () {
+    Route::get('overtime', 'index');
+    Route::post('overtime', 'store');
+    Route::put('overtime/{overtime}', 'update');
+    Route::post('overtime/{overtime}/decide', 'decide');
+    Route::post('overtime/{overtime}/cancel', 'cancel');
+});
+Route::controller(LoanController::class)->group(function () {
+    Route::get('loans', 'index');
+    Route::post('loans', 'store');
+    Route::put('loans/{loan}', 'update');
+    Route::post('loans/{loan}/decide', 'decide');
+    Route::post('loans/{loan}/cancel', 'cancel');
+    Route::middleware('can:payroll.manage')->group(function () {
+        Route::post('loans/{loan}/pay-out', 'payOut');
+        Route::post('loans/{loan}/repayments', 'repay');
+        Route::delete('loans/{loan}/repayments/{repayment}', 'destroyRepayment');
+    });
+});
+Route::prefix('payroll')->middleware('can:payroll.view')->group(function () {
+    Route::controller(PayrollController::class)->group(function () {
+        Route::get('/', 'index');
+        Route::get('years/{year}', 'annual')->whereNumber('year');
+        Route::get('rates', 'rates');
+        Route::get('runs/{run}', 'show');
+        Route::get('runs/{run}/export/{report}', 'export');
+        Route::get('payslips/{payslip}', 'payslip');
+        Route::middleware('can:payroll.manage')->group(function () {
+            Route::put('rates', 'updateRates');
+            Route::post('runs', 'store');
+            Route::post('runs/{run}/calculate', 'calculate');
+            Route::post('runs/{run}/submit', 'submit');
+            Route::post('runs/{run}/pay', 'pay');
+            Route::delete('runs/{run}', 'destroy');
+            Route::post('runs/{run}/adjustments', 'storeAdjustment');
+            Route::put('runs/{run}/adjustments/{adjustment}', 'updateAdjustment')->withoutScopedBindings();
+            Route::delete('runs/{run}/adjustments/{adjustment}', 'destroyAdjustment')->withoutScopedBindings();
+        });
+        Route::middleware('can:payroll.approve')->group(function () {
+            Route::post('runs/{run}/decide', 'decide');
+            Route::post('runs/{run}/reopen', 'reopen');
+        });
+    });
+    Route::controller(PayEmployeeController::class)->group(function () {
+        Route::get('employees', 'index');
+        Route::get('employees/{user}', 'show');
+        Route::get('salaries', 'salaries');
+        Route::post('salaries/decide', 'decide')->middleware('can:payroll.approve');
+        Route::middleware('can:payroll.manage')->group(function () {
+            Route::put('employees/{user}', 'update');
+            Route::post('employees/{user}/salaries', 'propose');
+            Route::post('employees/{user}/components', 'storeComponent');
+            Route::put('employees/{user}/components/{component}', 'updateComponent')->withoutScopedBindings();
+            Route::delete('employees/{user}/components/{component}', 'destroyComponent')->withoutScopedBindings();
+            Route::post('salaries/review', 'review');
+            Route::delete('salaries/{revision}', 'withdraw');
+        });
+    });
+    Route::controller(PayStructureController::class)->group(function () {
+        Route::get('structure', 'index');
+        Route::middleware('can:payroll.manage')->group(function () {
+            Route::post('grades', 'storeGrade');
+            Route::put('grades/{grade}', 'updateGrade');
+            Route::delete('grades/{grade}', 'destroyGrade');
+            Route::post('grades/{grade}/components', 'attach');
+            Route::delete('grades/{grade}/components/{component}', 'detach')->withoutScopedBindings();
+            Route::post('components', 'storeComponent');
+            Route::put('components/{component}', 'updateComponent');
+            Route::delete('components/{component}', 'destroyComponent');
+        });
+    });
 });
 
 // Finance

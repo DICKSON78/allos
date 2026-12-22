@@ -63,5 +63,6 @@ class DemoSeeder extends Seeder
         Folder::create(['name' => 'HR files', 'roles' => ['HR'], 'created_by' => $admin->id]);
         $invoice = Invoice::create(['number' => 'INV-'.now()->year.'-0001', 'client_id' => $client->id, 'project_id' => $project->id, 'issued_on' => today(), 'due_on' => today()->addDays(30), 'currency' => 'TZS', 'tax_basis_points' => 1800, 'subtotal' => 1000000, 'tax' => 180000, 'total' => 1180000, 'status' => 'sent']);
         $invoice->items()->create(['description' => 'Sample service', 'quantity' => 1, 'unit_price' => 1000000]);
+        $this->call(PayrollDemoSeeder::class);
     }
 }

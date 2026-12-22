@@ -19,6 +19,7 @@ type Props = {
     balances: {
         id: number;
         name: string;
+        paid: boolean;
         allowance: number;
         approved: number;
         pending: number;
@@ -50,6 +51,11 @@ export default function Leave({ balances, types, requests }: Props) {
             min: '0',
             required: true,
         },
+        {
+            name: 'paid',
+            label: 'The salary continues during this leave',
+            type: 'checkbox',
+        },
     ];
 
     return (
@@ -66,6 +72,7 @@ export default function Leave({ balances, types, requests }: Props) {
                         variant="outline"
                         title={t('Add leave type')}
                         fields={typeFields}
+                        initial={{ paid: true }}
                         action="/office/leave-types"
                     />
                 )}
@@ -126,6 +133,7 @@ export default function Leave({ balances, types, requests }: Props) {
                                     initial={{
                                         name: b.name,
                                         days_per_year: b.allowance,
+                                        paid: b.paid,
                                     }}
                                     action={`/office/leave-types/${b.id}`}
                                     method="put"
@@ -139,6 +147,11 @@ export default function Leave({ balances, types, requests }: Props) {
                                 {t('of :n days left', { n: b.allowance })}
                             </span>
                         </p>
+                        {!b.paid && (
+                            <p className="mt-1 text-xs text-(--o-muted)">
+                                {t('Unpaid: taken off the salary')}
+                            </p>
+                        )}
                         {b.pending > 0 && (
                             <p className="mt-1 text-xs text-(--o-muted)">
                                 {t(':n days waiting for approval', {

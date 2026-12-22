@@ -20,6 +20,7 @@ export type FieldDef = {
         | 'password'
         | 'number'
         | 'date'
+        | 'month'
         | 'datetime-local'
         | 'url'
         | 'time'
@@ -186,7 +187,10 @@ function FormField({
                     f.type === 'password' ? 'new-password' : undefined
                 }
                 className="form-input"
-                placeholder={f.placeholder}
+                placeholder={
+                    f.placeholder ??
+                    (f.type === 'month' ? 'YYYY-MM' : undefined)
+                }
                 step={f.step}
                 min={f.min}
                 max={f.max}

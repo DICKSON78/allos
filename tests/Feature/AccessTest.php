@@ -14,13 +14,13 @@ class AccessTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const PAGES = ['', 'projects', 'my-tasks', 'chat', 'people', 'attendance', 'leave', 'expenses', 'purchases', 'documents', 'assets', 'calendar', 'announcements', 'visitors', 'notifications'];
+    private const PAGES = ['', 'projects', 'my-tasks', 'chat', 'people', 'attendance', 'leave', 'expenses', 'purchases', 'documents', 'assets', 'calendar', 'announcements', 'visitors', 'notifications', 'my-pay', 'loans', 'overtime'];
 
-    private const RESTRICTED = ['invoices' => ['Admin', 'Finance'], 'invoices/create' => ['Admin', 'Finance'], 'leads' => ['Admin', 'Manager'], 'clients' => ['Admin', 'Manager'], 'posts' => ['Admin', 'Manager'], 'portfolio' => ['Admin', 'Manager'], 'vacancies' => ['Admin', 'Manager', 'HR'], 'reports' => ['Admin', 'Manager', 'HR', 'Finance'], 'settings' => ['Admin']];
+    private const RESTRICTED = ['invoices' => ['Admin', 'Finance'], 'invoices/create' => ['Admin', 'Finance'], 'leads' => ['Admin', 'Manager'], 'clients' => ['Admin', 'Manager'], 'posts' => ['Admin', 'Manager'], 'portfolio' => ['Admin', 'Manager'], 'vacancies' => ['Admin', 'Manager', 'HR'], 'reports' => ['Admin', 'Manager', 'HR', 'Finance', 'Director'], 'payroll' => ['Admin', 'HR', 'Finance', 'Director'], 'settings' => ['Admin']];
 
     public static function roles(): array
     {
-        return [['Admin'], ['Manager'], ['HR'], ['Finance'], ['Staff']];
+        return [['Admin'], ['Manager'], ['HR'], ['Finance'], ['Staff'], ['Director']];
     }
 
     #[DataProvider('roles')]

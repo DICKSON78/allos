@@ -9,6 +9,7 @@ use App\Models\Invoice;
 use App\Models\LeaveRequest;
 use App\Models\Project;
 use App\Models\TimeLog;
+use App\Support\Csv;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -44,24 +45,7 @@ class ReportController extends Controller
         [$from, $to] = $this->range($request);
         [$head, $rows] = $this->{$report}($from, $to);
 
-        return response()->streamDownload(function () use ($head, $rows) {
-            $out = fopen('php://output', 'w');
-            fputcsv($out, $head, escape: '');
-
-            foreach ($rows as $row) {
-                fputcsv($out, array_map(self::cell(...), $row), escape: '');
-            }
-
-            fclose($out);
-        }, "{$report}-{$from->toDateString()}-{$to->toDateString()}.csv", ['Content-Type' => 'text/csv; charset=UTF-8']);
-    }
-
-    /** Stops spreadsheets from running user text as a formula. */
-    public static function cell(mixed $value): string
-    {
-        $value = (string) $value;
-
-        return $value !== '' && ! is_numeric($value) && str_contains("=+-@\t\r", $value[0]) ? "'".$value : $value;
+        return Csv::download("{$report}-{$from->toDateString()}-{$to->toDateString()}", $head, $rows);
     }
 
     private function attendance($from, $to): array

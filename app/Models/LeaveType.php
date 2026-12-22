@@ -7,6 +7,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class LeaveType extends Model
 {
+    protected function casts(): array
+    {
+        return ['paid' => 'boolean'];
+    }
+
     public function requests(): HasMany
     {
         return $this->hasMany(LeaveRequest::class);

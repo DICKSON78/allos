@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/components/icon';
 import {
@@ -124,7 +125,7 @@ export function StatTile({
 }
 
 const tones: Record<string, string> = {
-    warning: 'pending planning on_hold review partial contacted qualified repair high proposal draft medium',
+    warning: 'pending submitted planning on_hold review partial contacted qualified repair high proposal draft medium',
     danger: 'rejected overdue lost urgent retired expired',
     gray: 'cancelled archived todo low inactive',
     success:
@@ -371,6 +372,10 @@ export function Modal({
     );
 }
 
+/** For buttons without form fields to put a message under. */
+const showErrors = (errors: Record<string, string>) =>
+    Object.values(errors).forEach((message) => toast.error(message));
+
 /** Sends a request on click. With `confirm`, asks first. */
 export function ActionButton({
     href,
@@ -400,6 +405,7 @@ export function ActionButton({
             {
                 preserveScroll: true,
                 onStart: () => setBusy(true),
+                onError: showErrors,
                 onFinish: () => {
                     setBusy(false);
                     setOpen(false);
@@ -527,6 +533,7 @@ export function DecideButtons({ href }: { href: string }) {
                                 {
                                     preserveScroll: true,
                                     onSuccess: () => setOpen(false),
+                                    onError: showErrors,
                                 },
                             )
                         }

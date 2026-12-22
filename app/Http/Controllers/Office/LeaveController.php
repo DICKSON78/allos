@@ -78,6 +78,7 @@ class LeaveController extends Controller
         return $request->validate([
             'name' => ['required', 'string', 'max:255', Rule::unique('leave_types')->ignore($type)],
             'days_per_year' => ['required', 'integer', 'min:0', 'max:366'],
+            'paid' => ['required', 'boolean'],
         ]);
     }
 }

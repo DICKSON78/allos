@@ -28,7 +28,7 @@ class LeaveService
             $of = fn (string $status) => (int) $used->where('leave_type_id', $type->id)->where('status', $status)->sum('days');
 
             return [
-                'id' => $type->id, 'name' => $type->name, 'allowance' => $type->days_per_year,
+                'id' => $type->id, 'name' => $type->name, 'paid' => $type->paid, 'allowance' => $type->days_per_year,
                 'approved' => $of('approved'), 'pending' => $of('pending'),
                 'remaining' => $type->days_per_year - $of('approved'),
             ];

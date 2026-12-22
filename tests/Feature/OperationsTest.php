@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\Office\ReportController;
 use App\Models\Asset;
 use App\Models\Client;
 use App\Models\Document;
@@ -15,6 +14,7 @@ use App\Models\Meeting;
 use App\Models\PurchaseRequest;
 use App\Models\Room;
 use App\Models\User;
+use App\Support\Csv;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -159,8 +159,8 @@ class OperationsTest extends TestCase
         $this->get('/office/reports/attendance')->assertOk();
         $this->get('/office/reports/invoices')->assertForbidden();
         $this->get('/office/reports/nothing')->assertNotFound();
-        $this->assertSame("'=1+1", ReportController::cell('=1+1'));
-        $this->assertSame('-5', ReportController::cell(-5));
+        $this->assertSame("'=1+1", Csv::cell('=1+1'));
+        $this->assertSame('-5', Csv::cell(-5));
 
         foreach (['attendance', 'leave', 'time', 'expenses', 'invoices'] as $report) {
             $this->actingAs($this->person('Admin'))->get("/office/reports/{$report}")->assertOk()->streamedContent();

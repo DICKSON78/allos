@@ -37,6 +37,20 @@ const groups: { label: string; items: Item[] }[] = [
             { path: '/office/people', label: 'Employees', icon: 'UsersThree' },
             { path: '/office/attendance', label: 'Attendance', icon: 'ClockUser' },
             { path: '/office/leave', label: 'Leave', icon: 'CalendarCheck' },
+            { path: '/office/overtime', label: 'Overtime', icon: 'Timer' },
+        ],
+    },
+    {
+        label: 'Pay',
+        items: [
+            {
+                path: '/office/payroll',
+                label: 'Payroll',
+                icon: 'Money',
+                can: 'payroll.view',
+            },
+            { path: '/office/my-pay', label: 'My pay', icon: 'Wallet' },
+            { path: '/office/loans', label: 'Loans', icon: 'Bank' },
         ],
     },
     {
