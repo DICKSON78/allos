@@ -1,0 +1,30 @@
+<?php
+
+namespace App\Policies;
+
+use App\Models\Attachment;
+use App\Models\Document;
+use App\Models\Expense;
+use App\Models\Folder;
+use App\Models\Message;
+use App\Models\PurchaseRequest;
+use App\Models\Task;
+use App\Models\User;
+
+class AttachmentPolicy
+{
+    /** A file is visible to whoever may see the thing it is attached to. */
+    public function view(User $user, Attachment $attachment): bool
+    {
+        $parent = $attachment->attachable;
+
+        return match (true) {
+            $parent instanceof Task => $user->can('view', $parent->project),
+            $parent instanceof Message => $user->can('view', $parent->channel),
+            $parent instanceof Document => Folder::visibleTo($user)->whereKey($parent->folder_id)->exists(),
+            $parent instanceof Expense, $parent instanceof PurchaseRequest => $parent->user_id === $user->id
+                || $user->can('spending.approve') || $user->can('finance.manage'),
+            default => false,
+        };
+    }
+}

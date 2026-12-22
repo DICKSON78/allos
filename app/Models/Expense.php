@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\Approvable;
+use App\Models\Concerns\HasAttachments;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Expense extends Model
+{
+    use Approvable, HasAttachments;
+
+    protected function casts(): array
+    {
+        return ['spent_on' => 'date:Y-m-d', 'paid_at' => 'datetime'];
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(Project::class);
+    }
+
+    public const CATEGORIES = ['transport', 'meals', 'office', 'software', 'utilities', 'training', 'other'];
+
+    public function approverPermission(): string
+    {
+        return 'spending.approve';
+    }
+
+    public function approvalLabel(): string
+    {
+        return 'Expense claim';
+    }
+
+    public function approvalUrl(): string
+    {
+        return '/office/expenses';
+    }
+}

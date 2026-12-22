@@ -39,8 +39,12 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => [
-                'user' => $request->user(),
+                'user' => $request->user()?->only('id', 'name', 'email', 'job_title', 'phone', 'two_factor_enabled', 'created_at'),
+                'can' => fn () => $request->user()?->getAllPermissions()->pluck('name') ?? [],
+                'roles' => fn () => $request->user()?->getRoleNames() ?? [],
+                'unread' => fn () => $request->user()?->unreadNotifications()->count() ?? 0,
             ],
+            'locale' => app()->getLocale(),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

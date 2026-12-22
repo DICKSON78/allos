@@ -1,0 +1,201 @@
+<?php
+
+use App\Http\Controllers\Office\AssetController;
+use App\Http\Controllers\Office\AttachmentController;
+use App\Http\Controllers\Office\AttendanceController;
+use App\Http\Controllers\Office\CalendarController;
+use App\Http\Controllers\Office\ChatController;
+use App\Http\Controllers\Office\CrmController;
+use App\Http\Controllers\Office\DashboardController;
+use App\Http\Controllers\Office\DocumentController;
+use App\Http\Controllers\Office\ExpenseController;
+use App\Http\Controllers\Office\InvoiceController;
+use App\Http\Controllers\Office\LeaveController;
+use App\Http\Controllers\Office\OfficeController;
+use App\Http\Controllers\Office\PeopleController;
+use App\Http\Controllers\Office\PostController;
+use App\Http\Controllers\Office\ProjectController;
+use App\Http\Controllers\Office\PurchaseController;
+use App\Http\Controllers\Office\ReportController;
+use App\Http\Controllers\Office\TaskController;
+use Illuminate\Support\Facades\Route;
+
+// Loaded with the "web", "auth" and "active" middleware under /office (see bootstrap/app.php).
+
+Route::get('/', DashboardController::class)->name('dashboard');
+Route::get('attachments/{attachment}', [AttachmentController::class, 'show']);
+
+// Projects and tasks. Membership is checked by ProjectPolicy.
+Route::controller(ProjectController::class)->group(function () {
+    Route::get('projects', 'index');
+    Route::post('projects', 'store')->middleware('can:projects.create');
+    Route::get('projects/{project}', 'show');
+    Route::put('projects/{project}', 'update');
+    Route::post('projects/{project}/milestones', 'storeMilestone');
+    Route::post('projects/{project}/milestones/{milestone}/toggle', 'toggleMilestone');
+    Route::delete('projects/{project}/milestones/{milestone}', 'destroyMilestone');
+});
+Route::controller(TaskController::class)->group(function () {
+    Route::get('my-tasks', 'mine');
+    Route::post('projects/{project}/tasks', 'store');
+    Route::get('tasks/{task}', 'show');
+    Route::put('tasks/{task}', 'update');
+    Route::post('tasks/{task}/move', 'move');
+    Route::delete('tasks/{task}', 'destroy');
+    Route::post('tasks/{task}/comments', 'comment');
+    Route::post('tasks/{task}/checklist', 'addChecklistItem');
+    Route::post('tasks/{task}/checklist/{item}/toggle', 'toggleChecklistItem');
+    Route::delete('tasks/{task}/checklist/{item}', 'removeChecklistItem');
+    Route::post('tasks/{task}/time', 'logTime');
+    Route::post('tasks/{task}/files', 'attach');
+});
+
+// Chat. Access is checked by ChannelPolicy.
+Route::controller(ChatController::class)->prefix('chat')->group(function () {
+    Route::get('/', 'index');
+    Route::get('search', 'search');
+    Route::post('channels', 'storeChannel');
+    Route::post('direct', 'direct');
+    Route::get('messages/{message}', 'message');
+    Route::patch('messages/{message}', 'update')->middleware('throttle:chat');
+    Route::delete('messages/{message}', 'destroy');
+    Route::post('messages/{message}/react', 'react')->middleware('throttle:chat');
+    Route::post('messages/{message}/pin', 'pin');
+    Route::post('messages/{message}/task', 'toTask');
+    Route::get('{channel}', 'show')->whereNumber('channel');
+    Route::get('{channel}/messages', 'messages');
+    Route::post('{channel}/messages', 'store')->middleware('throttle:chat');
+    Route::post('{channel}/read', 'read');
+    Route::post('{channel}/join', 'join');
+    Route::post('{channel}/leave', 'leave');
+    Route::put('{channel}/members', 'updateMembers');
+    Route::post('{channel}/archive', 'archive');
+});
+
+// People
+Route::controller(PeopleController::class)->group(function () {
+    Route::get('people', 'index');
+    Route::middleware('can:people.manage')->group(function () {
+        Route::put('people/{user}', 'update');
+        Route::post('departments', 'storeDepartment');
+        Route::put('departments/{department}', 'updateDepartment');
+        Route::delete('departments/{department}', 'destroyDepartment');
+    });
+    Route::middleware('can:users.manage')->group(function () {
+        Route::put('people/{user}/access', 'updateAccess');
+        Route::post('invitations', 'invite');
+        Route::delete('invitations/{invitation}', 'revoke');
+    });
+});
+Route::controller(AttendanceController::class)->group(function () {
+    Route::get('attendance', 'index');
+    Route::post('attendance/in', 'checkIn');
+    Route::post('attendance/out', 'checkOut');
+});
+Route::controller(LeaveController::class)->group(function () {
+    Route::get('leave', 'index');
+    Route::post('leave', 'store');
+    Route::post('leave/{leave}/decide', 'decide');
+    Route::post('leave/{leave}/cancel', 'cancel');
+    Route::post('leave-types', 'storeType')->middleware('can:people.manage');
+    Route::put('leave-types/{type}', 'updateType')->middleware('can:people.manage');
+});
+
+// Finance
+Route::controller(ExpenseController::class)->group(function () {
+    Route::get('expenses', 'index');
+    Route::post('expenses', 'store');
+    Route::post('expenses/{expense}/decide', 'decide');
+    Route::post('expenses/{expense}/cancel', 'cancel');
+    Route::post('expenses/{expense}/pay', 'pay')->middleware('can:finance.manage');
+});
+Route::controller(PurchaseController::class)->group(function () {
+    Route::get('purchases', 'index');
+    Route::post('purchases', 'store');
+    Route::post('purchases/{purchase}/decide', 'decide');
+    Route::post('purchases/{purchase}/cancel', 'cancel');
+    Route::middleware('can:finance.manage')->group(function () {
+        Route::post('purchases/{purchase}/advance', 'advance');
+        Route::post('suppliers', 'storeSupplier');
+        Route::put('suppliers/{supplier}', 'updateSupplier');
+    });
+});
+Route::controller(InvoiceController::class)->middleware('can:finance.manage')->prefix('invoices')->group(function () {
+    Route::get('/', 'index');
+    Route::get('create', 'create');
+    Route::post('/', 'store');
+    Route::get('{invoice}', 'show');
+    Route::get('{invoice}/edit', 'edit');
+    Route::put('{invoice}', 'update');
+    Route::post('{invoice}/status', 'status');
+    Route::post('{invoice}/payments', 'pay');
+    Route::get('{invoice}/pdf', 'pdf');
+});
+
+// Clients
+Route::controller(CrmController::class)->middleware('can:crm.manage')->group(function () {
+    Route::get('leads', 'leads');
+    Route::post('leads', 'storeLead');
+    Route::put('leads/{lead}', 'updateLead');
+    Route::post('leads/{lead}/move', 'moveLead');
+    Route::post('leads/{lead}/convert', 'convert');
+    Route::get('clients', 'clients');
+    Route::post('clients', 'storeClient');
+    Route::get('clients/{client}', 'client');
+    Route::put('clients/{client}', 'updateClient');
+    Route::post('clients/{client}/contacts', 'storeContact');
+    Route::delete('contacts/{contact}', 'destroyContact');
+});
+
+// Documents and assets
+Route::controller(DocumentController::class)->group(function () {
+    Route::get('documents', 'index');
+    Route::post('folders/{folder}/documents', 'store');
+    Route::post('documents/{document}/versions', 'version');
+    Route::delete('documents/{document}', 'destroy');
+    Route::middleware('can:documents.manage')->group(function () {
+        Route::post('folders', 'storeFolder');
+        Route::put('folders/{folder}', 'updateFolder');
+        Route::delete('folders/{folder}', 'destroyFolder');
+    });
+});
+Route::controller(AssetController::class)->group(function () {
+    Route::get('assets', 'index');
+    Route::middleware('can:assets.manage')->group(function () {
+        Route::post('assets', 'store');
+        Route::put('assets/{asset}', 'update');
+        Route::post('assets/{asset}/assign', 'assign');
+        Route::post('assets/{asset}/return', 'giveBack');
+        Route::post('assets/{asset}/status', 'status');
+    });
+});
+
+// Office
+Route::controller(CalendarController::class)->group(function () {
+    Route::get('calendar', 'index');
+    Route::post('meetings', 'store');
+    Route::get('meetings/{meeting}', 'show');
+    Route::put('meetings/{meeting}', 'update');
+    Route::put('meetings/{meeting}/minutes', 'minutes');
+    Route::delete('meetings/{meeting}', 'destroy');
+    Route::post('rooms', 'storeRoom')->middleware('can:office.manage');
+    Route::put('rooms/{room}', 'updateRoom')->middleware('can:office.manage');
+});
+Route::controller(OfficeController::class)->group(function () {
+    Route::get('announcements', 'announcements');
+    Route::get('visitors', 'visitors');
+    Route::post('visitors', 'storeVisitor');
+    Route::middleware('can:office.manage')->group(function () {
+        Route::post('announcements', 'storeAnnouncement');
+        Route::put('announcements/{announcement}', 'updateAnnouncement');
+        Route::delete('announcements/{announcement}', 'destroyAnnouncement');
+        Route::post('visitors/{visitor}/in', 'visitorIn');
+        Route::post('visitors/{visitor}/out', 'visitorOut');
+    });
+    Route::get('notifications', 'notifications');
+    Route::post('notifications/read', 'readAll');
+    Route::get('notifications/{notification}', 'openNotification');
+});
+Route::resource('posts', PostController::class)->only('index', 'store', 'update', 'destroy')->middleware('can:content.manage');
+Route::get('reports', [ReportController::class, 'index'])->middleware('can:reports.view');
+Route::get('reports/{report}', [ReportController::class, 'export'])->middleware('can:reports.view');

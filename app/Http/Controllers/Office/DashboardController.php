@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Http\Controllers\Office;
+
+use App\Http\Controllers\Controller;
+use App\Models\Announcement;
+use App\Models\Attendance;
+use App\Models\Expense;
+use App\Models\Invoice;
+use App\Models\Lead;
+use App\Models\LeaveRequest;
+use App\Models\Meeting;
+use App\Models\Project;
+use App\Models\PurchaseRequest;
+use App\Models\Task;
+use App\Models\Visitor;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class DashboardController extends Controller
+{
+    public function __invoke(Request $request): Response
+    {
+        $user = $request->user();
+        $spending = $user->can('spending.approve');
+
+        return Inertia::render('office/dashboard', [
+            'attendance' => Attendance::where('user_id', $user->id)->whereDate('date', today())->first(),
+            'tasks' => Task::with('project:id,name,key')->where('assignee_id', $user->id)->where('status', '!=', 'done')
+                ->orderByRaw('due_on IS NULL')->orderBy('due_on')->limit(6)->get(),
+            'meetings' => Meeting::with('room:id,name')->visibleTo($user)->where('ends_at', '>=', now())->where('starts_at', '<', now()->addWeek())->orderBy('starts_at')->limit(5)->get(),
+            'announcements' => Announcement::with('user:id,name')->orderByDesc('pinned')->latest('id')->limit(3)->get(),
+            'stats' => array_filter([
+                'Active projects' => Project::visibleTo($user)->where('status', 'active')->count(),
+                'Open tasks' => Task::where('assignee_id', $user->id)->where('status', '!=', 'done')->count(),
+                'Overdue tasks' => Task::where('assignee_id', $user->id)->where('status', '!=', 'done')->whereDate('due_on', '<', today())->count(),
+                'Leave to approve' => $user->can('leave.approve') ? LeaveRequest::where('status', 'pending')->where('user_id', '!=', $user->id)->count() : null,
+                'Spending to approve' => $spending ? Expense::where('status', 'pending')->where('user_id', '!=', $user->id)->count() + PurchaseRequest::where('status', 'pending')->where('user_id', '!=', $user->id)->count() : null,
+                'New leads' => $user->can('crm.manage') ? Lead::where('status', 'new')->count() : null,
+                'Overdue invoices' => $user->can('finance.manage') ? Invoice::with('payments')->where('status', 'sent')->whereDate('due_on', '<', today())->get()->filter(fn ($i) => $i->balance() > 0)->count() : null,
+                'Visitors in office' => $user->can('office.manage') ? Visitor::whereNotNull('checked_in_at')->whereNull('checked_out_at')->count() : null,
+            ], fn ($v) => $v !== null),
+        ]);
+    }
+}

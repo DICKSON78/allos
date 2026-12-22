@@ -1,0 +1,87 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Invitation;
+use App\Models\User;
+use App\Notifications\InvitationNotification;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\TestCase;
+
+class AccessTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const PAGES = ['', 'projects', 'my-tasks', 'chat', 'people', 'attendance', 'leave', 'expenses', 'purchases', 'documents', 'assets', 'calendar', 'announcements', 'visitors', 'notifications'];
+
+    private const RESTRICTED = ['invoices' => ['Admin', 'Finance'], 'invoices/create' => ['Admin', 'Finance'], 'leads' => ['Admin', 'Manager'], 'clients' => ['Admin', 'Manager'], 'posts' => ['Admin', 'Manager'], 'reports' => ['Admin', 'Manager', 'HR', 'Finance']];
+
+    public static function roles(): array
+    {
+        return [['Admin'], ['Manager'], ['HR'], ['Finance'], ['Staff']];
+    }
+
+    #[DataProvider('roles')]
+    public function test_each_role_opens_only_its_pages(string $role): void
+    {
+        $user = $this->person($role);
+        $this->actingAs($user);
+
+        foreach (self::PAGES as $page) {
+            $this->get("/office/{$page}")->assertOk();
+        }
+
+        foreach (self::RESTRICTED as $page => $allowed) {
+            $this->get("/office/{$page}")->assertStatus(in_array($role, $allowed, true) ? 200 : 403);
+        }
+    }
+
+    public function test_guests_go_to_login_and_cannot_register(): void
+    {
+        $this->get('/office')->assertRedirect('/login');
+        $this->get('/register')->assertNotFound();
+        $this->post('/register', [])->assertNotFound();
+    }
+
+    public function test_deactivated_people_are_signed_out_and_cannot_log_in(): void
+    {
+        $user = $this->person();
+        $this->actingAs($user)->get('/office')->assertOk();
+        $user->update(['deactivated_at' => now()]);
+        $this->get('/office')->assertRedirect('/login');
+        $this->assertGuest();
+        $this->post('/login', ['email' => $user->email, 'password' => 'password']);
+        $this->assertGuest();
+    }
+
+    public function test_invitation_creates_an_account_once(): void
+    {
+        Notification::fake();
+        $this->actingAs($this->person('HR'))->post('/office/invitations', ['email' => 'new@allos.test', 'role' => 'Admin'])->assertForbidden();
+        $this->actingAs($this->person('Admin'))->post('/office/invitations', ['email' => 'new@allos.test', 'role' => 'Finance'])->assertSessionHasNoErrors();
+        $url = null;
+        Notification::assertSentOnDemand(InvitationNotification::class, function ($n) use (&$url) {
+            $url = $n->toMail(new \stdClass)->actionUrl;
+
+            return true;
+        });
+        auth()->logout();
+
+        $this->get($url)->assertOk();
+        $this->get('/invitation/wrong')->assertNotFound();
+        $this->post($url, ['name' => 'New Person', 'password' => 'a-long-password', 'password_confirmation' => 'a-long-password'])->assertRedirect('/office');
+        $this->assertTrue(User::firstWhere('email', 'new@allos.test')->hasRole('Finance'));
+        $this->assertSame(0, Invitation::count());
+        auth()->logout();
+        $this->get($url)->assertNotFound();
+    }
+
+    public function test_admin_cannot_change_own_access(): void
+    {
+        $admin = $this->person('Admin');
+        $this->actingAs($admin)->put("/office/people/{$admin->id}/access", ['role' => 'Staff', 'active' => false])->assertSessionHasErrors('role');
+        $this->assertTrue($admin->fresh()->hasRole('Admin'));
+    }
+}
