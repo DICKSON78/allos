@@ -1,7 +1,14 @@
 import { Link } from '@inertiajs/react';
 import { clientFields } from '@/components/office/client-fields';
+import { FilesPanel } from '@/components/office/files-panel';
 import { FormDialog } from '@/components/office/form';
 import type { FieldDef } from '@/components/office/form';
+import {
+    ContactButtons,
+    ContactList,
+    QuoteTable,
+} from '@/components/office/sales';
+import type { Contact, QuoteSummary } from '@/components/office/sales';
 import {
     ActionButton,
     DataTable,
@@ -12,6 +19,7 @@ import {
 } from '@/components/office/ui';
 import { formatMoney } from '@/lib/format';
 import { t } from '@/lib/i18n';
+import type { Attachment, Option, Person } from '@/types/office';
 
 type Props = {
     client: {
@@ -22,6 +30,12 @@ type Props = {
         address: string | null;
         tax_id: string | null;
         notes: string | null;
+        status: string;
+        industry: string | null;
+        website: string | null;
+        owner_id: number | null;
+        owner: Person | null;
+        attachments: Attachment[];
         contacts: {
             id: number;
             name: string;
@@ -32,6 +46,10 @@ type Props = {
         projects: { id: number; name: string; status: string }[];
     };
     canDelete: boolean;
+    activities: Contact[];
+    quotations: QuoteSummary[];
+    types: string[];
+    users: Option[];
     invoices: {
         id: number;
         number: string;
@@ -61,8 +79,17 @@ const contactFields: FieldDef[] = [
                                     },
                                 ];
 
-export default function ClientPage({ client, invoices, canDelete }: Props) {
+export default function ClientPage({
+    client,
+    invoices,
+    canDelete,
+    activities,
+    quotations,
+    types,
+    users,
+}: Props) {
     const { name, email, phone, address, tax_id, notes } = client;
+    const { status, industry, website, owner_id } = client;
 
     return (
         <>
@@ -71,14 +98,21 @@ export default function ClientPage({ client, invoices, canDelete }: Props) {
                 subtitle={[email, phone].filter(Boolean).join(' · ')}
                 icon="Handshake"
                 back="/office/clients"
+                badge={<Status value={status} />}
             >
+                <Link
+                    href={`/office/quotations/create?client=${client.id}`}
+                    className="btn-primary"
+                >
+                    {t('New quotation')}
+                </Link>
                 <FormDialog
                     trigger={t('Edit')}
                     icon="PencilSimple"
                     variant="outline"
                     title={t('Edit client')}
-                    fields={clientFields}
-                    initial={{ name, email, phone, address, tax_id, notes }}
+                    fields={clientFields(users)}
+                    initial={{ name, email, phone, address, tax_id, notes, status, industry, website, owner_id }}
                     action={`/office/clients/${client.id}`}
                     method="put"
                 />
@@ -99,6 +133,9 @@ export default function ClientPage({ client, invoices, canDelete }: Props) {
                             {[
                                 ['Address', address],
                                 ['TIN', tax_id],
+                                ['Industry', industry],
+                                ['Website', website],
+                                ['Responsible', client.owner?.name],
                                 ['Notes', notes],
                             ].map(([k, v]) => (
                                 <div key={k}>
@@ -130,8 +167,35 @@ export default function ClientPage({ client, invoices, canDelete }: Props) {
                             ))}
                         </ul>
                     </Panel>
+                    <FilesPanel
+                        files={client.attachments}
+                        action={`/office/clients/${client.id}/files`}
+                    />
                 </div>
                 <div className="grid min-w-0 gap-5">
+                    <Panel
+                        title={t('Follow-ups')}
+                        icon="Phone"
+                        actions={
+                            <ContactButtons
+                                types={types}
+                                users={users}
+                                on={{ client_id: client.id }}
+                            />
+                        }
+                    >
+                        {activities.length === 0 && (
+                            <Empty
+                                icon="Phone"
+                                message={t('No contact yet.')}
+                            />
+                        )}
+                        <ContactList
+                            contacts={activities}
+                            types={types}
+                            users={users}
+                        />
+                    </Panel>
                     <Panel
                         title={t('Contacts')}
                         icon="AddressBook"
@@ -190,6 +254,7 @@ export default function ClientPage({ client, invoices, canDelete }: Props) {
                             ))}
                         </ul>
                     </Panel>
+                    <QuoteTable quotations={quotations} />
                     {invoices.length > 0 && (
                         <DataTable
                             rows={invoices}

@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { Icon } from '@/components/icon';
+import { ActivityList } from '@/components/office/activity-list';
 import { FormDialog } from '@/components/office/form';
 import type { FieldDef } from '@/components/office/form';
 import { PayrollNav, money, tzs } from '@/components/office/payroll-nav';
@@ -14,7 +15,7 @@ import {
     Status,
 } from '@/components/office/ui';
 import { formatDate, formatDateTime, formatMonth, isoDate } from '@/lib/format';
-import { label, t } from '@/lib/i18n';
+import { t } from '@/lib/i18n';
 import type { Option, PayrollRun, Payslip, Person } from '@/types/office';
 import { CostChart, cost } from './index';
 
@@ -462,28 +463,6 @@ export default function Run({
                 </Panel>
             </div>
         </>
-    );
-}
-
-export function ActivityList({
-    items,
-}: {
-    items: NonNullable<PayrollRun['activities']>;
-}) {
-    return (
-        <ul className="space-y-2 text-sm">
-            {items.map((a) => (
-                <li key={a.id}>
-                    <strong className="font-medium">
-                        {a.user?.name ?? label('system')}
-                    </strong>{' '}
-                    {a.description}
-                    <span className="block text-xs text-(--o-muted)">
-                        {formatDateTime(a.created_at)}
-                    </span>
-                </li>
-            ))}
-        </ul>
     );
 }
 

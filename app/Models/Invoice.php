@@ -2,12 +2,17 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Numbered;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Invoice extends Model
 {
+    use Numbered;
+
+    public const PREFIX = 'INV';
+
     protected function casts(): array
     {
         return ['issued_on' => 'date:Y-m-d', 'due_on' => 'date:Y-m-d'];
@@ -21,6 +26,11 @@ class Invoice extends Model
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
+    }
+
+    public function quotation(): BelongsTo
+    {
+        return $this->belongsTo(Quotation::class);
     }
 
     public function items(): HasMany

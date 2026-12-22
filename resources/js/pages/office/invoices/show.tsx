@@ -24,6 +24,9 @@ type Props = {
         status: string;
         subtotal: number;
         tax: number;
+        discount: number;
+        discount_basis_points: number;
+        quotation: { id: number; number: string } | null;
         tax_basis_points: number;
         notes: string | null;
         project: Option | null;
@@ -263,7 +266,18 @@ export default function InvoicePage({ invoice }: Props) {
                             ['Issued', formatDate(invoice.issued_on)],
                             ['Due', formatDate(invoice.due_on)],
                             ['Project', invoice.project?.name ?? '–'],
+                            ...(invoice.quotation
+                                ? [['Quotation', invoice.quotation.number]]
+                                : []),
                             ['Subtotal', money(invoice.subtotal)],
+                            ...(invoice.discount
+                                ? [
+                                      [
+                                          `${t('Discount')} (${invoice.discount_basis_points / 100}%)`,
+                                          `-${money(invoice.discount)}`,
+                                      ],
+                                  ]
+                                : []),
                             [
                                 `${t('Tax')} (${invoice.tax_basis_points / 100}%)`,
                                 money(invoice.tax),

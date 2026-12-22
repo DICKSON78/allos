@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\Site\QuotationController;
 use App\Http\Controllers\Site\SiteController;
 use Illuminate\Support\Facades\Route;
 
@@ -17,6 +18,14 @@ Route::get('careers', [SiteController::class, 'careers'])->name('careers');
 Route::get('careers/{slug}', [SiteController::class, 'vacancy'])->name('careers.show');
 Route::post('careers/{slug}', [SiteController::class, 'apply'])->middleware('throttle:apply')->name('careers.apply');
 Route::get('sitemap.xml', [SiteController::class, 'sitemap'])->name('sitemap');
+
+// The client reads and answers a quotation with a secret link from the office.
+Route::controller(QuotationController::class)->prefix('quotation/{token}')->middleware('throttle:60,1')->group(function () {
+    Route::get('/', 'show');
+    Route::get('pdf', 'pdf');
+    Route::post('accept', 'accept')->middleware('throttle:10,1');
+    Route::post('decline', 'decline')->middleware('throttle:10,1');
+});
 
 Route::middleware('guest')->group(function () {
     Route::get('invitation/{token}', [InvitationController::class, 'show'])->name('invitation.show');

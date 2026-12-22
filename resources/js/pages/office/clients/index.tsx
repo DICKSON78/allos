@@ -1,8 +1,11 @@
 import { Link } from '@inertiajs/react';
+import { useState } from 'react';
 import { clientFields } from '@/components/office/client-fields';
 import { FormDialog } from '@/components/office/form';
-import { DataTable, PageHeader } from '@/components/office/ui';
+import { DataTable, PageHeader, Status } from '@/components/office/ui';
+import { formatDate } from '@/lib/format';
 import { t } from '@/lib/i18n';
+import type { Option, Person } from '@/types/office';
 
 type Client = {
     id: number;
@@ -11,9 +14,27 @@ type Client = {
     phone: string | null;
     projects_count: number;
     contacts_count: number;
+    industry: string | null;
+    status: string;
+    owner: Person | null;
+    last_contact: string | null;
 };
 
-export default function Clients({ clients }: { clients: Client[] }) {
+export default function Clients({
+    clients,
+    users,
+}: {
+    clients: Client[];
+    users: Option[];
+}) {
+    const [text, setText] = useState('');
+    const shown = clients.filter((c) =>
+        [c.name, c.email, c.phone, c.industry]
+            .join(' ')
+            .toLowerCase()
+            .includes(text.toLowerCase()),
+    );
+
     return (
         <>
             <PageHeader
@@ -25,13 +46,21 @@ export default function Clients({ clients }: { clients: Client[] }) {
                     trigger={t('Add client')}
                     icon="Plus"
                     title={t('Add client')}
-                    fields={clientFields}
+                    fields={clientFields(users)}
                     action="/office/clients"
                 />
             </PageHeader>
+            <input
+                type="search"
+                className="form-input mb-4 max-w-64"
+                placeholder={t('Find a client')}
+                aria-label={t('Find a client')}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+            />
             <DataTable
-                rows={clients}
-                empty={t('No clients yet.')}
+                rows={shown}
+                empty={t('No clients found.')}
                 icon="Handshake"
                 columns={[
                     {
@@ -45,10 +74,18 @@ export default function Clients({ clients }: { clients: Client[] }) {
                             </Link>
                         ),
                     },
-                    { label: 'Email', cell: (c) => c.email ?? '–' },
                     { label: 'Phone', cell: (c) => c.phone ?? '–' },
-                    { label: 'Contacts', cell: (c) => c.contacts_count },
+                    { label: 'Industry', cell: (c) => c.industry ?? '–' },
+                    { label: 'Responsible', cell: (c) => c.owner?.name ?? '–' },
+                    {
+                        label: 'Last contact',
+                        cell: (c) => formatDate(c.last_contact),
+                    },
                     { label: 'Projects', cell: (c) => c.projects_count },
+                    {
+                        label: 'Status',
+                        cell: (c) => <Status value={c.status} />,
+                    },
                 ]}
             />
         </>

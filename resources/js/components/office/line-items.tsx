@@ -14,6 +14,25 @@ export const emptyLine = (): LineItem => ({
     unit_price: '',
 });
 
+/** A line of the price list, to fill in an item. */
+export type Price = {
+    id: number;
+    name: string;
+    description: string | null;
+    unit_price: number;
+    currency: string;
+};
+
+export const toLine = (i: {
+    description: string;
+    quantity: number;
+    unit_price: number;
+}, currency: string): LineItem => ({
+    description: i.description,
+    quantity: String(i.quantity),
+    unit_price: String(i.unit_price / 10 ** currencyDecimals(currency)),
+});
+
 /** Preview only. The server works out the saved totals. */
 export function lineTotal(items: LineItem[], currency: string): number {
     const factor = 10 ** currencyDecimals(currency);
@@ -31,13 +50,25 @@ export function LineItems({
     items,
     currency,
     errors,
+    prices = [],
     onChange,
 }: {
     items: LineItem[];
     currency: string;
     errors: Partial<Record<string, string>>;
+    prices?: Price[];
     onChange: (items: LineItem[]) => void;
 }) {
+    const offered = prices.filter((p) => p.currency === currency);
+    const add = (id: string) => {
+        const price = offered.find((p) => String(p.id) === id);
+
+        if (price) {
+            const line = toLine({ description: price.description || price.name, quantity: 1, unit_price: price.unit_price }, currency);
+            // The empty line of a new form is replaced instead of kept.
+            onChange([...items.filter((i) => i.description || i.unit_price), line]);
+        }
+    };
     const set = (at: number, change: Partial<LineItem>) =>
         onChange(items.map((x, i) => (i === at ? { ...x, ...change } : x)));
 
@@ -110,18 +141,71 @@ export function LineItems({
                     </div>
                 ))}
             </div>
-            <div className="mt-3 flex items-center justify-between">
-                <button
-                    type="button"
-                    className="btn-outline btn-xs"
-                    onClick={() => onChange([...items, emptyLine()])}
-                >
-                    <Icon name="Plus" /> {t('Add item')}
-                </button>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                <span className="flex flex-wrap items-center gap-2">
+                    <button
+                        type="button"
+                        className="btn-outline btn-xs"
+                        onClick={() => onChange([...items, emptyLine()])}
+                    >
+                        <Icon name="Plus" /> {t('Add item')}
+                    </button>
+                    {offered.length > 0 && (
+                        <select
+                            className="form-select w-auto! py-1.5! text-xs"
+                            aria-label={t('Add from the price list')}
+                            value=""
+                            onChange={(e) => add(e.target.value)}
+                        >
+                            <option value="">
+                                {t('Add from the price list')}
+                            </option>
+                            {offered.map((p) => (
+                                <option key={p.id} value={p.id}>
+                                    {p.name},{' '}
+                                    {formatMoney(p.unit_price, currency)}
+                                </option>
+                            ))}
+                        </select>
+                    )}
+                </span>
                 <p className="font-semibold tabular-nums">
                     {formatMoney(lineTotal(items, currency), currency)}
                 </p>
             </div>
         </fieldset>
+    );
+}
+
+/** Preview of the discount, tax and total under the items. Same rounding as the server. */
+export function Totals({
+    items,
+    currency,
+    discount,
+    tax,
+}: {
+    items: LineItem[];
+    currency: string;
+    /** In percent. */
+    discount: string;
+    tax: string;
+}) {
+    const share = (amount: number, percent: string) =>
+        Math.floor(
+            (amount * Math.round((Number(percent) || 0) * 100) + 5000) / 10000,
+        );
+    const subtotal = lineTotal(items, currency);
+    const off = share(subtotal, discount);
+    const added = share(subtotal - off, tax);
+    const money = (n: number) => formatMoney(n, currency);
+
+    return (
+        <p className="text-right tabular-nums">
+            {off > 0 && `${t('Discount')} -${money(off)} · `}
+            {t('Tax')} {money(added)} ·{' '}
+            <strong>
+                {t('Total')} {money(subtotal - off + added)}
+            </strong>
+        </p>
     );
 }

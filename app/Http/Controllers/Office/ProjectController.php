@@ -7,6 +7,7 @@ use App\Models\Attachment;
 use App\Models\Channel;
 use App\Models\Client;
 use App\Models\Project;
+use App\Models\Quotation;
 use App\Models\Task;
 use App\Models\User;
 use App\Notifications\OfficeNotification;
@@ -49,7 +50,7 @@ class ProjectController extends Controller
         }
 
         $project = DB::transaction(function () use ($data, $request, $source) {
-            $project = Project::create([...Arr::except($data, ['member_ids', 'copy_from']), 'owner_id' => $data['owner_id'] ?? $request->user()->id]);
+            $project = Project::create([...Arr::except($data, ['member_ids', 'copy_from', 'quotation_id']), 'owner_id' => $data['owner_id'] ?? $request->user()->id]);
             $channel = Channel::create([
                 'name' => 'proj-'.strtolower($project->key), 'topic' => $project->name, 'type' => 'private',
                 'project_id' => $project->id, 'created_by' => $request->user()->id,
@@ -57,6 +58,11 @@ class ProjectController extends Controller
             $project->setRelation('channel', $channel);
             $this->syncMembers($project, $data['member_ids'] ?? []);
             $project->record('created the project');
+
+            // Started from an accepted quotation of the same client.
+            if (isset($data['quotation_id']) && $request->user()->can('crm.manage')) {
+                Quotation::whereKey($data['quotation_id'])->where('status', 'accepted')->where('client_id', $project->client_id)->whereNull('project_id')->update(['project_id' => $project->id]);
+            }
 
             if ($source) {
                 $this->copyPlan($source, $project, $request->user()->id);
@@ -106,7 +112,7 @@ class ProjectController extends Controller
         $data = $this->validated($request, $project);
 
         DB::transaction(function () use ($data, $project) {
-            $project->update(Arr::except(isset($data['owner_id']) ? $data : Arr::except($data, 'owner_id'), ['member_ids', 'copy_from']));
+            $project->update(Arr::except(isset($data['owner_id']) ? $data : Arr::except($data, 'owner_id'), ['member_ids', 'copy_from', 'quotation_id']));
             $project->channel()->update(['name' => 'proj-'.strtolower($project->key), 'archived_at' => $project->status === 'archived' ? now() : null]);
             $this->syncMembers($project->load('channel'), $data['member_ids'] ?? []);
             $project->record('updated the project');
@@ -251,6 +257,7 @@ class ProjectController extends Controller
             'is_template' => ['sometimes', 'boolean'],
             'notify_chat' => ['sometimes', 'boolean'],
             'copy_from' => ['nullable', 'integer', 'exists:projects,id'],
+            'quotation_id' => ['nullable', 'integer'],
             'member_ids' => ['array'],
             'member_ids.*' => [$this->activeUser()],
         ]);

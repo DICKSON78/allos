@@ -294,11 +294,11 @@ class OfficeFilesTest extends TestCase
         $boss = $this->person('Manager');
         $this->actingAs($boss)->post('/office/leads', ['name' => 'Neema', 'email' => 'n@x.test', 'status' => 'new', 'value' => '5,000,000', 'owner_id' => $boss->id])->assertSessionHasNoErrors();
         $lead = Lead::sole();
-        $this->post("/office/leads/{$lead->id}/log", ['note' => 'Called, wants a demo', 'follow_up_on' => today()->toDateString()])->assertSessionHasNoErrors();
-        $this->assertSame([5000000, 1], [$lead->refresh()->value, $lead->activities()->count()]);
+        $this->post('/office/follow-ups', ['lead_id' => $lead->id, 'type' => 'call', 'subject' => 'Wants a demo', 'due_at' => today()->setTime(9, 0)->toDateTimeString()])->assertSessionHasNoErrors();
+        $this->assertSame([5000000, 1], [$lead->refresh()->value, $lead->contacts()->count()]);
         PayProfile::create(['user_id' => $this->staff->id, 'contract_type' => 'fixed_term', 'contract_starts_on' => today()->subYear(), 'contract_ends_on' => today()->addDays(30), 'tax_status' => 'resident', 'nssf' => true, 'heslb' => false, 'active' => true, 'payment_method' => 'cash', 'details' => []]);
         $this->artisan('office:remind daily')->assertSuccessful();
-        $this->assertSame(1, $boss->notifications()->where('data', 'like', '%Contact a lead%')->count());
+        $this->assertSame(1, $boss->notifications()->where('data', 'like', '%Follow-ups today%')->count());
         $this->assertSame(1, $this->hr->notifications()->where('data', 'like', '%contract ends%')->count());
     }
 

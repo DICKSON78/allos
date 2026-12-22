@@ -77,12 +77,18 @@ const groups: { label: string; items: Item[] }[] = [
         ],
     },
     {
-        label: 'Clients',
+        label: 'Sales',
         items: [
             {
                 path: '/office/leads',
                 label: 'Leads',
                 icon: 'Funnel',
+                can: 'crm.manage',
+            },
+            {
+                path: '/office/quotations',
+                label: 'Quotations',
+                icon: 'FileText',
                 can: 'crm.manage',
             },
             {
@@ -206,21 +212,22 @@ export default function OfficeLayout({ children }: { children: ReactNode }) {
                   /^\/office\/(timesheets|schedule)/.test(path)) ||
               (p === '/office/assets' &&
                   /^\/office\/(asset-|my-equipment|stock)/.test(path)) ||
+              (p === '/office/leads' &&
+                  /^\/office\/(follow-ups|price-list|sales-report)/.test(path)) ||
               (p === '/office/calendar' && path.startsWith('/office/meetings/'));
 
     const sidebar = (
         <>
             <div className="sidebar-brand">
                 <Link href="/office" className="sidebar-brand-link">
-                    <span className="sidebar-brand-mark overflow-hidden bg-white! p-1">
-                        <img src="/images/symbol.png" alt="" />
+                    <span className="rounded-xl bg-white px-3 py-1.5">
+                        <img
+                            src="/images/logo.png"
+                            alt="Allos Co. Ltd"
+                            className="h-10 w-auto"
+                        />
                     </span>
-                    <span>
-                        <span className="sidebar-brand-title">Allos Office</span>
-                        <span className="sidebar-brand-subtitle">
-                            {t('Your Success, Our Code.')}
-                        </span>
-                    </span>
+                    <span className="sidebar-brand-title">{t('Office')}</span>
                 </Link>
                 <button
                     type="button"

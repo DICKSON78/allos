@@ -7,13 +7,14 @@ use App\Http\Controllers\Office\AttendanceController;
 use App\Http\Controllers\Office\BudgetController;
 use App\Http\Controllers\Office\CalendarController;
 use App\Http\Controllers\Office\ChatController;
-use App\Http\Controllers\Office\CrmController;
+use App\Http\Controllers\Office\ClientController;
 use App\Http\Controllers\Office\DashboardController;
 use App\Http\Controllers\Office\DocumentController;
 use App\Http\Controllers\Office\EmployeeController;
 use App\Http\Controllers\Office\ExpenseController;
 use App\Http\Controllers\Office\InvoiceController;
 use App\Http\Controllers\Office\JobApplicationController;
+use App\Http\Controllers\Office\LeadController;
 use App\Http\Controllers\Office\LeaveController;
 use App\Http\Controllers\Office\LoanController;
 use App\Http\Controllers\Office\OfficeController;
@@ -27,7 +28,10 @@ use App\Http\Controllers\Office\PostController;
 use App\Http\Controllers\Office\ProjectController;
 use App\Http\Controllers\Office\ProjectPlanController;
 use App\Http\Controllers\Office\PurchaseController;
+use App\Http\Controllers\Office\QuotationController;
 use App\Http\Controllers\Office\ReportController;
+use App\Http\Controllers\Office\SalesActivityController;
+use App\Http\Controllers\Office\SalesReportController;
 use App\Http\Controllers\Office\ScheduleController;
 use App\Http\Controllers\Office\SettingController;
 use App\Http\Controllers\Office\StockController;
@@ -335,22 +339,64 @@ Route::controller(InvoiceController::class)->middleware('can:finance.manage')->p
 });
 
 // Clients
-Route::controller(CrmController::class)->middleware('can:crm.manage')->group(function () {
-    Route::get('leads', 'leads');
-    Route::post('leads', 'storeLead');
-    Route::put('leads/{lead}', 'updateLead');
-    Route::delete('leads/{lead}', 'destroyLead');
-    Route::post('leads/{lead}/move', 'moveLead');
-    Route::post('leads/{lead}/log', 'logLead');
-    Route::post('leads/{lead}/convert', 'convert');
-    Route::get('clients', 'clients');
-    Route::post('clients', 'storeClient');
-    Route::get('clients/{client}', 'client');
-    Route::put('clients/{client}', 'updateClient');
-    Route::delete('clients/{client}', 'destroyClient');
-    Route::post('clients/{client}/contacts', 'storeContact');
-    Route::put('contacts/{contact}', 'updateContact');
-    Route::delete('contacts/{contact}', 'destroyContact');
+Route::middleware('can:crm.manage')->group(function () {
+    Route::controller(LeadController::class)->prefix('leads')->group(function () {
+        Route::get('/', 'index');
+        Route::post('/', 'store');
+        Route::get('export', 'export');
+        Route::get('import-template', 'importTemplate');
+        Route::post('import', 'import');
+        Route::get('{lead}', 'show')->whereNumber('lead');
+        Route::put('{lead}', 'update');
+        Route::delete('{lead}', 'destroy');
+        Route::post('{lead}/move', 'move');
+        Route::post('{lead}/convert', 'convert');
+        Route::post('{lead}/files', 'attach');
+        Route::delete('{lead}/files/{file}', 'detach')->whereNumber('file');
+    });
+    Route::controller(SalesActivityController::class)->prefix('follow-ups')->group(function () {
+        Route::get('/', 'index');
+        Route::post('/', 'store');
+        Route::put('{activity}', 'update');
+        Route::post('{activity}/toggle', 'toggle');
+        Route::delete('{activity}', 'destroy');
+    });
+    Route::controller(QuotationController::class)->prefix('quotations')->group(function () {
+        Route::get('/', 'index');
+        Route::get('create', 'create');
+        Route::post('/', 'store');
+        Route::get('{quotation}', 'show');
+        Route::get('{quotation}/edit', 'edit');
+        Route::put('{quotation}', 'update');
+        Route::delete('{quotation}', 'destroy');
+        Route::post('{quotation}/send', 'send');
+        Route::post('{quotation}/email', 'email')->middleware('throttle:20,1');
+        Route::post('{quotation}/decide', 'decide');
+        Route::post('{quotation}/revise', 'revise');
+        Route::post('{quotation}/invoice', 'invoice');
+        Route::get('{quotation}/pdf', 'pdf');
+    });
+    Route::controller(SalesReportController::class)->group(function () {
+        Route::get('sales-report', 'index');
+        Route::post('sales-targets', 'storeTarget');
+        Route::delete('sales-targets/{user}/{year}', 'destroyTargets')->whereNumber('year');
+        Route::get('price-list', 'prices');
+        Route::post('price-list', 'storePrice');
+        Route::put('price-list/{price}', 'updatePrice');
+        Route::delete('price-list/{price}', 'destroyPrice');
+    });
+    Route::controller(ClientController::class)->group(function () {
+        Route::get('clients', 'clients');
+        Route::post('clients', 'storeClient');
+        Route::get('clients/{client}', 'client');
+        Route::put('clients/{client}', 'updateClient');
+        Route::delete('clients/{client}', 'destroyClient');
+        Route::post('clients/{client}/files', 'attach');
+        Route::delete('clients/{client}/files/{file}', 'detach')->whereNumber('file');
+        Route::post('clients/{client}/contacts', 'storeContact');
+        Route::put('contacts/{contact}', 'updateContact');
+        Route::delete('contacts/{contact}', 'destroyContact');
+    });
 });
 
 // Documents and assets

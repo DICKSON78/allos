@@ -8,13 +8,16 @@ use Illuminate\Contracts\Validation\ValidationRule;
 /** JSON from the signature pad: a list of lines, or {"typed": "Full Name"} from people who cannot draw. */
 class SignatureRule implements ValidationRule
 {
+    /** @param string|null $name Who signs, when it is not the person signed in. */
+    public function __construct(private ?string $name = null) {}
+
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         $data = is_string($value) && strlen($value) <= 60000 ? json_decode($value, true, 4) : null;
 
         if (is_array($data) && isset($data['typed'])) {
-            if (! is_string($data['typed']) || mb_strtolower(trim($data['typed'])) !== mb_strtolower(trim((string) auth()->user()?->name))) {
-                $fail('Type your full name exactly as it is on your account.');
+            if (! is_string($data['typed']) || mb_strtolower(trim($data['typed'])) !== mb_strtolower(trim((string) ($this->name ?? auth()->user()?->name)))) {
+                $fail($this->name === null ? 'Type your full name exactly as it is on your account.' : 'Type your full name exactly as you wrote it above.');
             }
 
             return;

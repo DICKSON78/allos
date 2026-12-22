@@ -6,9 +6,10 @@ use App\Models\AssetAssignment;
 use App\Models\AssetMaintenance;
 use App\Models\EmployeeFile;
 use App\Models\Invoice;
-use App\Models\Lead;
 use App\Models\Meeting;
 use App\Models\PayProfile;
+use App\Models\Quotation;
+use App\Models\SalesActivity;
 use App\Models\Task;
 use App\Models\User;
 use App\Notifications\OfficeNotification;
@@ -71,8 +72,14 @@ class SendReminders extends Command
             Notification::send($hr(), new OfficeNotification('An employee file expires in 30 days', "{$file->user->name}: {$file->name}", "/office/people/{$file->user_id}", mail: true));
         }
 
-        foreach (Lead::with('owner')->whereNotIn('status', ['won', 'lost'])->whereDate('follow_up_on', today())->whereNotNull('owner_id')->get() as $lead) {
-            $lead->owner->notify(new OfficeNotification('Contact a lead today', $lead->organization ?: $lead->name, '/office/leads', mail: true));
+        $contacts = SalesActivity::whereNull('done_at')->whereDate('due_at', '<=', today())->selectRaw('owner_id, sum(date(due_at) = ?) as today, sum(date(due_at) < ?) as late', [today()->toDateString(), today()->toDateString()])->groupBy('owner_id')->get();
+
+        foreach ($contacts as $row) {
+            User::active()->find($row->owner_id)?->notify(new OfficeNotification('Follow-ups today', "Due today: {$row->today}. Overdue: {$row->late}.", '/office/follow-ups', mail: true));
+        }
+
+        foreach (Quotation::where('status', 'sent')->whereDate('valid_until', today()->addDays(3))->get() as $quotation) {
+            User::active()->find($quotation->created_by)?->notify(new OfficeNotification('A quotation ends in 3 days', "{$quotation->number}, {$quotation->to_name}", "/office/quotations/{$quotation->id}", mail: true));
         }
 
         $planned = AssetMaintenance::with('asset:id,tag,name')->where('status', 'planned')->whereDate('planned_on', today())->get();

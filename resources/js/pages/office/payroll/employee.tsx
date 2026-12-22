@@ -1,3 +1,4 @@
+import { ActivityList } from '@/components/office/activity-list';
 import { Link, usePage } from '@inertiajs/react';
 import { FormDialog } from '@/components/office/form';
 import type { FieldDef } from '@/components/office/form';
@@ -18,7 +19,6 @@ import type {
     PayComponent,
     Person,
 } from '@/types/office';
-import { ActivityList } from './run';
 
 type Profile = {
     pay_grade_id: number | null;

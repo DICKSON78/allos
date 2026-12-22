@@ -15,6 +15,7 @@ table{width:100%;border-collapse:collapse} .items th{background:#2c3892;color:#f
 @foreach($invoice->items as $i)<tr><td>{{ $i->description }}</td><td class="r">{{ $i->quantity }}</td><td class="r">{{ $m($i->unit_price) }}</td><td class="r">{{ $m($i->quantity * $i->unit_price) }}</td></tr>@endforeach
 </table><br>
 <table class="totals" style="width:50%;margin-left:50%"><tr><td>Subtotal</td><td class="r">{{ $m($invoice->subtotal) }}</td></tr>
+@if($invoice->discount)<tr><td>Discount ({{ $invoice->discount_basis_points / 100 }}%)</td><td class="r">-{{ $m($invoice->discount) }}</td></tr>@endif
 <tr><td>Tax ({{ $invoice->tax_basis_points / 100 }}%)</td><td class="r">{{ $m($invoice->tax) }}</td></tr><tr><td><strong>Total</strong></td><td class="r"><strong>{{ $m($invoice->total) }}</strong></td></tr>
 <tr><td>Paid</td><td class="r">{{ $m($invoice->paid()) }}</td></tr><tr><td><strong>Balance due</strong></td><td class="r"><strong>{{ $m($invoice->balance()) }}</strong></td></tr></table>
 @if($invoice->notes)<p class="muted">{!! nl2br(e($invoice->notes)) !!}</p>@endif

@@ -44,12 +44,16 @@ export function SignaturePad({
     value,
     onChange,
     label,
+    name,
 }: {
     value: string;
     onChange: (value: string) => void;
     label: string;
+    /** Who signs, when it is not the person signed in. */
+    name?: string;
 }) {
     const { user } = usePage().props.auth;
+    const signer = name ?? user?.name ?? '';
     const [strokes, setStrokes] = useState<number[][]>([]);
     const [typing, setTyping] = useState(false);
     const drawing = useRef<number[] | null>(null);
@@ -88,7 +92,7 @@ export function SignaturePad({
                 <input
                     className="form-input"
                     aria-label={label}
-                    placeholder={user.name}
+                    placeholder={signer}
                     value={typed}
                     onChange={(e) =>
                         onChange(
@@ -99,7 +103,7 @@ export function SignaturePad({
                     }
                 />
                 <p className="form-hint">
-                    {t('Type your full name: :name', { name: user.name })}
+                    {t('Type your full name: :name', { name: signer })}
                 </p>
                 <button
                     type="button"

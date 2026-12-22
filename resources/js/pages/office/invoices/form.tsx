@@ -3,12 +3,13 @@ import type { FormEvent } from 'react';
 import { FormFields } from '@/components/office/form';
 import {
     LineItems,
+    Totals,
     emptyLine,
-    lineTotal,
+    toLine,
 } from '@/components/office/line-items';
-import type { LineItem } from '@/components/office/line-items';
+import type { LineItem, Price } from '@/components/office/line-items';
 import { PageHeader } from '@/components/office/ui';
-import { currencyDecimals, formatMoney, isoDate } from '@/lib/format';
+import { isoDate } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import type { Option } from '@/types/office';
 
@@ -22,12 +23,14 @@ type Props = {
         due_on: string;
         currency: string;
         tax_basis_points: number;
+        discount_basis_points: number;
         notes: string | null;
         items: { description: string; quantity: number; unit_price: number }[];
     } | null;
     clients: Option[];
     projects: (Option & { client_id: number | null })[];
     currencies: string[];
+    prices: Price[];
 };
 
 export default function InvoiceForm({
@@ -35,6 +38,7 @@ export default function InvoiceForm({
     clients,
     projects,
     currencies,
+    prices,
 }: Props) {
     const form = useForm<{
         client_id: string;
@@ -43,6 +47,7 @@ export default function InvoiceForm({
         due_on: string;
         currency: string;
         tax_percent: string;
+        discount_percent: string;
         notes: string;
         items: LineItem[];
     }>({
@@ -52,21 +57,12 @@ export default function InvoiceForm({
         due_on: invoice?.due_on ?? isoDate(30),
         currency: invoice?.currency ?? currencies[0],
         tax_percent: String((invoice?.tax_basis_points ?? 0) / 100),
+        discount_percent: String((invoice?.discount_basis_points ?? 0) / 100),
         notes: invoice?.notes ?? '',
-        items: invoice?.items.map((i) => ({
-            description: i.description,
-            quantity: String(i.quantity),
-            unit_price: String(
-                i.unit_price / 10 ** currencyDecimals(invoice.currency),
-            ),
-        })) ?? [emptyLine()],
+        items: invoice?.items.map((i) => toLine(i, invoice.currency)) ?? [emptyLine()],
     });
     const { items, ...rest } = form.data;
     const errors = form.errors as Partial<Record<string, string>>;
-    const subtotal = lineTotal(items, form.data.currency);
-    const tax = Math.round(
-        (subtotal * Math.round(Number(form.data.tax_percent) * 100)) / 10000,
-    );
     const back = invoice
         ? `/office/invoices/${invoice.id}`
         : '/office/invoices';
@@ -138,6 +134,15 @@ export default function InvoiceForm({
                             half: true,
                         },
                         {
+                            name: 'discount_percent',
+                            label: 'Discount (%)',
+                            type: 'number',
+                            step: '0.01',
+                            min: '0',
+                            max: '100',
+                            half: true,
+                        },
+                        {
                             name: 'tax_percent',
                             label: 'Tax (%)',
                             type: 'number',
@@ -162,15 +167,15 @@ export default function InvoiceForm({
                     items={items}
                     currency={form.data.currency}
                     errors={errors}
+                    prices={prices}
                     onChange={(x) => form.setData('items', x)}
                 />
-                <p className="text-right">
-                    {t('Tax')} {formatMoney(tax, form.data.currency)} ·{' '}
-                    <strong>
-                        {t('Total')}{' '}
-                        {formatMoney(subtotal + tax, form.data.currency)}
-                    </strong>
-                </p>
+                <Totals
+                    items={items}
+                    currency={form.data.currency}
+                    discount={form.data.discount_percent}
+                    tax={form.data.tax_percent}
+                />
                 <FormFields
                     fields={[
                         {

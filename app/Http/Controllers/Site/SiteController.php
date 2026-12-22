@@ -133,7 +133,7 @@ class SiteController extends Controller
         // "website" is hidden from people; only bots fill it in. They get the same answer.
         if (! $request->filled('website')) {
             $lead = Lead::create([...$data, 'source' => 'website', 'status' => 'new']);
-            $note = new OfficeNotification('New website enquiry', $lead->name.($lead->organization ? " ({$lead->organization})" : ''), '/office/leads');
+            $note = new OfficeNotification('New website enquiry', $lead->name.($lead->organization ? " ({$lead->organization})" : ''), "/office/leads/{$lead->id}");
             Notification::send(User::active()->permission('crm.manage')->get(), $note);
             Notification::route('mail', Setting::company()['leads_email'])->notify(new LeadNotification($lead));
         }

@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Office;
 
+use App\Http\Controllers\Concerns\PricesLines;
 use App\Http\Controllers\Controller;
 use App\Mail\InvoiceMail;
 use App\Models\Client;
 use App\Models\Invoice;
+use App\Models\PriceItem;
 use App\Models\Project;
 use App\Models\Setting;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -21,6 +23,8 @@ use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class InvoiceController extends Controller
 {
+    use PricesLines;
+
     public function index(): Response
     {
         return Inertia::render('office/invoices/index', [
@@ -42,7 +46,7 @@ class InvoiceController extends Controller
 
     public function show(Invoice $invoice): Response
     {
-        $invoice->load('client', 'project:id,name', 'items', 'payments.recorder:id,name');
+        $invoice->load('client', 'project:id,name', 'quotation:id,number', 'items', 'payments.recorder:id,name');
 
         return Inertia::render('office/invoices/show', ['invoice' => [...$invoice->toArray(), ...$this->summary($invoice)]]);
     }
@@ -51,9 +55,7 @@ class InvoiceController extends Controller
     {
         [$data, $items] = $this->validated($request);
         $invoice = DB::transaction(function () use ($data, $items) {
-            $year = now()->year;
-            $last = Invoice::where('number', 'like', "INV-{$year}-%")->lockForUpdate()->orderByDesc('id')->value('number');
-            $invoice = Invoice::create([...$data, 'number' => sprintf('INV-%d-%04d', $year, $last ? (int) substr($last, -4) + 1 : 1), 'status' => 'draft']);
+            $invoice = Invoice::create([...$data, 'number' => Invoice::nextNumber(), 'status' => 'draft']);
             $invoice->items()->createMany($items);
 
             return $invoice;
@@ -170,6 +172,7 @@ class InvoiceController extends Controller
             'clients' => Client::orderBy('name')->get(['id', 'name']),
             'projects' => Project::where('is_template', false)->orderBy('name')->get(['id', 'name', 'client_id']),
             'currencies' => config('office.currencies'),
+            'prices' => PriceItem::where('active', true)->orderBy('name')->get(['id', 'name', 'description', 'unit_price', 'currency']),
         ]);
     }
 
@@ -181,26 +184,14 @@ class InvoiceController extends Controller
         ];
     }
 
-    /** Totals are always computed here, never taken from the browser. */
     private function validated(Request $request): array
     {
         $data = $request->validate([
             'client_id' => ['required', 'exists:clients,id'], 'project_id' => ['nullable', 'exists:projects,id'],
             'issued_on' => ['required', 'date'], 'due_on' => ['required', 'date', 'after_or_equal:issued_on'],
-            'currency' => ['required', Rule::in(config('office.currencies'))],
-            'tax_percent' => ['required', 'numeric', 'min:0', 'max:100'], 'notes' => ['nullable', 'string', 'max:3000'],
-            'items' => ['required', 'array', 'min:1', 'max:100'], 'items.*.description' => ['required', 'string', 'max:255'],
-            'items.*.quantity' => ['required', 'integer', 'min:1', 'max:100000'], 'items.*.unit_price' => ['required'],
+            'notes' => ['nullable', 'string', 'max:3000'], ...$this->lineRules(),
         ]);
-        $items = collect($data['items'])->map(fn ($i, $n) => [
-            'description' => $i['description'], 'quantity' => (int) $i['quantity'],
-            'unit_price' => $this->money($i['unit_price'], $data['currency'], "items.{$n}.unit_price", allowZero: true),
-        ])->all();
-        $basis = (int) round($data['tax_percent'] * 100);
-        $subtotal = (int) collect($items)->sum(fn ($i) => $i['quantity'] * $i['unit_price']);
-        $tax = intdiv($subtotal * $basis + 5000, 10000);
-        unset($data['items'], $data['tax_percent']);
 
-        return [[...$data, 'tax_basis_points' => $basis, 'subtotal' => $subtotal, 'tax' => $tax, 'total' => $subtotal + $tax], $items];
+        return $this->priced($data);
     }
 }
