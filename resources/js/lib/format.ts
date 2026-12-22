@@ -69,3 +69,8 @@ export function toLocalInput(value: string | null | undefined): string {
 
     return d.toISOString().slice(0, 16);
 }
+
+/** Minutes as hours and minutes: 95 -> "1:35" */
+export function formatMinutes(minutes: number): string {
+    return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
+}

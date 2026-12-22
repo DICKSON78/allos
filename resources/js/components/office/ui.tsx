@@ -125,11 +125,11 @@ export function StatTile({
 }
 
 const tones: Record<string, string> = {
-    warning: 'pending submitted planning on_hold review partial contacted qualified repair high proposal draft medium',
-    danger: 'rejected overdue lost urgent retired expired',
-    gray: 'cancelled archived todo low inactive',
+    warning: 'pending submitted planning on_hold review partial contacted qualified repair high proposal draft medium late no_check_out expected maintenance',
+    danger: 'rejected overdue lost urgent retired expired absent returned lost_item disposed',
+    gray: 'cancelled archived todo low inactive day_off none',
     success:
-        'approved paid done completed won received available active sent assigned',
+        'approved paid done completed won received available active sent assigned present working',
 };
 
 export function Status({ value }: { value: string }) {

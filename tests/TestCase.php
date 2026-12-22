@@ -11,6 +11,9 @@ use Spatie\Permission\Models\Role;
 
 abstract class TestCase extends BaseTestCase
 {
+    /** What the signature pad sends. */
+    protected const SIGNATURE = '[[40,100,60,80,90,120,130,70,180,110,220,90,260,130,300,100]]';
+
     protected function skipUnlessFortifyHas(string $feature, ?string $message = null): void
     {
         if (! Features::enabled($feature)) {

@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Channel;
 use App\Models\LeaveType;
+use App\Models\Shift;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -29,6 +30,10 @@ class OfficeSeeder extends Seeder
             // Starting values. HR can change them on the Leave page.
             LeaveType::create(['name' => 'Annual leave', 'days_per_year' => 28]);
             LeaveType::create(['name' => 'Sick leave', 'days_per_year' => 63]);
+        }
+
+        if (Shift::doesntExist()) {
+            Shift::create(['name' => 'Office hours', 'starts_at' => '08:00', 'ends_at' => '17:00', 'break_minutes' => 60, 'grace_minutes' => 10, 'days' => [1, 2, 3, 4, 5], 'is_default' => true]);
         }
 
         Channel::firstOrCreate(['name' => 'general'], ['type' => 'public', 'topic' => 'Company-wide conversation']);

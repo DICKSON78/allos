@@ -15,6 +15,7 @@ use App\Models\PurchaseRequest;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Visitor;
+use App\Services\AttendanceService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -27,7 +28,8 @@ class DashboardController extends Controller
         $spending = $user->can('spending.approve');
 
         return Inertia::render('office/dashboard', [
-            'attendance' => Attendance::where('user_id', $user->id)->whereDate('date', today())->first(),
+            'attendance' => app(AttendanceService::class)->current($user),
+            'signature' => AttendanceService::signatureRequired(),
             'tasks' => Task::with('project:id,name,key')->where('assignee_id', $user->id)->where('status', '!=', 'done')
                 ->orderByRaw('due_on IS NULL')->orderBy('due_on')->limit(6)->get(),
             'meetings' => Meeting::with('room:id,name')->visibleTo($user)->where('ends_at', '>=', now())->where('starts_at', '<', now()->addWeek())->orderBy('starts_at')->limit(5)->get(),

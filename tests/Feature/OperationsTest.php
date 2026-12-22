@@ -54,7 +54,7 @@ class OperationsTest extends TestCase
         $project->tasks()->create(['title' => 'One', 'number' => 1, 'status' => 'done', 'creator_id' => $manager->id]);
         LeaveRequest::create(['user_id' => $away->id, 'leave_type_id' => LeaveType::first()->id, 'starts_on' => today(), 'ends_on' => today(), 'days' => 1, 'status' => 'approved']);
 
-        $this->actingAs($staff)->post('/office/attendance/in');
+        $this->actingAs($staff)->post('/office/attendance/in', ['signature' => self::SIGNATURE])->assertSessionHasNoErrors();
         $this->get('/office')->assertInertia(fn ($p) => $p->where('taskStatus.done', 1)->where('team', null));
         $this->actingAs($away)->get('/office')->assertInertia(fn ($p) => $p->count('taskStatus', 0));
         $this->actingAs($hr)->get('/office')->assertInertia(fn ($p) => $p->where('team', ['present' => 1, 'leave' => 1, 'absent' => $active - 2]));

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Holiday;
 use App\Models\LeaveRequest;
 use App\Models\LeaveType;
 use App\Models\User;
@@ -12,7 +13,15 @@ use Illuminate\Validation\ValidationException;
 
 class LeaveService
 {
-    /** Counts Monday to Friday. Public holidays are not deducted. */
+    /** Monday to Friday, without public holidays: what a leave request uses up. */
+    public function leaveDays(CarbonImmutable $from, CarbonImmutable $to): int
+    {
+        $holidays = Holiday::whereBetween('date', [$from->toDateString(), $to->toDateString()])->get()->filter(fn (Holiday $h) => $h->date->isWeekday())->count();
+
+        return $this->workingDays($from, $to) - $holidays;
+    }
+
+    /** Monday to Friday, public holidays included. */
     public function workingDays(CarbonImmutable $from, CarbonImmutable $to): int
     {
         return (int) $from->diffInWeekdays($to->addDay());
@@ -40,7 +49,7 @@ class LeaveService
     {
         $from = CarbonImmutable::parse($data['starts_on'])->startOfDay();
         $to = CarbonImmutable::parse($data['ends_on'])->startOfDay();
-        $days = $this->workingDays($from, $to);
+        $days = $this->leaveDays($from, $to);
         $fail = fn (string $field, string $message) => throw ValidationException::withMessages([$field => $message]);
 
         if ($from->year !== $to->year) {

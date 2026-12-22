@@ -24,8 +24,10 @@ use App\Http\Controllers\Office\PostController;
 use App\Http\Controllers\Office\ProjectController;
 use App\Http\Controllers\Office\PurchaseController;
 use App\Http\Controllers\Office\ReportController;
+use App\Http\Controllers\Office\ScheduleController;
 use App\Http\Controllers\Office\SettingController;
 use App\Http\Controllers\Office\TaskController;
+use App\Http\Controllers\Office\TimesheetController;
 use App\Http\Controllers\Office\VacancyController;
 use Illuminate\Support\Facades\Route;
 
@@ -101,10 +103,39 @@ Route::controller(AttendanceController::class)->group(function () {
     Route::get('attendance', 'index');
     Route::post('attendance/in', 'checkIn');
     Route::post('attendance/out', 'checkOut');
+    Route::get('attendance/corrections', 'corrections');
+    Route::post('attendance/corrections', 'requestCorrection');
+    Route::post('attendance/corrections/{correction}/decide', 'decideCorrection');
+    Route::post('attendance/corrections/{correction}/cancel', 'cancelCorrection');
+    Route::middleware('can:leave.approve')->group(function () {
+        Route::get('attendance/team', 'team');
+        Route::get('attendance/report', 'report');
+        Route::get('attendance/export', 'export');
+    });
     Route::middleware('can:people.manage')->group(function () {
         Route::post('attendance', 'correct');
         Route::delete('attendance/{attendance}', 'destroy');
     });
+});
+Route::controller(TimesheetController::class)->prefix('timesheets')->group(function () {
+    Route::get('/', 'index');
+    Route::post('/', 'store');
+    Route::get('{timesheet}', 'show');
+    Route::get('{timesheet}/pdf', 'pdf');
+    Route::post('{timesheet}/approve', 'approve')->middleware('can:leave.approve');
+    Route::post('{timesheet}/return', 'giveBack')->middleware('can:leave.approve');
+});
+Route::controller(ScheduleController::class)->prefix('schedule')->middleware('can:people.manage')->group(function () {
+    Route::get('/', 'index');
+    Route::post('shifts', 'storeShift');
+    Route::put('shifts/{shift}', 'updateShift');
+    Route::delete('shifts/{shift}', 'destroyShift');
+    Route::put('shifts/{shift}/people', 'people');
+    Route::post('holidays', 'storeHoliday');
+    Route::post('holidays/usual', 'usualHolidays');
+    Route::put('holidays/{holiday}', 'updateHoliday');
+    Route::delete('holidays/{holiday}', 'destroyHoliday');
+    Route::put('signature', 'signature');
 });
 Route::controller(LeaveController::class)->group(function () {
     Route::get('leave', 'index');

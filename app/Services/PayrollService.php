@@ -22,7 +22,7 @@ use Illuminate\Validation\ValidationException;
 /** Collects what each employee is owed for a month and moves the payroll from draft to paid. */
 class PayrollService
 {
-    public function __construct(private LeaveService $leave) {}
+    public function __construct(private LeaveService $leave, private AttendanceService $attendance) {}
 
     /** @return array<string, mixed> */
     public static function rates(): array
@@ -53,6 +53,8 @@ class PayrollService
             $overtime = Overtime::where('status', 'approved')->whereNull('payslip_id')->whereDate('worked_on', '<=', $end)->orderBy('worked_on')->get()->groupBy('user_id');
             $unpaid = LeaveRequest::where('status', 'approved')->whereHas('type', fn ($q) => $q->where('paid', false))
                 ->whereDate('starts_on', '<=', $end)->whereDate('ends_on', '>=', $month)->get()->groupBy('user_id');
+
+            $attended = $this->attendance->month($users, $month);
 
             foreach ($users as $user) {
                 $profile = $user->payProfile;
@@ -91,7 +93,7 @@ class PayrollService
                 $absent = (int) $unpaid->get($user->id, collect())->sum(function (LeaveRequest $l) use ($from, $last) {
                     [$first, $until] = [max($l->starts_on, $from), min($l->ends_on, $last)];
 
-                    return $first > $until ? 0 : $this->leave->workingDays($first, $until);
+                    return $first > $until ? 0 : $this->leave->leaveDays($first, $until);
                 });
 
                 if ($absent > 0) {
@@ -111,6 +113,13 @@ class PayrollService
                     } else {
                         $deductions[] = ['name' => $a->name, 'amount' => $a->amount, 'before_tax' => false];
                     }
+                }
+
+                // Only for people who use the attendance at all. Whether to take money off is a decision for HR.
+                $totals = $attended[$user->id]['totals'];
+
+                if ($totals['present'] > 0 && $totals['absent'] > 0) {
+                    $warnings[] = $this->warning($user, "Was absent without leave: {$totals['absent']} days. Add a deduction if the salary should be lower.");
                 }
 
                 $loans = $user->loans->map(fn (Loan $l) => ['loan_id' => $l->id, 'name' => $l->approvalLabel().' repayment', 'amount' => min((int) $l->installment, $l->balance())])->filter(fn ($l) => $l['amount'] > 0)->values()->all();

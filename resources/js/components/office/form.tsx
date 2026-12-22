@@ -3,6 +3,7 @@ import type { FormEvent, ReactNode } from 'react';
 import { useId, useState } from 'react';
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/components/icon';
+import { SignaturePad } from '@/components/office/signature';
 import { Modal } from '@/components/office/ui';
 import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -28,7 +29,8 @@ export type FieldDef = {
         | 'select'
         | 'people'
         | 'checkbox'
-        | 'file';
+        | 'file'
+        | 'signature';
     options?: Option[];
     /** Text of the empty choice in a select. Without it the first option is preselected. */
     none?: string;
@@ -168,6 +170,10 @@ function FormField({
                 onChange={onChange}
                 name={t(f.label)}
             />
+        );
+    } else if (f.type === 'signature') {
+        control = (
+            <SignaturePad value={text} onChange={onChange} label={t(f.label)} />
         );
     } else if (f.type === 'file') {
         control = (

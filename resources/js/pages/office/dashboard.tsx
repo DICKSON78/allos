@@ -1,8 +1,8 @@
 import { Link, usePage } from '@inertiajs/react';
 import { DonutChart } from '@/components/donut';
 import type { IconName } from '@/components/icon';
+import { CheckInOut } from '@/components/office/attendance';
 import {
-    ActionButton,
     Empty,
     PageHeader,
     Panel,
@@ -18,6 +18,7 @@ type Props = {
         checked_in_at: string;
         checked_out_at: string | null;
     } | null;
+    signature: boolean;
     tasks: Task[];
     meetings: Meeting[];
     announcements: {
@@ -53,6 +54,7 @@ const tiles: Record<string, [IconName, string]> = {
 
 export default function Dashboard({
     attendance,
+    signature,
     tasks,
     meetings,
     announcements,
@@ -86,20 +88,7 @@ export default function Dashboard({
                 }
                 icon="SquaresFour"
             >
-                {!attendance && (
-                    <ActionButton
-                        href="/office/attendance/in"
-                        icon="SignIn"
-                        variant="primary"
-                    >
-                        {t('Check in')}
-                    </ActionButton>
-                )}
-                {attendance && !attendance.checked_out_at && (
-                    <ActionButton href="/office/attendance/out" icon="SignOut">
-                        {t('Check out')}
-                    </ActionButton>
-                )}
+                <CheckInOut today={attendance} signature={signature} />
             </PageHeader>
 
             <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">

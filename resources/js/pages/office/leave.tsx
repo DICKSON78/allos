@@ -81,7 +81,7 @@ export default function Leave({ balances, types, requests }: Props) {
                     icon="CalendarCheck"
                     title={t('Request leave')}
                     subtitle={t(
-                        'Monday to Friday are counted. Public holidays are not taken off automatically.',
+                        'Weekends and public holidays are not counted.',
                     )}
                     fields={[
                         {
