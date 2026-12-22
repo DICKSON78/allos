@@ -63,6 +63,12 @@ const groups: { label: string; items: Item[] }[] = [
                 icon: 'ShoppingCart',
             },
             {
+                path: '/office/budgets',
+                label: 'Budgets',
+                icon: 'Coins',
+                can: 'spending.approve',
+            },
+            {
                 path: '/office/invoices',
                 label: 'Invoices',
                 icon: 'Invoice',
@@ -356,6 +362,16 @@ export default function OfficeLayout({ children }: { children: ReactNode }) {
                                             </p>
                                         </div>
                                     </div>
+                                    <Link
+                                        href={`/office/people/${user.id}`}
+                                        className="dropdown-item"
+                                    >
+                                        <Icon
+                                            name="IdentificationCard"
+                                            size={18}
+                                        />
+                                        {t('My employee file')}
+                                    </Link>
                                     <Link
                                         href="/settings/profile"
                                         className="dropdown-item"

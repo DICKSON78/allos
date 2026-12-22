@@ -15,6 +15,10 @@ return [
     'currencies' => ['TZS', 'USD'],
     'max_upload_kb' => 20480,
 
+    // First lines of the list for somebody who joins or leaves. HR can change each list afterwards.
+    'joining' => ['Sign the contract', 'Collect ID, TIN and NSSF numbers', 'Add bank and pay details', 'Give access and email', 'Hand over equipment', 'Introduce to the team', 'Explain policies and safety'],
+    'leaving' => ['Receive the resignation or end the contract', 'Hand work over to a colleague', 'Return equipment', 'Settle loans and expenses', 'Pay final salary and leave days', 'Exit interview', 'Turn off access', 'Give the certificate of service'],
+
     'permissions' => [
         'users.manage', 'people.manage', 'leave.approve',
         'finance.manage', 'spending.approve',

@@ -52,18 +52,41 @@ class OfficeController extends Controller
 
     public function storeVisitor(Request $request): RedirectResponse
     {
+        Visitor::create($this->visitor($request));
+
+        return $this->done('Visitor registered.');
+    }
+
+    public function updateVisitor(Request $request, Visitor $visitor): RedirectResponse
+    {
+        $this->mayChange($request, $visitor);
+        $visitor->update($this->visitor($request));
+
+        return $this->done('Visitor updated.');
+    }
+
+    public function destroyVisitor(Request $request, Visitor $visitor): RedirectResponse
+    {
+        $this->mayChange($request, $visitor);
+        $visitor->delete();
+
+        return $this->done('Visitor removed.');
+    }
+
+    /** A host may change a visit until the guest arrives. After that it is a record of the reception. */
+    private function mayChange(Request $request, Visitor $visitor): void
+    {
+        abort_unless($request->user()->can('office.manage') || ($visitor->host_id === $request->user()->id && ! $visitor->checked_in_at), 403);
+    }
+
+    private function visitor(Request $request): array
+    {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'], 'organization' => ['nullable', 'string', 'max:255'], 'phone' => ['nullable', 'string', 'max:40'],
             'purpose' => ['nullable', 'string', 'max:255'], 'host_id' => ['nullable', $this->activeUser()], 'expected_at' => ['nullable', 'date'],
         ]);
 
-        if (! $request->user()->can('office.manage')) {
-            $data['host_id'] = $request->user()->id;
-        }
-
-        Visitor::create($data);
-
-        return $this->done('Visitor registered.');
+        return $request->user()->can('office.manage') ? $data : [...$data, 'host_id' => $request->user()->id];
     }
 
     public function visitorIn(Visitor $visitor): RedirectResponse

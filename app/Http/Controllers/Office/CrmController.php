@@ -19,7 +19,7 @@ class CrmController extends Controller
     public function leads(): Response
     {
         return Inertia::render('office/leads', [
-            'leads' => Lead::with('owner:id,name', 'client:id,name')->latest('id')->limit(500)->get(),
+            'leads' => Lead::with(['owner:id,name', 'client:id,name', 'activities' => fn ($q) => $q->with('user:id,name')->latest('id')])->latest('id')->limit(500)->get(),
             'statuses' => Lead::STATUSES, 'users' => User::options(),
         ]);
     }
@@ -40,6 +40,7 @@ class CrmController extends Controller
 
     public function destroyLead(Lead $lead): RedirectResponse
     {
+        $lead->activities()->delete();
         $lead->delete();
 
         return $this->done('Lead deleted.');
@@ -48,8 +49,19 @@ class CrmController extends Controller
     public function moveLead(Request $request, Lead $lead): RedirectResponse
     {
         $lead->update($request->validate(['status' => ['required', Rule::in(Lead::STATUSES)]]));
+        $lead->record("moved it to {$lead->status}");
 
         return back();
+    }
+
+    /** What was said or agreed. Optionally sets the day of the next contact. */
+    public function logLead(Request $request, Lead $lead): RedirectResponse
+    {
+        $data = $request->validate(['note' => ['required', 'string', 'max:255'], 'follow_up_on' => ['nullable', 'date']]);
+        $lead->record($data['note']);
+        $lead->update(['follow_up_on' => $data['follow_up_on'] ?? null]);
+
+        return $this->done('Contact logged.');
     }
 
     public function convert(Lead $lead): RedirectResponse
@@ -110,12 +122,24 @@ class CrmController extends Controller
 
     public function storeContact(Request $request, Client $client): RedirectResponse
     {
-        $client->contacts()->create($request->validate([
-            'name' => ['required', 'string', 'max:255'], 'position' => ['nullable', 'string', 'max:255'],
-            'email' => ['nullable', 'email', 'max:255'], 'phone' => ['nullable', 'string', 'max:40'],
-        ]));
+        $client->contacts()->create($this->contact($request));
 
         return $this->done('Contact added.');
+    }
+
+    public function updateContact(Request $request, Contact $contact): RedirectResponse
+    {
+        $contact->update($this->contact($request));
+
+        return $this->done('Contact updated.');
+    }
+
+    private function contact(Request $request): array
+    {
+        return $request->validate([
+            'name' => ['required', 'string', 'max:255'], 'position' => ['nullable', 'string', 'max:255'],
+            'email' => ['nullable', 'email', 'max:255'], 'phone' => ['nullable', 'string', 'max:40'],
+        ]);
     }
 
     public function destroyContact(Contact $contact): RedirectResponse
@@ -127,11 +151,14 @@ class CrmController extends Controller
 
     private function lead(Request $request): array
     {
-        return $request->validate([
+        $data = $request->validate([
+            'value' => ['nullable'], 'follow_up_on' => ['nullable', 'date'],
             'name' => ['required', 'string', 'max:255'], 'email' => ['required', 'email', 'max:255'], 'phone' => ['nullable', 'string', 'max:40'],
             'organization' => ['nullable', 'string', 'max:255'], 'service' => ['nullable', 'string', 'max:255'], 'notes' => ['nullable', 'string', 'max:5000'],
             'status' => ['required', Rule::in(Lead::STATUSES)], 'owner_id' => ['nullable', $this->activeUser()],
         ]);
+
+        return [...$data, 'value' => $this->money(($data['value'] ?? null) ?: 0, 'TZS', 'value', true)];
     }
 
     private function clientData(Request $request): array

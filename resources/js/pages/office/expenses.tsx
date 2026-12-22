@@ -1,5 +1,6 @@
-import { usePage } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { FormDialog } from '@/components/office/form';
+import type { FieldDef } from '@/components/office/form';
 import {
     ActionButton,
     DataTable,
@@ -10,7 +11,7 @@ import {
     Pagination,
     Status,
 } from '@/components/office/ui';
-import { formatDate, formatMoney, isoDate } from '@/lib/format';
+import { currencyDecimals, formatDate, formatMoney, isoDate } from '@/lib/format';
 import { label, t } from '@/lib/i18n';
 import type {
     Approval,
@@ -32,9 +33,12 @@ type Props = {
         currency: string;
         spent_on: string;
         status: string;
+        payment_reference: string | null;
+        project_id: number | null;
         attachments: Attachment[];
         approvals: Approval[];
     }>;
+    status: string | null;
     categories: string[];
     projects: Option[];
     currencies: string[];
@@ -42,24 +46,13 @@ type Props = {
 
 export default function Expenses({
     expenses,
+    status,
     categories,
     projects,
     currencies,
 }: Props) {
     const { user, can } = usePage().props.auth;
-
-    return (
-        <>
-            <PageHeader
-                title={t('Expenses')}
-                subtitle={t('Claim back money you spent for work')}
-                icon="Receipt"
-            >
-                <FormDialog
-                    trigger={t('New expense')}
-                    icon="Plus"
-                    title={t('New expense')}
-                    fields={[
+    const fields: FieldDef[] = [
                         {
                             name: 'description',
                             label: 'Description',
@@ -113,12 +106,38 @@ export default function Expenses({
                             type: 'file',
                             hint: 'A photo or PDF, up to 20 MB.',
                         },
-                    ]}
+                    ];
+
+    return (
+        <>
+            <PageHeader
+                title={t('Expenses')}
+                subtitle={t('Claim back money you spent for work')}
+                icon="Receipt"
+            >
+                <FormDialog
+                    trigger={t('New expense')}
+                    icon="Plus"
+                    title={t('New expense')}
+                    fields={fields}
                     initial={{ spent_on: isoDate() }}
                     action="/office/expenses"
                     submit="Send for approval"
                 />
             </PageHeader>
+            <nav className="tabs mb-4" aria-label={t('Status')}>
+                {[null, 'pending', 'approved', 'paid', 'rejected', 'cancelled'].map((s) => (
+                    <Link
+                        key={s ?? 'all'}
+                        href={`/office/expenses${s ? `?status=${s}` : ''}`}
+                        className="tab"
+                        aria-pressed={status === s}
+                        aria-current={status === s ? 'page' : undefined}
+                    >
+                        {s ? label(s) : t('All')}
+                    </Link>
+                ))}
+            </nav>
             <DataTable
                 rows={expenses.data}
                 empty={t('No expenses yet.')}
@@ -152,6 +171,11 @@ export default function Expenses({
                             <>
                                 <Status value={e.status} />
                                 <Decision approvals={e.approvals} />
+                                {e.payment_reference && (
+                                    <p className="mt-1 text-xs text-(--o-muted)">
+                                        {t('Paid with :ref', { ref: e.payment_reference })}
+                                    </p>
+                                )}
                             </>
                         ),
                     },
@@ -159,7 +183,27 @@ export default function Expenses({
                         label: 'Actions',
                         className: 'text-right',
                         cell: (e) => (
-                            <>
+                            <span className="inline-flex flex-wrap justify-end gap-1.5">
+                                {e.status === 'pending' && e.user_id === user.id && (
+                                    <FormDialog
+                                        icon="PencilSimple"
+                                        small
+                                        variant="outline"
+                                        triggerTitle={t('Edit')}
+                                        title={t('Edit expense')}
+                                        fields={fields}
+                                        initial={{
+                                            description: e.description,
+                                            amount: String(e.amount / 10 ** currencyDecimals(e.currency)),
+                                            currency: e.currency,
+                                            category: e.category,
+                                            spent_on: e.spent_on.slice(0, 10),
+                                            project_id: e.project_id,
+                                        }}
+                                        action={`/office/expenses/${e.id}`}
+                                        method="put"
+                                    />
+                                )}
                                 {e.status === 'pending' &&
                                     (e.user_id === user.id ? (
                                         <ActionButton
@@ -177,15 +221,26 @@ export default function Expenses({
                                     ))}
                                 {e.status === 'approved' &&
                                     can.includes('finance.manage') && (
-                                        <ActionButton
-                                            href={`/office/expenses/${e.id}/pay`}
+                                        <FormDialog
+                                            trigger={t('Mark as paid')}
                                             icon="Money"
-                                            variant="primary"
-                                        >
-                                            {t('Mark as paid')}
-                                        </ActionButton>
+                                            small
+                                            title={t('Mark as paid')}
+                                            fields={[{ name: 'payment_reference', label: 'Payment reference', hint: 'For example the bank or M-Pesa transaction number.' }]}
+                                            action={`/office/expenses/${e.id}/pay`}
+                                            submit="Mark as paid"
+                                        />
                                     )}
-                            </>
+                                {(e.status === 'rejected' || e.status === 'cancelled') && e.user_id === user.id && (
+                                    <ActionButton
+                                        href={`/office/expenses/${e.id}`}
+                                        method="delete"
+                                        icon="Trash"
+                                        title={t('Delete')}
+                                        confirm={t('Delete this expense and its receipt?')}
+                                    />
+                                )}
+                            </span>
                         ),
                     },
                 ]}

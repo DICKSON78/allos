@@ -11,15 +11,16 @@ import {
     DataTable,
     DecideButtons,
     Decision,
+    FileLinks,
     Modal,
     PageHeader,
     Pagination,
     Status,
     Tabs,
 } from '@/components/office/ui';
-import { formatDate, formatMoney } from '@/lib/format';
+import { currencyDecimals, formatDate, formatMoney } from '@/lib/format';
 import { t } from '@/lib/i18n';
-import type { Approval, Option, Paginated, Person } from '@/types/office';
+import type { Approval, Attachment, Option, Paginated, Person } from '@/types/office';
 
 type Supplier = Option & {
     id: number;
@@ -29,26 +30,33 @@ type Supplier = Option & {
     tax_id?: string | null;
 };
 
-type Props = {
-    purchases: Paginated<{
+type Purchase = {
+    id: number;
+    user_id: number;
+    user: Person;
+    supplier: Option | null;
+    supplier_id: number | null;
+    project: Option | null;
+    project_id: number | null;
+    attachments: Attachment[];
+    title: string;
+    justification: string | null;
+    total: number;
+    currency: string;
+    status: string;
+    created_at: string;
+    items: {
         id: number;
-        user_id: number;
-        user: Person;
-        supplier: Option | null;
-        title: string;
-        justification: string | null;
-        total: number;
-        currency: string;
-        status: string;
-        created_at: string;
-        items: {
-            id: number;
-            description: string;
-            quantity: number;
-            unit_price: number;
-        }[];
-        approvals: Approval[];
-    }>;
+        description: string;
+        quantity: number;
+        unit_price: number;
+    }[];
+    approvals: Approval[];
+};
+
+type Props = {
+    purchases: Paginated<Purchase>;
+    projects: Option[];
     suppliers: Supplier[];
     currencies: string[];
 };
@@ -61,10 +69,20 @@ const supplierFields: FieldDef[] = [
     { name: 'tax_id', label: 'TIN' },
 ];
 
-export default function Purchases({ purchases, suppliers, currencies }: Props) {
+export default function Purchases({
+    purchases,
+    suppliers,
+    currencies,
+    projects,
+}: Props) {
     const { user, can } = usePage().props.auth;
     const finance = can.includes('finance.manage');
     const [open, setOpen] = useState(false);
+    const [editing, setEditing] = useState<Purchase | null>(null);
+    const close = () => {
+        setOpen(false);
+        setEditing(null);
+    };
     const [view, setView] = useState<'requests' | 'suppliers'>('requests');
 
     return (
@@ -143,6 +161,7 @@ export default function Purchases({ purchases, suppliers, currencies }: Props) {
                                                 </li>
                                             ))}
                                         </ul>
+                                        <FileLinks files={p.attachments} />
                                     </details>
                                 ),
                             },
@@ -153,6 +172,7 @@ export default function Purchases({ purchases, suppliers, currencies }: Props) {
                                         {p.user.name}
                                         <p className="text-xs text-(--o-muted)">
                                             {formatDate(p.created_at)}
+                                            {p.project && ` · ${p.project.name}`}
                                         </p>
                                     </>
                                 ),
@@ -183,12 +203,23 @@ export default function Purchases({ purchases, suppliers, currencies }: Props) {
                                     <>
                                         {p.status === 'pending' &&
                                             (p.user_id === user.id ? (
-                                                <ActionButton
-                                                    href={`/office/purchases/${p.id}/cancel`}
-                                                    icon="X"
-                                                >
-                                                    {t('Cancel')}
-                                                </ActionButton>
+                                                <span className="inline-flex gap-1.5">
+                                                    <button
+                                                        type="button"
+                                                        className="btn-outline btn-xs"
+                                                        title={t('Edit')}
+                                                        aria-label={t('Edit')}
+                                                        onClick={() => setEditing(p)}
+                                                    >
+                                                        <Icon name="PencilSimple" size={14} />
+                                                    </button>
+                                                    <ActionButton
+                                                        href={`/office/purchases/${p.id}/cancel`}
+                                                        icon="X"
+                                                    >
+                                                        {t('Cancel')}
+                                                    </ActionButton>
+                                                </span>
                                             ) : (
                                                 can.includes(
                                                     'spending.approve',
@@ -213,6 +244,15 @@ export default function Purchases({ purchases, suppliers, currencies }: Props) {
                                                     )}
                                                 </ActionButton>
                                             )}
+                                        {['rejected', 'cancelled'].includes(p.status) && p.user_id === user.id && (
+                                            <ActionButton
+                                                href={`/office/purchases/${p.id}`}
+                                                method="delete"
+                                                icon="Trash"
+                                                title={t('Delete')}
+                                                confirm={t('Delete this request and its files?')}
+                                            />
+                                        )}
                                     </>
                                 ),
                             },
@@ -239,6 +279,7 @@ export default function Purchases({ purchases, suppliers, currencies }: Props) {
                             label: 'Actions',
                             className: 'text-right',
                             cell: (s) => (
+                                <span className="inline-flex gap-1.5">
                                 <FormDialog
                                     icon="PencilSimple"
                                     small
@@ -256,21 +297,31 @@ export default function Purchases({ purchases, suppliers, currencies }: Props) {
                                     action={`/office/suppliers/${s.id}`}
                                     method="put"
                                 />
+                                <ActionButton
+                                    href={`/office/suppliers/${s.id}`}
+                                    method="delete"
+                                    icon="Trash"
+                                    title={t('Delete')}
+                                    confirm={t('Delete this supplier?')}
+                                />
+                                </span>
                             ),
                         },
                     ]}
                 />
             )}
             <Modal
-                open={open}
-                onClose={() => setOpen(false)}
-                title={t('New purchase request')}
+                open={open || !!editing}
+                onClose={close}
+                title={t(editing ? 'Edit purchase request' : 'New purchase request')}
                 wide
             >
                 <PurchaseForm
                     suppliers={suppliers}
                     currencies={currencies}
-                    onDone={() => setOpen(false)}
+                    projects={projects}
+                    current={editing}
+                    onDone={close}
                 />
             </Modal>
         </>
@@ -280,30 +331,46 @@ export default function Purchases({ purchases, suppliers, currencies }: Props) {
 function PurchaseForm({
     suppliers,
     currencies,
+    projects,
+    current,
     onDone,
 }: {
     suppliers: Supplier[];
     currencies: string[];
+    projects: Option[];
+    current: Purchase | null;
     onDone: () => void;
 }) {
     const form = useForm<{
         title: string;
         justification: string;
         supplier_id: string;
+        project_id: string;
         currency: string;
+        quote: File | null;
         items: LineItem[];
     }>({
-        title: '',
-        justification: '',
-        supplier_id: '',
-        currency: currencies[0],
-        items: [emptyLine()],
+        title: current?.title ?? '',
+        justification: current?.justification ?? '',
+        supplier_id: String(current?.supplier_id ?? ''),
+        project_id: String(current?.project_id ?? ''),
+        currency: current?.currency ?? currencies[0],
+        quote: null,
+        items: current
+            ? current.items.map((i) => ({
+                  description: i.description,
+                  quantity: String(i.quantity),
+                  unit_price: String(i.unit_price / 10 ** currencyDecimals(current.currency)),
+              }))
+            : [emptyLine()],
     });
     const { items, ...rest } = form.data;
     const errors = form.errors as Partial<Record<string, string>>;
     const submit = (e: FormEvent) => {
         e.preventDefault();
-        form.post('/office/purchases', {
+        // Always POST: PHP reads uploaded files only from POST requests.
+        form.transform((d) => (current ? { ...d, _method: 'put' } : d));
+        form.post(`/office/purchases${current ? `/${current.id}` : ''}`, {
             preserveScroll: true,
             onSuccess: onDone,
         });
@@ -330,6 +397,21 @@ function PurchaseForm({
                         half: true,
                     },
                     {
+                        name: 'project_id',
+                        label: 'Project',
+                        type: 'select',
+                        options: projects,
+                        none: 'No project',
+                        half: true,
+                    },
+                    {
+                        name: 'quote',
+                        label: 'Quotation',
+                        type: 'file',
+                        half: true,
+                        hint: 'Price offer from the supplier, up to 20 MB.',
+                    },
+                    {
                         name: 'justification',
                         label: 'Why is it needed?',
                         type: 'textarea',
@@ -353,7 +435,7 @@ function PurchaseForm({
                 className="btn-primary justify-self-end"
                 disabled={form.processing}
             >
-                {t('Send for approval')}
+                {t(current ? 'Save' : 'Send for approval')}
             </button>
         </form>
     );

@@ -4,11 +4,13 @@ use App\Http\Controllers\Office\AssetCareController;
 use App\Http\Controllers\Office\AssetController;
 use App\Http\Controllers\Office\AttachmentController;
 use App\Http\Controllers\Office\AttendanceController;
+use App\Http\Controllers\Office\BudgetController;
 use App\Http\Controllers\Office\CalendarController;
 use App\Http\Controllers\Office\ChatController;
 use App\Http\Controllers\Office\CrmController;
 use App\Http\Controllers\Office\DashboardController;
 use App\Http\Controllers\Office\DocumentController;
+use App\Http\Controllers\Office\EmployeeController;
 use App\Http\Controllers\Office\ExpenseController;
 use App\Http\Controllers\Office\InvoiceController;
 use App\Http\Controllers\Office\JobApplicationController;
@@ -125,13 +127,15 @@ Route::controller(ChatController::class)->prefix('chat')->group(function () {
 Route::controller(PeopleController::class)->group(function () {
     Route::get('people', 'index');
     Route::middleware('can:people.manage')->group(function () {
-        Route::put('people/{user}', 'update');
+        Route::put('people/{user}', 'update')->whereNumber('user');
         Route::post('departments', 'storeDepartment');
         Route::put('departments/{department}', 'updateDepartment');
         Route::delete('departments/{department}', 'destroyDepartment');
     });
     Route::middleware('can:users.manage')->group(function () {
         Route::put('people/{user}/access', 'updateAccess');
+        Route::post('people/import', 'import');
+        Route::get('people/import-template', 'importTemplate');
         Route::post('invitations', 'invite');
         Route::delete('invitations/{invitation}', 'revoke');
     });
@@ -174,13 +178,43 @@ Route::controller(ScheduleController::class)->prefix('schedule')->middleware('ca
     Route::delete('holidays/{holiday}', 'destroyHoliday');
     Route::put('signature', 'signature');
 });
+// The file of one employee: open to HR, the person and their manager. EmployeeController decides who sees what.
+Route::controller(EmployeeController::class)->prefix('people/{user}')->whereNumber('user')->group(function () {
+    Route::get('/', 'show');
+    Route::put('contact', 'updateContact');
+    Route::put('profile', 'updateProfile')->middleware('can:people.manage');
+    Route::post('files', 'storeFile')->middleware('can:people.manage');
+    Route::delete('files/{file}', 'destroyFile')->middleware('can:people.manage')->whereNumber('file');
+    Route::post('files/{file}/sign', 'signFile')->whereNumber('file');
+    Route::post('reviews', 'storeReview');
+    Route::put('reviews/{review}', 'updateReview')->whereNumber('review');
+    Route::post('reviews/{review}/share', 'shareReview')->whereNumber('review');
+    Route::post('reviews/{review}/sign', 'signReview')->whereNumber('review');
+    Route::delete('reviews/{review}', 'destroyReview')->whereNumber('review');
+    Route::middleware('can:people.manage')->group(function () {
+        Route::post('steps', 'storeStep');
+        Route::post('steps/start', 'startSteps');
+        Route::post('steps/{step}/toggle', 'toggleStep')->whereNumber('step');
+        Route::delete('steps/{step}', 'destroyStep')->whereNumber('step');
+    });
+});
+Route::controller(BudgetController::class)->middleware('can:spending.approve')->group(function () {
+    Route::get('budgets', 'index');
+    Route::post('budgets', 'store')->middleware('can:finance.manage');
+    Route::delete('budgets/{budget}', 'destroy')->middleware('can:finance.manage');
+});
 Route::controller(LeaveController::class)->group(function () {
     Route::get('leave', 'index');
     Route::post('leave', 'store');
+    Route::put('leave/{leave}', 'update');
+    Route::post('leave/{leave}/revoke', 'revoke');
     Route::post('leave/{leave}/decide', 'decide');
     Route::post('leave/{leave}/cancel', 'cancel');
     Route::post('leave-types', 'storeType')->middleware('can:people.manage');
     Route::put('leave-types/{type}', 'updateType')->middleware('can:people.manage');
+    Route::delete('leave-types/{type}', 'destroyType')->middleware('can:people.manage');
+    Route::post('leave-adjustments', 'storeAdjustment')->middleware('can:people.manage');
+    Route::delete('leave-adjustments/{adjustment}', 'destroyAdjustment')->middleware('can:people.manage');
 });
 
 // Payroll. Only paid payslips of their own are open to everyone.
@@ -231,6 +265,8 @@ Route::prefix('payroll')->middleware('can:payroll.view')->group(function () {
     });
     Route::controller(PayEmployeeController::class)->group(function () {
         Route::get('employees', 'index');
+        Route::get('employees/import-template', 'importTemplate');
+        Route::post('employees/import', 'import')->middleware('can:payroll.manage');
         Route::get('employees/{user}', 'show');
         Route::get('salaries', 'salaries');
         Route::post('salaries/decide', 'decide')->middleware('can:payroll.approve');
@@ -263,6 +299,8 @@ Route::prefix('payroll')->middleware('can:payroll.view')->group(function () {
 Route::controller(ExpenseController::class)->group(function () {
     Route::get('expenses', 'index');
     Route::post('expenses', 'store');
+    Route::put('expenses/{expense}', 'update');
+    Route::delete('expenses/{expense}', 'destroy');
     Route::post('expenses/{expense}/decide', 'decide');
     Route::post('expenses/{expense}/cancel', 'cancel');
     Route::post('expenses/{expense}/pay', 'pay')->middleware('can:finance.manage');
@@ -270,12 +308,15 @@ Route::controller(ExpenseController::class)->group(function () {
 Route::controller(PurchaseController::class)->group(function () {
     Route::get('purchases', 'index');
     Route::post('purchases', 'store');
+    Route::put('purchases/{purchase}', 'update');
+    Route::delete('purchases/{purchase}', 'destroy');
     Route::post('purchases/{purchase}/decide', 'decide');
     Route::post('purchases/{purchase}/cancel', 'cancel');
     Route::middleware('can:finance.manage')->group(function () {
         Route::post('purchases/{purchase}/advance', 'advance');
         Route::post('suppliers', 'storeSupplier');
         Route::put('suppliers/{supplier}', 'updateSupplier');
+        Route::delete('suppliers/{supplier}', 'destroySupplier');
     });
 });
 Route::controller(InvoiceController::class)->middleware('can:finance.manage')->prefix('invoices')->group(function () {
@@ -300,6 +341,7 @@ Route::controller(CrmController::class)->middleware('can:crm.manage')->group(fun
     Route::put('leads/{lead}', 'updateLead');
     Route::delete('leads/{lead}', 'destroyLead');
     Route::post('leads/{lead}/move', 'moveLead');
+    Route::post('leads/{lead}/log', 'logLead');
     Route::post('leads/{lead}/convert', 'convert');
     Route::get('clients', 'clients');
     Route::post('clients', 'storeClient');
@@ -307,6 +349,7 @@ Route::controller(CrmController::class)->middleware('can:crm.manage')->group(fun
     Route::put('clients/{client}', 'updateClient');
     Route::delete('clients/{client}', 'destroyClient');
     Route::post('clients/{client}/contacts', 'storeContact');
+    Route::put('contacts/{contact}', 'updateContact');
     Route::delete('contacts/{contact}', 'destroyContact');
 });
 
@@ -314,6 +357,12 @@ Route::controller(CrmController::class)->middleware('can:crm.manage')->group(fun
 Route::controller(DocumentController::class)->group(function () {
     Route::get('documents', 'index');
     Route::post('folders/{folder}/documents', 'store');
+    Route::get('documents/{document}', 'show');
+    Route::put('documents/{document}', 'update');
+    Route::post('documents/{document}/signers', 'askSignatures');
+    Route::delete('documents/{document}/signers/{signer}', 'withdrawSigner')->whereNumber('signer');
+    Route::post('documents/{document}/sign', 'sign');
+    Route::get('documents/{document}/signatures', 'signatures');
     Route::post('documents/{document}/versions', 'version');
     Route::delete('documents/{document}', 'destroy');
     Route::middleware('can:documents.manage')->group(function () {
@@ -393,6 +442,8 @@ Route::controller(OfficeController::class)->group(function () {
     Route::get('announcements', 'announcements');
     Route::get('visitors', 'visitors');
     Route::post('visitors', 'storeVisitor');
+    Route::put('visitors/{visitor}', 'updateVisitor');
+    Route::delete('visitors/{visitor}', 'destroyVisitor');
     Route::middleware('can:office.manage')->group(function () {
         Route::post('announcements', 'storeAnnouncement');
         Route::put('announcements/{announcement}', 'updateAnnouncement');

@@ -8,15 +8,18 @@ use App\Models\Invitation;
 use App\Models\Setting;
 use App\Models\User;
 use App\Notifications\InvitationNotification;
+use App\Support\Csv;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class PeopleController extends Controller
@@ -26,10 +29,11 @@ class PeopleController extends Controller
         $manage = $request->user()->can('people.manage');
 
         return Inertia::render('office/people', [
-            'people' => User::with('department:id,name', 'roles:id,name')->when(! $manage, fn ($q) => $q->active())->orderBy('name')->get()
+            'people' => User::with('department:id,name', 'roles:id,name', 'employeeProfile:user_id,staff_number,manager_id')->when(! $manage, fn ($q) => $q->active())->orderBy('name')->get()
                 ->map(fn (User $u) => [
                     ...$u->only('id', 'name', 'email', 'phone', 'job_title', 'department_id', 'department'),
-                    ...($manage ? ['started_on' => $u->started_on?->toDateString(), 'active' => $u->deactivated_at === null, 'role' => $u->roles->first()?->name] : []),
+                    'file' => $manage || $u->id === $request->user()->id || $u->employeeProfile?->manager_id === $request->user()->id,
+                    ...($manage ? ['staff_number' => $u->employeeProfile?->staff_number, 'started_on' => $u->started_on?->toDateString(), 'active' => $u->deactivated_at === null, 'role' => $u->roles->first()?->name] : []),
                 ]),
             'departments' => Department::with('lead:id,name')->withCount('members')->orderBy('name')->get(),
             'invitations' => $request->user()->can('users.manage') ? Invitation::latest('id')->get(['id', 'email', 'role', 'expires_at']) : [],
@@ -75,25 +79,72 @@ class PeopleController extends Controller
             'department_id' => ['nullable', 'exists:departments,id'],
             'job_title' => ['nullable', 'string', 'max:255'],
         ]);
+        $made = $this->makeInvitation($request->user(), $data);
+
+        // Only a hash is stored, so this is the one time the link can be shown.
+        Inertia::flash('invitation', $made);
+
+        return $this->done('Invitation created.');
+    }
+
+    /** A table of new employees: every line gets an invitation, or none when a line is wrong. */
+    public function import(Request $request): RedirectResponse
+    {
+        $request->validate(['file' => ['required', 'file', 'max:1024']]);
+        $rows = Csv::read($request->file('file'), ['email', 'role'], 100);
+        $roles = array_keys(config('office.roles'));
+        $departments = Department::pluck('id', 'name')->mapWithKeys(fn ($id, $name) => [Str::lower($name) => $id]);
+        $people = [];
+
+        foreach ($rows as $i => $row) {
+            $role = collect($roles)->first(fn ($r) => Str::lower($r) === Str::lower((string) $row['role']));
+            $department = isset($row['department']) ? $departments[Str::lower($row['department'])] ?? false : null;
+            $email = Str::lower((string) $row['email']);
+            $problem = match (true) {
+                Validator::make(['email' => $email], ['email' => ['required', 'email', 'max:255']])->fails() => 'the email is not valid',
+                User::where('email', $email)->exists() => "{$email} already has an account",
+                isset($people[$email]) => "{$email} is there twice",
+                ! $role => 'the role must be one of '.implode(', ', $roles),
+                $department === false => "there is no department called {$row['department']}",
+                default => null,
+            };
+
+            if ($problem) {
+                throw ValidationException::withMessages(['file' => 'Line '.($i + 2).": {$problem}. Nobody was invited."]);
+            }
+
+            $people[$email] = ['email' => $email, 'role' => $role, 'department_id' => $department, 'job_title' => mb_substr((string) ($row['job_title'] ?? ''), 0, 255) ?: null];
+        }
+
+        Inertia::flash('invitations', array_values(array_map(fn ($p) => $this->makeInvitation($request->user(), $p), $people)));
+
+        return $this->done(count($people).' invitations created.');
+    }
+
+    public function importTemplate(): StreamedResponse
+    {
+        return Csv::download('new-employees', ['email', 'role', 'department', 'job_title'], [['name@example.com', 'Staff', Department::orderBy('name')->value('name'), 'Accountant']]);
+    }
+
+    /** @return array{url: string, email: string, sent: bool} */
+    private function makeInvitation(User $by, array $data): array
+    {
         $token = Str::random(48);
         $email = Str::lower($data['email']);
         Invitation::updateOrCreate(['email' => $email], [
-            ...$data, 'email' => $email, 'token' => hash('sha256', $token), 'invited_by' => $request->user()->id, 'expires_at' => now()->addDays(7),
+            ...$data, 'email' => $email, 'token' => hash('sha256', $token), 'invited_by' => $by->id, 'expires_at' => now()->addDays(7),
         ]);
         $url = url("/invitation/{$token}");
         $sent = Setting::canSendMail();
 
         try {
-            Notification::route('mail', $email)->notify(new InvitationNotification($url, $request->user()->name));
+            Notification::route('mail', $email)->notify(new InvitationNotification($url, $by->name));
         } catch (TransportExceptionInterface $e) {
             report($e);
             $sent = false;
         }
 
-        // Only a hash is stored, so this is the one time the link can be shown.
-        Inertia::flash('invitation', ['url' => $url, 'email' => $email, 'sent' => $sent]);
-
-        return $this->done('Invitation created.');
+        return ['url' => $url, 'email' => $email, 'sent' => $sent];
     }
 
     public function revoke(Invitation $invitation): RedirectResponse

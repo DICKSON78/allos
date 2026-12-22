@@ -1,4 +1,4 @@
-import { router, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Icon } from '@/components/icon';
@@ -29,6 +29,9 @@ type Employee = {
     started_on?: string | null;
     active?: boolean;
     role?: string;
+    staff_number?: string | null;
+    /** Whether the viewer may open this person's file. */
+    file: boolean;
 };
 
 type Props = {
@@ -68,6 +71,7 @@ export default function People({
     const [view, setView] = useState<View>('people');
     const [query, setQuery] = useState('');
     const [invited, setInvited] = useState<Invited | null>(null);
+    const [imported, setImported] = useState<Invited[]>([]);
 
     useEffect(
         () =>
@@ -76,6 +80,10 @@ export default function People({
 
                 if (flash?.invitation) {
                     setInvited(flash.invitation as Invited);
+                }
+
+                if (flash?.invitations) {
+                    setImported(flash.invitations as Invited[]);
                 }
             }),
         [],
@@ -103,7 +111,7 @@ export default function People({
         },
     ];
     const shown = people.filter((p) =>
-        `${p.name} ${p.email} ${p.job_title ?? ''}`
+        `${p.name} ${p.email} ${p.job_title ?? ''} ${p.staff_number ?? ''}`
             .toLowerCase()
             .includes(query.toLowerCase()),
     );
@@ -115,6 +123,36 @@ export default function People({
                 subtitle={t('Everyone who works at Allos')}
                 icon="UsersThree"
             >
+                {access && (
+                    <>
+                        <a
+                            href="/office/people/import-template"
+                            className="btn-outline"
+                        >
+                            <Icon name="DownloadSimple" size={16} />{' '}
+                            {t('Sample file')}
+                        </a>
+                        <FormDialog
+                            trigger={t('Invite many')}
+                            icon="UploadSimple"
+                            variant="outline"
+                            title={t('Invite many employees')}
+                            subtitle={t(
+                                'Upload a CSV file with the columns email, role, department and job_title. If one line is wrong, nobody is invited.',
+                            )}
+                            fields={[
+                                {
+                                    name: 'file',
+                                    label: 'CSV file',
+                                    type: 'file',
+                                    required: true,
+                                },
+                            ]}
+                            action="/office/people/import"
+                            submit="Create invitations"
+                        />
+                    </>
+                )}
                 {access && (
                     <FormDialog
                         trigger={t('Invite')}
@@ -218,6 +256,49 @@ export default function People({
                 </div>
             </Modal>
 
+            <Modal
+                open={imported.length > 0}
+                onClose={() => setImported([])}
+                title={t('Invitations created')}
+                subtitle={t(
+                    'The links are shown only once. People marked "not emailed" need theirs from you.',
+                )}
+                wide
+            >
+                <ul className="max-h-80 divide-y divide-(--o-border) overflow-y-auto">
+                    {imported.map((i) => (
+                        <li key={i.email} className="py-2.5">
+                            <span className="font-medium">{i.email}</span>
+                            {!i.sent && (
+                                <span className="badge badge-warning ml-2">
+                                    {t('not emailed')}
+                                </span>
+                            )}
+                            <span className="block text-xs break-all text-(--o-muted)">
+                                {i.url}
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+                <div className="modal-footer">
+                    <button
+                        type="button"
+                        className="btn-primary"
+                        onClick={() =>
+                            navigator.clipboard
+                                .writeText(
+                                    imported
+                                        .map((i) => `${i.email}\t${i.url}`)
+                                        .join('\n'),
+                                )
+                                .then(() => toast.success(t('Links copied.')))
+                        }
+                    >
+                        <Icon name="Copy" size={16} /> {t('Copy all')}
+                    </button>
+                </div>
+            </Modal>
+
             {view === 'people' && (
                 <DataTable
                     rows={shown}
@@ -233,11 +314,22 @@ export default function People({
                                         online={online.includes(p.id)}
                                     />
                                     <span>
-                                        <span className="block font-medium">
-                                            {p.name}
-                                        </span>
+                                        {p.file ? (
+                                            <Link
+                                                href={`/office/people/${p.id}`}
+                                                className="block font-medium text-(--o-primary-dark) hover:underline"
+                                            >
+                                                {p.name}
+                                            </Link>
+                                        ) : (
+                                            <span className="block font-medium">
+                                                {p.name}
+                                            </span>
+                                        )}
                                         <span className="block text-xs text-(--o-muted)">
-                                            {p.job_title}
+                                            {[p.staff_number, p.job_title]
+                                                .filter(Boolean)
+                                                .join(' · ')}
                                         </span>
                                     </span>
                                 </span>

@@ -22,6 +22,11 @@ class PurchaseRequest extends Model
         return $this->belongsTo(Supplier::class);
     }
 
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(Project::class);
+    }
+
     public function items(): HasMany
     {
         return $this->hasMany(PurchaseItem::class);

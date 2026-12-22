@@ -11,7 +11,7 @@ import {
 import { formatDateTime } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import type { Attachment, Person } from '@/types/office';
+import type { Attachment, Option, Person } from '@/types/office';
 
 type Folder = {
     id: number;
@@ -28,8 +28,11 @@ type Props = {
         name: string;
         created_by: number | null;
         creator: Person | null;
+        signers_count: number;
+        signed_count: number;
         attachments: Attachment[];
     }[];
+    toSign: { id: number; document_id: number; document: Option }[];
     roles: string[];
 };
 
@@ -38,6 +41,7 @@ export default function Documents({
     folder,
     documents,
     roles,
+    toSign,
 }: Props) {
     const { user, can } = usePage().props.auth;
     const manage = can.includes('documents.manage');
@@ -93,6 +97,26 @@ export default function Documents({
                     />
                 )}
             </PageHeader>
+            {toSign.length > 0 && (
+                <section className="card mb-5 border-(--o-primary)!">
+                    <h2 className="mb-2 flex items-center gap-2 font-semibold">
+                        <Icon name="PencilSimple" size={18} />
+                        {t('Waiting for your signature')}
+                    </h2>
+                    <ul className="space-y-1.5">
+                        {toSign.map((s) => (
+                            <li key={s.id}>
+                                <Link
+                                    href={`/office/documents/${s.document_id}`}
+                                    className="text-(--o-primary-dark) hover:underline"
+                                >
+                                    {s.document.name}
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
             <div className="grid items-start gap-5 lg:grid-cols-[260px_1fr]">
                 <nav className="card p-3!" aria-label={t('Folders')}>
                     {folders.length === 0 && (
@@ -186,9 +210,12 @@ export default function Documents({
                                         label: 'Document',
                                         cell: (d) => (
                                             <>
-                                                <span className="font-medium">
+                                                <Link
+                                                    href={`/office/documents/${d.id}`}
+                                                    className="font-medium text-(--o-primary-dark) hover:underline"
+                                                >
                                                     {d.name}
-                                                </span>
+                                                </Link>
                                                 <details className="mt-1 text-xs text-(--o-muted)">
                                                     <summary className="cursor-pointer">
                                                         {d.attachments
@@ -232,6 +259,13 @@ export default function Documents({
                                                 </details>
                                             </>
                                         ),
+                                    },
+                                    {
+                                        label: 'Signed',
+                                        cell: (d) =>
+                                            d.signers_count
+                                                ? `${d.signed_count} / ${d.signers_count}`
+                                                : '–',
                                     },
                                     {
                                         label: 'Added by',

@@ -3,7 +3,7 @@
 The public website of Allos Company Limited and its internal office system, in one Laravel and React application.
 
 - **Website** (`/`): Home, About, Services, Solutions, Industries, Projects, Technologies, Careers, Insights and Contact.
-- **Office** (`/office`, staff only): chat, projects and tasks, employees, attendance, leave, expenses, purchases, invoices, leads, clients, documents, assets, calendar, meetings, visitors, announcements and reports.
+- **Office** (`/office`, staff only): see [What the office does](#what-the-office-does).
 - **Website content** is edited in the office: articles, projects and job adverts.
 
 ## What you need
@@ -34,6 +34,35 @@ All use the password `password`. They are created only when `APP_ENV=local`.
 | `finance@allos.test` | Finance |
 | `staff@allos.test` | Staff |
 
+## What the office does
+
+| Module | Contents |
+| --- | --- |
+| Chat | Channels, direct messages, threads, mentions, reactions, files, search |
+| Projects | Board, list, timeline, sprints, subtasks, dependencies, risks, budget, time tracking, workload, templates |
+| Employees | Employee files, contracts to sign, performance reviews, joining and leaving lists, departments, invitations, import from CSV |
+| Attendance | Signed check-in and check-out, shifts, public holidays, corrections, signed monthly timesheets |
+| Leave and overtime | Requests, approval, balances, days carried over |
+| Payroll | Grades, allowances and deductions, salary planning, loans, monthly runs with approval, payslips, PAYE, NSSF, HESLB, SDL and WCF |
+| Finance | Expenses, purchases, suppliers, department budgets, invoices with PDF and payments |
+| Clients | Leads with value and next contact, clients, contacts |
+| Office | Documents with versions and signatures, assets, stock, maintenance, audits, calendar, meetings, visitors, reports |
+
+Roles are Admin, Director, Manager, HR, Finance and Staff. `config/office.php` lists what each may do. After changing it, run `php artisan db:seed --class=OfficeSeeder --force`.
+
+### Payroll rules
+
+- Whoever prepares a payroll or a salary cannot approve it, and nobody can change their own pay. At least two people are needed.
+- Rates are under **Payroll → Tax and rates**. Check them against the current TRA, NSSF, HESLB and WCF rules before the first real payroll.
+
+## Going live
+
+1. Back up: `scripts/db.sh backup`. Backups are saved in `storage/backups`. Copy them to another machine and repeat this regularly: nothing makes backups by itself.
+2. `php artisan office:go-live "Full Name" name@example.com` deletes all sample accounts and records and creates the first administrator. It refuses to run when real accounts exist.
+3. Fill in **Settings**: company details, email server, bank details and social links.
+4. Invite employees one by one, or many from a CSV file. Enter pay details, also possible from CSV.
+5. Keep the queue (`php artisan queue:work`), Reverb (`php artisan reverb:start`) and the scheduler (`php artisan schedule:work`, or cron) running. The scheduler sends the reminders.
+
 ## Real accounts
 
 There is no public registration. Create the first administrator from the command line, then invite everyone else from **Employees → Invite**:
@@ -42,7 +71,7 @@ There is no public registration. Create the first administrator from the command
 php artisan office:admin "Full Name" name@example.com
 ```
 
-Invitations are sent by email. With `MAIL_MAILER=log`, the default, they are written to `storage/logs/laravel.log` instead. Set the `MAIL_*` values in `.env` to send real email.
+Invitations are sent by email. With `MAIL_MAILER=log`, the default, they are written to `storage/logs/laravel.log` instead. Enter the email server under **Settings** to send real email.
 
 ## Database
 

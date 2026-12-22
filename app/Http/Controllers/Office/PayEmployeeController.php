@@ -13,14 +13,17 @@ use App\Models\SalaryRevision;
 use App\Models\User;
 use App\Notifications\OfficeNotification;
 use App\Services\PayrollCalculator;
+use App\Support\Csv;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Contract, salary and recurring pay of each employee. */
 class PayEmployeeController extends Controller
@@ -62,12 +65,85 @@ class PayEmployeeController extends Controller
     public function update(Request $request, User $user): RedirectResponse
     {
         $this->notOwn($request, $user);
-        $data = $request->validate([
+        $this->saveProfile($user, $request->validate($this->profileRules()));
+
+        return $this->done('Pay details saved.');
+    }
+
+    /** Pay details of many employees from a table. A new salary still waits for approval, like any other. */
+    public function import(Request $request): RedirectResponse
+    {
+        $request->validate(['file' => ['required', 'file', 'max:1024']]);
+        $rows = Csv::read($request->file('file'), ['email', 'contract_type', 'contract_starts_on', 'payment_method']);
+        $by = $request->user();
+        $month = today()->startOfMonth()->toDateString();
+        $grades = PayGrade::all()->keyBy(fn ($g) => mb_strtolower($g->name));
+        $yes = fn (?string $v, bool $default) => $v === null ? $default : in_array(mb_strtolower($v), ['1', 'yes', 'ndiyo', 'true'], true);
+        $proposed = 0;
+
+        DB::transaction(function () use ($rows, $by, $month, $grades, $yes, &$proposed) {
+            foreach ($rows as $i => $row) {
+                $fail = fn (string $why) => throw ValidationException::withMessages(['file' => 'Line '.($i + 2).": {$why} Nothing was saved."]);
+                $user = User::active()->firstWhere('email', mb_strtolower((string) $row['email'])) ?? $fail('no active employee has this email.');
+                $grade = isset($row['grade']) ? ($grades[mb_strtolower($row['grade'])] ?? $fail("there is no grade called {$row['grade']}.")) : null;
+
+                if ($user->is($by)) {
+                    $fail('somebody else has to enter your own pay.');
+                }
+
+                $check = Validator::make([...array_intersect_key($row, array_flip([...PayProfile::DETAILS, 'contract_type', 'contract_starts_on', 'contract_ends_on', 'payment_method'])),
+                    'pay_grade_id' => $grade?->id, 'tax_status' => $row['tax_status'] ?? 'resident', 'nssf' => $yes($row['nssf'] ?? null, true), 'heslb' => $yes($row['heslb'] ?? null, false), 'active' => true], $this->profileRules());
+
+                if ($check->fails()) {
+                    $fail($check->errors()->first());
+                }
+
+                $this->saveProfile($user, $check->validated());
+
+                if (isset($row['basic_salary'])) {
+                    try {
+                        $salary = $this->money($row['basic_salary'], 'TZS', 'basic_salary');
+                    } catch (ValidationException $e) {
+                        $fail($e->getMessage());
+                    }
+
+                    if ($grade && ! $grade->covers($salary)) {
+                        $fail("the salary is outside the range of grade {$grade->name}.");
+                    }
+
+                    if ($user->salaries()->inForce($month)->value('basic_salary') !== $salary && ! $user->salaries()->where('status', 'pending')->where('basic_salary', $salary)->exists()) {
+                        SalaryRevision::create(['user_id' => $user->id, 'basic_salary' => $salary, 'effective_on' => $month, 'reason' => 'Imported from a file', 'status' => 'pending', 'proposed_by' => $by->id]);
+                        $proposed++;
+                    }
+                }
+            }
+        });
+
+        if ($proposed) {
+            $this->tellApprovers($by, $proposed);
+        }
+
+        return $this->done(count($rows)." employees saved, {$proposed} salaries sent for approval.");
+    }
+
+    public function importTemplate(): StreamedResponse
+    {
+        return Csv::download('pay-details', ['email', 'basic_salary', 'grade', 'contract_type', 'contract_starts_on', 'contract_ends_on', 'tax_status', 'nssf', 'heslb', 'payment_method', ...PayProfile::DETAILS],
+            User::active()->orderBy('name')->get()->map(fn ($u) => [$u->email, '', '', 'permanent', $u->started_on?->toDateString() ?? today()->toDateString(), '', 'resident', 'yes', 'no', 'bank', ...array_fill(0, count(PayProfile::DETAILS), '')]));
+    }
+
+    private function profileRules(): array
+    {
+        return [
             'pay_grade_id' => ['nullable', 'exists:pay_grades,id'], 'contract_type' => ['required', Rule::in(PayProfile::CONTRACTS)],
             'contract_starts_on' => ['required', 'date'], 'contract_ends_on' => ['nullable', 'required_if:contract_type,fixed_term', 'date', 'after_or_equal:contract_starts_on'],
             'tax_status' => ['required', Rule::in(PayProfile::TAX_STATUSES)], 'nssf' => ['required', 'boolean'], 'heslb' => ['required', 'boolean'], 'active' => ['required', 'boolean'],
             'payment_method' => ['required', Rule::in(PayProfile::METHODS)], ...array_fill_keys(PayProfile::DETAILS, ['nullable', 'string', 'max:120']),
-        ]);
+        ];
+    }
+
+    private function saveProfile(User $user, array $data): void
+    {
         $details = array_intersect_key($data, array_flip(PayProfile::DETAILS));
         $profile = PayProfile::firstOrNew(['user_id' => $user->id]);
         $new = ! $profile->exists;
@@ -80,8 +156,6 @@ class PayEmployeeController extends Controller
         if ($new || $changed) {
             $profile->record($new ? 'added the pay details' : 'changed '.implode(', ', array_map(fn ($c) => str_replace('_', ' ', $c), $changed)));
         }
-
-        return $this->done('Pay details saved.');
     }
 
     public function salaries(): Response

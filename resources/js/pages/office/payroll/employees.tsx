@@ -1,5 +1,7 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import { Icon } from '@/components/icon';
+import { FormDialog } from '@/components/office/form';
 import { PayrollNav, money, tzs } from '@/components/office/payroll-nav';
 import { Avatar, DataTable, PageHeader, Tabs } from '@/components/office/ui';
 import { formatDate } from '@/lib/format';
@@ -38,6 +40,8 @@ function problem(r: Row): string | null {
 }
 
 export default function PayEmployees({ employees }: { employees: Row[] }) {
+    const canImport =
+        usePage().props.auth.can.includes('payroll.manage');
     const [filter, setFilter] = useState<'all' | 'todo'>('all');
     const [query, setQuery] = useState('');
     const rows = employees.filter(
@@ -54,7 +58,37 @@ export default function PayEmployees({ employees }: { employees: Row[] }) {
                 title={t('Pay of employees')}
                 subtitle={t('Contract, salary, allowances and payment details')}
                 icon="UsersThree"
-            />
+            >
+                {canImport && (
+                    <>
+                        <a
+                            href="/office/payroll/employees/import-template"
+                            className="btn-outline"
+                        >
+                            <Icon name="DownloadSimple" size={16} />{' '}
+                            {t('File to fill in')}
+                        </a>
+                        <FormDialog
+                            trigger={t('Import')}
+                            icon="UploadSimple"
+                            title={t('Import pay details')}
+                            subtitle={t(
+                                'Upload the filled file as CSV. It replaces the pay details of the people in it. New salaries wait for approval by somebody else.',
+                            )}
+                            fields={[
+                                {
+                                    name: 'file',
+                                    label: 'CSV file',
+                                    type: 'file',
+                                    required: true,
+                                },
+                            ]}
+                            action="/office/payroll/employees/import"
+                            submit="Import"
+                        />
+                    </>
+                )}
+            </PageHeader>
             <PayrollNav />
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <Tabs

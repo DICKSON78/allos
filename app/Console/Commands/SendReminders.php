@@ -4,8 +4,11 @@ namespace App\Console\Commands;
 
 use App\Models\AssetAssignment;
 use App\Models\AssetMaintenance;
+use App\Models\EmployeeFile;
 use App\Models\Invoice;
+use App\Models\Lead;
 use App\Models\Meeting;
+use App\Models\PayProfile;
 use App\Models\Task;
 use App\Models\User;
 use App\Notifications\OfficeNotification;
@@ -56,6 +59,20 @@ class SendReminders extends Command
 
         foreach ($late as $loan) {
             $loan->user->notify(new OfficeNotification('Please return equipment today', "{$loan->asset->tag} {$loan->asset->name}", '/office/my-equipment', mail: true));
+        }
+
+        $hr = fn () => User::active()->permission('people.manage')->get();
+
+        foreach (PayProfile::with('user:id,name')->where('active', true)->whereDate('contract_ends_on', today()->addDays(30))->get() as $contract) {
+            Notification::send($hr(), new OfficeNotification('A contract ends in 30 days', $contract->user->name, "/office/people/{$contract->user_id}", mail: true));
+        }
+
+        foreach (EmployeeFile::with('user:id,name')->whereDate('expires_on', today()->addDays(30))->get() as $file) {
+            Notification::send($hr(), new OfficeNotification('An employee file expires in 30 days', "{$file->user->name}: {$file->name}", "/office/people/{$file->user_id}", mail: true));
+        }
+
+        foreach (Lead::with('owner')->whereNotIn('status', ['won', 'lost'])->whereDate('follow_up_on', today())->whereNotNull('owner_id')->get() as $lead) {
+            $lead->owner->notify(new OfficeNotification('Contact a lead today', $lead->organization ?: $lead->name, '/office/leads', mail: true));
         }
 
         $planned = AssetMaintenance::with('asset:id,tag,name')->where('status', 'planned')->whereDate('planned_on', today())->get();

@@ -2,7 +2,7 @@ import { Link, router } from '@inertiajs/react';
 import { FormDialog } from '@/components/office/form';
 import type { FieldDef } from '@/components/office/form';
 import { ActionButton, PageHeader } from '@/components/office/ui';
-import { formatDate } from '@/lib/format';
+import { formatDate, formatMoney, isoDate } from '@/lib/format';
 import { label, t } from '@/lib/i18n';
 import type { Option, Person } from '@/types/office';
 
@@ -21,6 +21,14 @@ type Lead = {
     owner: Person | null;
     client_id: number | null;
     created_at: string;
+    value: number;
+    follow_up_on: string | null;
+    activities: {
+        id: number;
+        action: string;
+        created_at: string;
+        user: Person | null;
+    }[];
 };
 
 export default function Leads({
@@ -60,6 +68,18 @@ export default function Leads({
             none: 'Nobody yet',
             half: true,
         },
+        {
+            name: 'value',
+            label: 'Expected value (TZS)',
+            half: true,
+            placeholder: '5,000,000',
+        },
+        {
+            name: 'follow_up_on',
+            label: 'Next contact',
+            type: 'date',
+            half: true,
+        },
         { name: 'notes', label: 'Notes', type: 'textarea', rows: 3 },
     ];
 
@@ -83,6 +103,7 @@ export default function Leads({
             <div className="-mx-1 flex gap-4 overflow-x-auto px-1 pb-4">
                 {statuses.map((status) => {
                     const items = leads.filter((l) => l.status === status);
+                    const total = items.reduce((sum, l) => sum + l.value, 0);
 
                     return (
                         <section
@@ -94,6 +115,7 @@ export default function Leads({
                                 {label(status)}
                                 <span className="text-(--o-muted)">
                                     {items.length}
+                                    {total > 0 && ` · ${formatMoney(total, 'TZS')}`}
                                 </span>
                             </h2>
                             <div className="space-y-2.5">
@@ -135,6 +157,35 @@ export default function Leads({
                                             {formatDate(l.created_at)}
                                             {l.owner && ` · ${l.owner.name}`}
                                         </p>
+                                        {l.value > 0 && (
+                                            <p className="mt-1 font-medium tabular-nums">
+                                                {formatMoney(l.value, 'TZS')}
+                                            </p>
+                                        )}
+                                        {l.follow_up_on && !['won', 'lost'].includes(l.status) && (
+                                            <p className="mt-1.5">
+                                                <span className={`badge badge-${l.follow_up_on <= isoDate() ? 'danger' : 'info'}`}>
+                                                    {t('Contact on :date', { date: formatDate(l.follow_up_on) })}
+                                                </span>
+                                            </p>
+                                        )}
+                                        {l.activities.length > 0 && (
+                                            <details className="mt-2 text-xs">
+                                                <summary className="cursor-pointer text-(--o-muted)">
+                                                    {t('History')} ({l.activities.length})
+                                                </summary>
+                                                <ul className="mt-1.5 space-y-1.5">
+                                                    {l.activities.map((a) => (
+                                                        <li key={a.id} className="break-words">
+                                                            {a.action}
+                                                            <span className="block text-(--o-muted)">
+                                                                {a.user?.name} · {formatDate(a.created_at)}
+                                                            </span>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            </details>
+                                        )}
                                         <div className="mt-3 flex flex-wrap items-center gap-1.5">
                                             <select
                                                 aria-label={t(
@@ -166,6 +217,18 @@ export default function Leads({
                                                 ))}
                                             </select>
                                             <FormDialog
+                                                icon="ChatCircleText"
+                                                small
+                                                variant="outline"
+                                                triggerTitle={t('Log a contact')}
+                                                title={t('Log a contact')}
+                                                fields={[
+                                                    { name: 'note', label: 'What was said or agreed', required: true },
+                                                    { name: 'follow_up_on', label: 'Next contact', type: 'date' },
+                                                ]}
+                                                action={`/office/leads/${l.id}/log`}
+                                            />
+                                            <FormDialog
                                                 icon="PencilSimple"
                                                 small
                                                 variant="outline"
@@ -182,6 +245,8 @@ export default function Leads({
                                                     status: l.status,
                                                     owner_id: l.owner_id,
                                                     notes: l.notes,
+                                                    value: l.value || null,
+                                                    follow_up_on: l.follow_up_on,
                                                 }}
                                                 action={`/office/leads/${l.id}`}
                                                 method="put"

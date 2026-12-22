@@ -1,12 +1,13 @@
 import { usePage } from '@inertiajs/react';
 import { FormDialog } from '@/components/office/form';
+import type { FieldDef } from '@/components/office/form';
 import {
     ActionButton,
     DataTable,
     PageHeader,
     Pagination,
 } from '@/components/office/ui';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime, toLocalInput } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import type { Option, Paginated, Person } from '@/types/office';
 
@@ -16,6 +17,7 @@ type Visitor = {
     organization: string | null;
     phone: string | null;
     purpose: string | null;
+    host_id: number | null;
     host: Person | null;
     expected_at: string | null;
     checked_in_at: string | null;
@@ -30,23 +32,7 @@ export default function Visitors({
     users: Option[];
 }) {
     const manage = usePage().props.auth.can.includes('office.manage');
-
-    return (
-        <>
-            <PageHeader
-                title={t('Visitors')}
-                subtitle={t(
-                    manage
-                        ? 'Who is expected and who is in the office'
-                        : 'Guests you are expecting',
-                )}
-                icon="IdentificationCard"
-            >
-                <FormDialog
-                    trigger={t('Register visitor')}
-                    icon="Plus"
-                    title={t('Register visitor')}
-                    fields={[
+    const fields: FieldDef[] = [
                         { name: 'name', label: 'Name', required: true },
                         {
                             name: 'organization',
@@ -73,7 +59,24 @@ export default function Visitors({
                             type: 'datetime-local',
                             half: true,
                         },
-                    ]}
+                    ];
+
+    return (
+        <>
+            <PageHeader
+                title={t('Visitors')}
+                subtitle={t(
+                    manage
+                        ? 'Who is expected and who is in the office'
+                        : 'Guests you are expecting',
+                )}
+                icon="IdentificationCard"
+            >
+                <FormDialog
+                    trigger={t('Register visitor')}
+                    icon="Plus"
+                    title={t('Register visitor')}
+                    fields={fields}
                     action="/office/visitors"
                     submit="Register"
                 />
@@ -109,33 +112,60 @@ export default function Visitors({
                         label: 'Out',
                         cell: (v) => formatDateTime(v.checked_out_at),
                     },
-                    ...(manage
-                        ? [
-                              {
-                                  label: 'Actions',
-                                  className: 'text-right',
-                                  cell: (v: Visitor) =>
-                                      !v.checked_in_at ? (
-                                          <ActionButton
-                                              href={`/office/visitors/${v.id}/in`}
-                                              icon="SignIn"
-                                              variant="primary"
-                                          >
-                                              {t('Check in')}
-                                          </ActionButton>
-                                      ) : (
-                                          !v.checked_out_at && (
-                                              <ActionButton
-                                                  href={`/office/visitors/${v.id}/out`}
-                                                  icon="SignOut"
-                                              >
-                                                  {t('Check out')}
-                                              </ActionButton>
-                                          )
-                                      ),
-                              },
-                          ]
-                        : []),
+                    {
+                        label: 'Actions',
+                        className: 'text-right',
+                        cell: (v) => (
+                            <span className="inline-flex gap-1.5">
+                                {manage && !v.checked_in_at && (
+                                    <ActionButton
+                                        href={`/office/visitors/${v.id}/in`}
+                                        icon="SignIn"
+                                        variant="primary"
+                                    >
+                                        {t('Check in')}
+                                    </ActionButton>
+                                )}
+                                {manage && v.checked_in_at && !v.checked_out_at && (
+                                    <ActionButton
+                                        href={`/office/visitors/${v.id}/out`}
+                                        icon="SignOut"
+                                    >
+                                        {t('Check out')}
+                                    </ActionButton>
+                                )}
+                                {(manage || !v.checked_in_at) && (
+                                    <>
+                                        <FormDialog
+                                            icon="PencilSimple"
+                                            small
+                                            variant="outline"
+                                            triggerTitle={t('Edit')}
+                                            title={t('Edit visitor')}
+                                            fields={fields}
+                                            initial={{
+                                                name: v.name,
+                                                organization: v.organization,
+                                                phone: v.phone,
+                                                purpose: v.purpose,
+                                                host_id: v.host_id,
+                                                expected_at: toLocalInput(v.expected_at),
+                                            }}
+                                            action={`/office/visitors/${v.id}`}
+                                            method="put"
+                                        />
+                                        <ActionButton
+                                            href={`/office/visitors/${v.id}`}
+                                            method="delete"
+                                            icon="Trash"
+                                            title={t('Delete')}
+                                            confirm={t('Delete this visitor from the list?')}
+                                        />
+                                    </>
+                                )}
+                            </span>
+                        ),
+                    },
                 ]}
             />
             <Pagination page={visitors} />

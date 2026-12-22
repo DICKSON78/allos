@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { clientFields } from '@/components/office/client-fields';
 import { FormDialog } from '@/components/office/form';
+import type { FieldDef } from '@/components/office/form';
 import {
     ActionButton,
     DataTable,
@@ -39,6 +40,26 @@ type Props = {
         display_status: string;
     }[];
 };
+
+const contactFields: FieldDef[] = [
+                                    {
+                                        name: 'name',
+                                        label: 'Name',
+                                        required: true,
+                                    },
+                                    { name: 'position', label: 'Position' },
+                                    {
+                                        name: 'email',
+                                        label: 'Email',
+                                        type: 'email',
+                                        half: true,
+                                    },
+                                    {
+                                        name: 'phone',
+                                        label: 'Phone',
+                                        half: true,
+                                    },
+                                ];
 
 export default function ClientPage({ client, invoices, canDelete }: Props) {
     const { name, email, phone, address, tax_id, notes } = client;
@@ -121,25 +142,7 @@ export default function ClientPage({ client, invoices, canDelete }: Props) {
                                 small
                                 variant="outline"
                                 title={t('Add contact')}
-                                fields={[
-                                    {
-                                        name: 'name',
-                                        label: 'Name',
-                                        required: true,
-                                    },
-                                    { name: 'position', label: 'Position' },
-                                    {
-                                        name: 'email',
-                                        label: 'Email',
-                                        type: 'email',
-                                        half: true,
-                                    },
-                                    {
-                                        name: 'phone',
-                                        label: 'Phone',
-                                        half: true,
-                                    },
-                                ]}
+                                fields={contactFields}
                                 action={`/office/clients/${client.id}/contacts`}
                             />
                         }
@@ -163,13 +166,26 @@ export default function ClientPage({ client, invoices, canDelete }: Props) {
                                                 .join(' · ')}
                                         </span>
                                     </span>
-                                    <ActionButton
-                                        href={`/office/contacts/${c.id}`}
-                                        method="delete"
-                                        icon="Trash"
-                                        title={t('Delete')}
-                                        confirm={t('Delete this contact?')}
-                                    />
+                                    <span className="inline-flex shrink-0 gap-1.5">
+                                        <FormDialog
+                                            icon="PencilSimple"
+                                            small
+                                            variant="outline"
+                                            triggerTitle={t('Edit')}
+                                            title={t('Edit contact')}
+                                            fields={contactFields}
+                                            initial={{ name: c.name, position: c.position, email: c.email, phone: c.phone }}
+                                            action={`/office/contacts/${c.id}`}
+                                            method="put"
+                                        />
+                                        <ActionButton
+                                            href={`/office/contacts/${c.id}`}
+                                            method="delete"
+                                            icon="Trash"
+                                            title={t('Delete')}
+                                            confirm={t('Delete this contact?')}
+                                        />
+                                    </span>
                                 </li>
                             ))}
                         </ul>
