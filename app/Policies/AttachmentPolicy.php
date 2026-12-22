@@ -9,6 +9,7 @@ use App\Models\Expense;
 use App\Models\Folder;
 use App\Models\JobApplication;
 use App\Models\Message;
+use App\Models\Project;
 use App\Models\PurchaseRequest;
 use App\Models\Task;
 use App\Models\User;
@@ -22,6 +23,7 @@ class AttachmentPolicy
 
         return match (true) {
             $parent instanceof Task => $user->can('view', $parent->project),
+            $parent instanceof Project => $user->can('view', $parent),
             $parent instanceof Message => $user->can('view', $parent->channel),
             $parent instanceof Document => Folder::visibleTo($user)->whereKey($parent->folder_id)->exists(),
             $parent instanceof Expense, $parent instanceof PurchaseRequest => $parent->user_id === $user->id

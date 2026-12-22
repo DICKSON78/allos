@@ -25,6 +25,25 @@ export type Approval = {
     decider: Person;
 };
 
+export type Label = { id: number; name: string; color: string };
+export type TaskLink = {
+    id: number;
+    number: number;
+    title: string;
+    status: string;
+};
+
+export type Sprint = {
+    id: number;
+    name: string;
+    goal: string | null;
+    starts_on: string;
+    ends_on: string;
+    status: string;
+    total_count: number;
+    done_count: number;
+};
+
 export type Task = {
     id: number;
     project_id: number;
@@ -36,6 +55,17 @@ export type Task = {
     due_on: string | null;
     assignee_id: number | null;
     milestone_id: number | null;
+    sprint_id: number | null;
+    parent_id: number | null;
+    kind: string;
+    starts_on: string | null;
+    estimate_minutes: number;
+    repeats: string | null;
+    completed_at: string | null;
+    parent?: { id: number; number: number; title: string } | null;
+    labels?: Label[];
+    blockers?: TaskLink[];
+    logged_minutes?: number | string | null;
     assignee?: Person | null;
     milestone?: { id: number; name: string } | null;
     project?: { id: number; name: string; key: string };

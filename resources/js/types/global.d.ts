@@ -15,6 +15,15 @@ declare module '@inertiajs/core' {
             company: Company;
             errors: Partial<Record<string, string>>;
             locale: string;
+            timer: {
+                task_id: number;
+                started_at: string;
+                task: {
+                    number: number;
+                    title: string;
+                    project: { key: string };
+                };
+            } | null;
             [key: string]: unknown;
         };
     }

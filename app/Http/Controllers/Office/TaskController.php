@@ -5,7 +5,11 @@ namespace App\Http\Controllers\Office;
 use App\Http\Controllers\Controller;
 use App\Models\Project;
 use App\Models\Task;
+use App\Models\TaskComment;
+use App\Models\User;
 use App\Notifications\OfficeNotification;
+use App\Services\TaskService;
+use App\Support\Mentions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,66 +20,52 @@ use Inertia\Response;
 
 class TaskController extends Controller
 {
+    public function __construct(private TaskService $tasks) {}
+
     public function mine(Request $request): Response
     {
+        $user = $request->user();
+        $view = in_array($request->query('view'), ['created', 'following'], true) ? $request->query('view') : 'assigned';
+
         return Inertia::render('office/tasks/mine', [
-            'tasks' => Task::with('project:id,name,key')->where('assignee_id', $request->user()->id)
+            'view' => $view,
+            'tasks' => Task::with('project:id,name,key', 'assignee:id,name')
+                ->whereHas('project', fn ($q) => $q->visibleTo($user)->where('status', '!=', 'archived')->where('is_template', false))
+                ->when($view === 'assigned', fn ($q) => $q->where('assignee_id', $user->id))
+                ->when($view === 'created', fn ($q) => $q->where('creator_id', $user->id))
+                ->when($view === 'following', fn ($q) => $q->whereHas('watchers', fn ($w) => $w->whereKey($user->id)))
                 ->where(fn ($q) => $q->where('status', '!=', 'done')->orWhere('completed_at', '>=', now()->subWeek()))
-                ->orderByRaw('due_on IS NULL')->orderBy('due_on')->orderBy('id')->get(),
+                ->orderByRaw('due_on IS NULL')->orderBy('due_on')->orderBy('id')->limit(500)->get(),
         ]);
     }
 
     public function show(Request $request, Task $task): Response
     {
         $this->authorize('view', $task->project);
+        $short = 'id,project_id,number,title,status';
 
         return Inertia::render('office/tasks/show', [
-            'task' => $task->load('project:id,name,key,status,owner_id', 'project.members:id,name', 'project.milestones:id,project_id,name', 'assignee:id,name', 'creator:id,name', 'checklist', 'attachments.user:id,name', 'comments.user:id,name', 'timeLogs.user:id,name', 'activities.user:id,name'),
+            'task' => $task->load('project:id,name,key,status,owner_id', 'project.members:id,name', 'project.milestones:id,project_id,name', 'project.labels:id,project_id,name,color', 'sprint:id,name,status', 'milestone:id,name', 'assignee:id,name', 'creator:id,name',
+                'checklist', 'attachments.user:id,name', 'comments.user:id,name', 'timeLogs.user:id,name', 'activities.user:id,name', 'labels:id,name,color', "parent:{$short}", "blockers:{$short}", "blocking:{$short}", 'subtasks.assignee:id,name', 'watchers:id,name', 'message:id,channel_id'),
+            'sprints' => $task->project->sprints()->where(fn ($q) => $q->where('status', '!=', 'closed')->orWhere('id', $task->sprint_id))->orderBy('starts_on')->get(['id', 'name']),
+            'others' => $task->project->tasks()->whereKeyNot($task->id)->orderByDesc('number')->get(['id', 'number', 'title', 'status', 'parent_id']),
             'canContribute' => $request->user()->can('contribute', $task->project),
+            'canManage' => $request->user()->can('manage', $task->project),
         ]);
     }
 
     public function store(Request $request, Project $project): RedirectResponse
     {
         $this->authorize('contribute', $project);
-        $task = self::createTask($project, $this->validated($request, $project), $request->user()->id);
-        $this->notifyAssignee($task);
+        $this->tasks->create($project, $this->validated($request, $project), $request->user()->id);
 
         return $this->done('Task created.');
-    }
-
-    public static function createTask(Project $project, array $data, int $creatorId): Task
-    {
-        return DB::transaction(function () use ($project, $data, $creatorId) {
-            $locked = Project::lockForUpdate()->findOrFail($project->id);
-            $locked->increment('task_counter');
-            $status = $data['status'] ?? 'todo';
-            $task = $locked->tasks()->create([
-                ...$data,
-                'number' => $locked->task_counter,
-                'creator_id' => $creatorId,
-                'position' => (int) $locked->tasks()->where('status', $status)->max('position') + 1,
-                'completed_at' => $status === 'done' ? now() : null,
-            ]);
-            $task->record('created the task');
-            $locked->record("created {$locked->key}-{$task->number} {$task->title}");
-
-            return $task;
-        });
     }
 
     public function update(Request $request, Task $task): RedirectResponse
     {
         $this->authorize('contribute', $task->project);
-        $data = $this->validated($request, $task->project);
-        $previousAssignee = $task->assignee_id;
-        $previousStatus = $task->status;
-        $task->update([...$data, ...$this->completion($task, $data['status'])]);
-        $this->recordStatus($task, $previousStatus);
-
-        if ($task->assignee_id !== $previousAssignee) {
-            $this->notifyAssignee($task);
-        }
+        $this->tasks->update($task, $this->validated($request, $task->project, $task));
 
         return $this->done('Task updated.');
     }
@@ -86,44 +76,93 @@ class TaskController extends Controller
         $this->authorize('contribute', $task->project);
         $data = $request->validate([
             'status' => ['required', Rule::in(Task::STATUSES)],
-            'order' => ['required', 'array', 'max:1000'],
+            'order' => ['required', 'array', 'max:5000'],
             'order.*' => ['integer'],
         ]);
-        $previous = $task->status;
 
         DB::transaction(function () use ($task, $data) {
-            $task->update(['status' => $data['status'], ...$this->completion($task, $data['status'])]);
+            $this->tasks->update($task, ['status' => $data['status']]);
 
             foreach ($data['order'] as $position => $id) {
                 Task::where('project_id', $task->project_id)->where('status', $data['status'])->whereKey($id)->update(['position' => $position]);
             }
         });
-        $this->recordStatus($task, $previous);
 
         return back();
+    }
+
+    /** The same change for several tasks at once. */
+    public function bulk(Request $request, Project $project): RedirectResponse
+    {
+        $this->authorize('contribute', $project);
+        $field = $request->validate(['field' => ['required', Rule::in(['status', 'priority', 'assignee_id', 'sprint_id', 'milestone_id', 'delete'])]])['field'];
+        $rules = $this->rules($project)[$field] ?? ['nullable'];
+        $data = $request->validate(['ids' => ['required', 'array', 'max:500'], 'ids.*' => ['integer'], 'value' => $rules]);
+        $tasks = $project->tasks()->whereKey($data['ids'])->get()->each->setRelation('project', $project);
+
+        if ($field === 'delete') {
+            $this->authorize('manage', $project);
+        }
+
+        DB::transaction(function () use ($tasks, $field, $data) {
+            foreach ($tasks as $task) {
+                $field === 'delete' ? $this->tasks->remove($task) : $this->tasks->update($task, [$field => $data['value'] ?? null]);
+            }
+        });
+
+        return $this->done($field === 'delete' ? 'Tasks deleted.' : 'Tasks updated.');
     }
 
     public function destroy(Request $request, Task $task): RedirectResponse
     {
         abort_unless($task->creator_id === $request->user()->id || $request->user()->can('manage', $task->project), 403);
         $this->authorize('contribute', $task->project);
-        $project = $task->project;
-        $project->record("deleted {$project->key}-{$task->number} {$task->title}");
-        AttachmentController::purge($task);
-        $task->delete();
+        $this->tasks->remove($task);
 
-        return $this->done('Task deleted.', "/office/projects/{$project->id}");
+        return $this->done('Task deleted.', "/office/projects/{$task->project_id}");
+    }
+
+    /** Followers hear about comments on the task. */
+    public function watch(Request $request, Task $task): RedirectResponse
+    {
+        $this->authorize('view', $task->project);
+        $on = $task->watchers()->toggle([$request->user()->id])['attached'];
+
+        return $this->done($on ? 'You follow this task.' : 'You no longer follow this task.');
     }
 
     public function comment(Request $request, Task $task): RedirectResponse
     {
         $this->authorize('contribute', $task->project);
-        $task->comments()->create([...$request->validate(['body' => ['required', 'string', 'max:5000']]), 'user_id' => $request->user()->id]);
+        $user = $request->user();
+        $comment = $task->comments()->create([...$request->validate(['body' => ['required', 'string', 'max:5000']]), 'user_id' => $user->id]);
+        $members = $task->project->members()->whereNull('deactivated_at')->whereKeyNot($user->id)->get();
+        $mentioned = Mentions::in($comment->body, $members);
+        $task->watchers()->syncWithoutDetaching([$user->id, ...$mentioned->pluck('id')]);
+        $follow = [$task->assignee_id, $task->creator_id, ...$task->watchers()->pluck('users.id')];
 
-        $people = $task->project->members()->whereIn('users.id', array_filter([$task->assignee_id, $task->creator_id]))->whereKeyNot($request->user()->id)->get();
-        Notification::send($people, new OfficeNotification('New comment', "{$request->user()->name} commented on {$task->title}.", $task->url()));
+        Notification::send($mentioned, new OfficeNotification("{$user->name} mentioned you", mb_strimwidth("{$task->title}: {$comment->body}", 0, 140, '…'), $task->url(), mail: true));
+        Notification::send($members->whereIn('id', $follow)->diff($mentioned), new OfficeNotification('New comment', "{$user->name} commented on {$task->title}.", $task->url()));
 
         return $this->done('Comment added.');
+    }
+
+    public function updateComment(Request $request, Task $task, int $comment): RedirectResponse
+    {
+        $this->authorize('contribute', $task->project);
+        $comment = $task->comments()->where('user_id', $request->user()->id)->findOrFail($comment);
+        $comment->update([...$request->validate(['body' => ['required', 'string', 'max:5000']]), 'edited_at' => now()]);
+
+        return $this->done('Comment updated.');
+    }
+
+    public function destroyComment(Request $request, Task $task, int $comment): RedirectResponse
+    {
+        $this->authorize('contribute', $task->project);
+        $this->ownOrManage($request->user(), $task->project, $comment = $task->comments()->findOrFail($comment));
+        $comment->delete();
+
+        return $this->done('Comment removed.');
     }
 
     public function addChecklistItem(Request $request, Task $task): RedirectResponse
@@ -151,29 +190,6 @@ class TaskController extends Controller
         return back();
     }
 
-    public function logTime(Request $request, Task $task): RedirectResponse
-    {
-        $this->authorize('contribute', $task->project);
-        $data = $request->validate([
-            'hours' => ['required', 'numeric', 'min:0.05', 'max:24'],
-            'worked_on' => ['required', 'date', 'before_or_equal:today'],
-            'note' => ['nullable', 'string', 'max:255'],
-        ]);
-        $task->timeLogs()->create(['user_id' => $request->user()->id, 'minutes' => (int) round($data['hours'] * 60), 'worked_on' => $data['worked_on'], 'note' => $data['note'] ?? null]);
-
-        return $this->done('Time logged.');
-    }
-
-    public function destroyTime(Request $request, Task $task, int $log): RedirectResponse
-    {
-        $this->authorize('contribute', $task->project);
-        $log = $task->timeLogs()->findOrFail($log);
-        abort_unless($log->user_id === $request->user()->id || $request->user()->can('manage', $task->project), 403);
-        $log->delete();
-
-        return $this->done('Time removed.');
-    }
-
     public function attach(Request $request, Task $task): RedirectResponse
     {
         $this->authorize('contribute', $task->project);
@@ -183,39 +199,59 @@ class TaskController extends Controller
         return $this->done('File uploaded.');
     }
 
-    private function completion(Task $task, string $status): array
+    public function detach(Request $request, Task $task, int $file): RedirectResponse
     {
-        return ['completed_at' => $status === 'done' ? ($task->completed_at ?? now()) : null];
+        $this->authorize('contribute', $task->project);
+        $file = $task->attachments()->findOrFail($file);
+        abort_unless($file->user_id === $request->user()->id || $request->user()->can('manage', $task->project), 403);
+        AttachmentController::remove($file);
+
+        return $this->done('File removed.');
     }
 
-    private function recordStatus(Task $task, string $previous): void
+    private function ownOrManage(User $user, Project $project, TaskComment $row): void
     {
-        if ($task->status === $previous) {
-            return;
-        }
-
-        $label = str_replace('_', ' ', $task->status);
-        $task->record("moved the task to {$label}");
-        $task->project->record("moved {$task->project->key}-{$task->number} to {$label}");
+        abort_unless($row->user_id === $user->id || $user->can('manage', $project), 403);
     }
 
-    private function notifyAssignee(Task $task): void
+    private function rules(Project $project, ?Task $task = null): array
     {
-        if ($task->assignee_id && $task->assignee_id !== auth()->id()) {
-            $task->load('assignee')->assignee->notify(new OfficeNotification('Task assigned to you', $task->title, $task->url(), mail: true));
-        }
-    }
+        $inProject = fn (string $table) => Rule::exists($table, 'id')->where('project_id', $project->id);
 
-    private function validated(Request $request, Project $project): array
-    {
-        return $request->validate([
+        return [
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:10000'],
+            'kind' => ['sometimes', Rule::in(Task::KINDS)],
             'status' => ['required', Rule::in(Task::STATUSES)],
             'priority' => ['required', Rule::in(Task::PRIORITIES)],
-            'due_on' => ['nullable', 'date'],
-            'assignee_id' => ['nullable', Rule::exists('project_user', 'user_id')->where('project_id', $project->id)],
-            'milestone_id' => ['nullable', Rule::exists('milestones', 'id')->where('project_id', $project->id)],
-        ], ['assignee_id.exists' => 'The assignee must be a member of the project.']);
+            'starts_on' => ['sometimes', 'nullable', 'date'],
+            'due_on' => ['nullable', 'date', 'after_or_equal:starts_on'],
+            'repeats' => ['sometimes', 'nullable', Rule::in(Task::REPEATS)],
+            'estimate_hours' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:10000'],
+            'assignee_id' => ['nullable', Rule::exists('project_user', 'user_id')->where('project_id', $project->id)->whereNot('role', 'viewer')],
+            'milestone_id' => ['nullable', $inProject('milestones')],
+            'sprint_id' => ['sometimes', 'nullable', $inProject('sprints')],
+            // One level of subtasks: the parent stands on its own, and so does not have a parent itself.
+            'parent_id' => ['sometimes', 'nullable', $inProject('tasks')->whereNull('parent_id')->whereNot('id', $task?->id ?? 0),
+                function (string $name, mixed $value, \Closure $fail) use ($task) {
+                    if ($value && $task?->subtasks()->exists()) {
+                        $fail('This task has subtasks, so it cannot be a subtask itself.');
+                    }
+                }],
+            'label_ids' => ['sometimes', 'array'], 'label_ids.*' => [$inProject('labels')],
+            'blocker_ids' => ['sometimes', 'array'], 'blocker_ids.*' => [$inProject('tasks')],
+        ];
+    }
+
+    private function validated(Request $request, Project $project, ?Task $task = null): array
+    {
+        $data = $request->validate($this->rules($project, $task), ['assignee_id.exists' => 'The assignee must work on the project.']);
+
+        if (array_key_exists('estimate_hours', $data)) {
+            $data['estimate_minutes'] = (int) round(((float) $data['estimate_hours']) * 60);
+            unset($data['estimate_hours']);
+        }
+
+        return $data;
     }
 }

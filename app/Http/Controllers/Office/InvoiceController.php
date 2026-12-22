@@ -168,7 +168,7 @@ class InvoiceController extends Controller
         return Inertia::render('office/invoices/form', [
             'invoice' => $invoice,
             'clients' => Client::orderBy('name')->get(['id', 'name']),
-            'projects' => Project::orderBy('name')->get(['id', 'name', 'client_id']),
+            'projects' => Project::where('is_template', false)->orderBy('name')->get(['id', 'name', 'client_id']),
             'currencies' => config('office.currencies'),
         ]);
     }

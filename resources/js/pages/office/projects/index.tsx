@@ -1,10 +1,12 @@
 import { Link, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 import { Icon } from '@/components/icon';
 import { FormDialog } from '@/components/office/form';
-import { projectFields } from '@/components/office/project-fields';
+import { projectFields } from '@/components/office/project/fields';
+import { ProjectNav, Progress } from '@/components/office/project/parts';
 import { Empty, PageHeader, Status } from '@/components/office/ui';
 import { formatDate } from '@/lib/format';
-import { t } from '@/lib/i18n';
+import { label, t } from '@/lib/i18n';
 import type { Option, Person } from '@/types/office';
 
 type Project = {
@@ -18,6 +20,9 @@ type Project = {
     tasks_count: number;
     done_count: number;
     members_count: number;
+    late_count: number;
+    health: string | null;
+    is_template: boolean;
 };
 
 export default function Projects({
@@ -30,6 +35,18 @@ export default function Projects({
     clients: Option[];
 }) {
     const { can } = usePage().props.auth;
+    const [text, setText] = useState('');
+    const [status, setStatus] = useState('');
+    const shown = projects.filter(
+        (p) =>
+            (status === 'template'
+                ? p.is_template
+                : !p.is_template &&
+                  (status ? p.status === status : p.status !== 'archived')) &&
+            `${p.key} ${p.name} ${p.client?.name ?? ''}`
+                .toLowerCase()
+                .includes(text.toLowerCase()),
+    );
 
     return (
         <>
@@ -43,26 +60,59 @@ export default function Projects({
                         trigger={t('New project')}
                         icon="Plus"
                         title={t('New project')}
-                        fields={projectFields(users, clients)}
+                        wide
+                        fields={projectFields(users, clients, projects)}
+                        initial={{ notify_chat: true }}
                         action="/office/projects"
                         submit="Create project"
                     />
                 )}
             </PageHeader>
-            {projects.length === 0 && (
+            <ProjectNav />
+            <div className="mb-4 flex flex-wrap gap-2.5">
+                <input
+                    type="search"
+                    className="form-input max-w-64"
+                    placeholder={t('Find a project')}
+                    aria-label={t('Find a project')}
+                    value={text}
+                    onChange={(e) => setText(e.target.value)}
+                />
+                <select
+                    className="form-select w-auto!"
+                    aria-label={t('Status')}
+                    value={status}
+                    onChange={(e) => setStatus(e.target.value)}
+                >
+                    <option value="">{t('All current projects')}</option>
+                    {[
+                        'active',
+                        'planning',
+                        'on_hold',
+                        'completed',
+                        'archived',
+                    ].map((s) => (
+                        <option key={s} value={s}>
+                            {label(s)}
+                        </option>
+                    ))}
+                    <option value="template">{t('Templates')}</option>
+                </select>
+            </div>
+            {shown.length === 0 && (
                 <div className="card">
                     <Empty
                         icon="Kanban"
-                        message={t('You are not in any project yet.')}
+                        message={t(
+                            projects.length
+                                ? 'No projects found.'
+                                : 'You are not in any project yet.',
+                        )}
                     />
                 </div>
             )}
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {projects.map((p) => {
-                    const percent = p.tasks_count
-                        ? Math.round((p.done_count / p.tasks_count) * 100)
-                        : 0;
-
+                {shown.map((p) => {
                     return (
                         <Link
                             key={p.id}
@@ -82,12 +132,15 @@ export default function Projects({
                                             t('Internal project')}
                                     </p>
                                 </div>
-                                <Status value={p.status} />
+                                <span className="flex flex-col items-end gap-1">
+                                    <Status value={p.status} />
+                                    {p.health && <Status value={p.health} />}
+                                </span>
                             </div>
-                            <div className="mt-5 h-1.5 rounded-full bg-(--o-tint)">
-                                <div
-                                    className="h-full rounded-full bg-(--o-primary)"
-                                    style={{ width: `${percent}%` }}
+                            <div className="mt-5">
+                                <Progress
+                                    done={p.done_count}
+                                    all={p.tasks_count}
                                 />
                             </div>
                             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-(--o-muted)">
@@ -97,6 +150,11 @@ export default function Projects({
                                         all: p.tasks_count,
                                     })}
                                 </span>
+                                {p.late_count > 0 && (
+                                    <span className="text-(--o-danger)">
+                                        {t('Late: :n', { n: p.late_count })}
+                                    </span>
+                                )}
                                 <span className="inline-flex items-center gap-1">
                                     <Icon name="Users" /> {p.members_count}
                                 </span>

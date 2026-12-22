@@ -25,7 +25,7 @@ class ExpenseController extends Controller
             'expenses' => Expense::with('user:id,name', 'project:id,name', 'attachments', 'approvals.decider:id,name')
                 ->when(! $all, fn ($q) => $q->where('user_id', $user->id))->latest('id')->paginate(30),
             'categories' => Expense::CATEGORIES,
-            'projects' => Project::visibleTo($user)->orderBy('name')->get(['id', 'name']),
+            'projects' => Project::visibleTo($user)->where('is_template', false)->orderBy('name')->get(['id', 'name']),
             'currencies' => config('office.currencies'),
         ]);
     }

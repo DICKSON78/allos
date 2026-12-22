@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Http\Controllers\Office\TaskController;
 use App\Models\Announcement;
 use App\Models\Asset;
 use App\Models\AssetCategory;
@@ -17,6 +16,7 @@ use App\Models\Project;
 use App\Models\Room;
 use App\Models\Supplier;
 use App\Models\User;
+use App\Services\TaskService;
 use Illuminate\Database\Seeder;
 
 /** Sample data for local development only. Every account uses the password "password". */
@@ -47,12 +47,12 @@ class DemoSeeder extends Seeder
 
         $client = Client::create(['name' => 'Sample Client Ltd', 'email' => 'client@example.com']);
         $project = Project::create(['name' => 'Sample Project', 'key' => 'SMP', 'description' => 'Example project for local testing.', 'client_id' => $client->id, 'owner_id' => $manager->id, 'status' => 'active', 'starts_on' => today(), 'due_on' => today()->addMonths(2)]);
-        $project->members()->sync([$manager->id, $staff->id]);
+        $project->members()->sync([$manager->id => ['role' => 'lead'], $staff->id]);
         Channel::create(['name' => 'proj-smp', 'topic' => $project->name, 'type' => 'private', 'project_id' => $project->id, 'created_by' => $manager->id])->members()->sync([$manager->id, $staff->id]);
         $milestone = $project->milestones()->create(['name' => 'First release', 'due_on' => today()->addMonth()]);
 
         foreach ([['Collect requirements', 'done', 'medium', -3], ['Design database', 'in_progress', 'high', 2], ['Build login page', 'todo', 'medium', 6], ['Review access rules', 'review', 'urgent', 1], ['Write user guide', 'todo', 'low', 14]] as [$title, $status, $priority, $days]) {
-            TaskController::createTask($project, ['title' => $title, 'status' => $status, 'priority' => $priority, 'assignee_id' => $staff->id, 'milestone_id' => $milestone->id, 'due_on' => today()->addDays($days)], $manager->id);
+            app(TaskService::class)->create($project, ['title' => $title, 'status' => $status, 'priority' => $priority, 'assignee_id' => $staff->id, 'milestone_id' => $milestone->id, 'due_on' => today()->addDays($days)], $manager->id);
         }
 
         Lead::create(['name' => 'Sample Lead', 'email' => 'lead@example.com', 'organization' => 'Example Organization', 'service' => 'Software Development', 'message' => 'Sample enquiry.', 'source' => 'manual']);

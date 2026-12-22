@@ -142,6 +142,32 @@ class AttendanceService
         });
     }
 
+    /**
+     * Working minutes each person has between two days, without holidays and approved leave.
+     *
+     * @param  Collection<int, User>  $users
+     * @return Collection<int, int> keyed by user id
+     */
+    public function available(Collection $users, CarbonImmutable $from, CarbonImmutable $to): Collection
+    {
+        $holidays = Holiday::whereBetween('date', [$from->toDateString(), $to->toDateString()])->get()->map(fn ($h) => $h->date->toDateString())->all();
+        $leave = LeaveRequest::whereIn('user_id', $users->pluck('id'))->where('status', 'approved')->whereDate('starts_on', '<=', $to)->whereDate('ends_on', '>=', $from)->get()->groupBy('user_id');
+
+        return $users->keyBy('id')->map(function (User $user) use ($from, $to, $holidays, $leave) {
+            $shift = $this->shift($user);
+            $minutes = 0;
+
+            for ($day = $from; $shift && $day <= $to; $day = $day->addDay()) {
+                if ($shift->worksOn($day) && ! in_array($day->toDateString(), $holidays, true) && ! $leave->get($user->id)?->first(fn ($l) => $l->starts_on <= $day && $l->ends_on >= $day)) {
+                    [$in, $out] = $shift->times($day);
+                    $minutes += (int) $in->diffInMinutes($out) - $shift->break_minutes;
+                }
+            }
+
+            return $minutes;
+        });
+    }
+
     /** @return array<string, mixed> */
     private function expected(User $user, CarbonImmutable $day): array
     {

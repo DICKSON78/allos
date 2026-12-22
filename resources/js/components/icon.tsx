@@ -77,6 +77,7 @@ import { PaperclipIcon } from '@phosphor-icons/react/dist/csr/Paperclip';
 import { PathIcon } from '@phosphor-icons/react/dist/csr/Path';
 import { PencilSimpleIcon } from '@phosphor-icons/react/dist/csr/PencilSimple';
 import { PhoneIcon } from '@phosphor-icons/react/dist/csr/Phone';
+import { PlayIcon } from '@phosphor-icons/react/dist/csr/Play';
 import { PlugsIcon } from '@phosphor-icons/react/dist/csr/Plugs';
 import { PlusIcon } from '@phosphor-icons/react/dist/csr/Plus';
 import { PushPinIcon } from '@phosphor-icons/react/dist/csr/PushPin';
@@ -91,6 +92,7 @@ import { SlidersHorizontalIcon } from '@phosphor-icons/react/dist/csr/SlidersHor
 import { SmileyIcon } from '@phosphor-icons/react/dist/csr/Smiley';
 import { SquaresFourIcon } from '@phosphor-icons/react/dist/csr/SquaresFour';
 import { StackIcon } from '@phosphor-icons/react/dist/csr/Stack';
+import { StopIcon } from '@phosphor-icons/react/dist/csr/Stop';
 import { StorefrontIcon } from '@phosphor-icons/react/dist/csr/Storefront';
 import { TagIcon } from '@phosphor-icons/react/dist/csr/Tag';
 import { TargetIcon } from '@phosphor-icons/react/dist/csr/Target';
@@ -202,6 +204,7 @@ const registry = {
     Path: PathIcon,
     PencilSimple: PencilSimpleIcon,
     Phone: PhoneIcon,
+    Play: PlayIcon,
     Plugs: PlugsIcon,
     Plus: PlusIcon,
     PushPin: PushPinIcon,
@@ -216,6 +219,7 @@ const registry = {
     Smiley: SmileyIcon,
     SquaresFour: SquaresFourIcon,
     Stack: StackIcon,
+    Stop: StopIcon,
     Storefront: StorefrontIcon,
     Tag: TagIcon,
     Target: TargetIcon,

@@ -1,76 +1,111 @@
-import { Link } from '@inertiajs/react';
-import { useState } from 'react';
+import { Link, router, usePage } from '@inertiajs/react';
+import { useMemo, useState } from 'react';
 import { Icon } from '@/components/icon';
-import { Board } from '@/components/office/board';
+import type { IconName } from '@/components/icon';
 import { FormDialog } from '@/components/office/form';
 import { MonthGrid, MonthNav } from '@/components/office/month';
-import { projectFields, taskFields } from '@/components/office/project-fields';
+import { Board } from '@/components/office/project/board';
+import {
+    choices,
+    projectFields,
+    taskFields,
+    taskKinds,
+} from '@/components/office/project/fields';
+import { TaskList } from '@/components/office/project/list';
+import { Overview } from '@/components/office/project/overview';
+import { Sprints } from '@/components/office/project/sprints';
+import { Timeline } from '@/components/office/project/timeline';
+import type { ProjectProps } from '@/components/office/project/types';
 import {
     ActionButton,
-    Avatar,
     DataTable,
-    Empty,
+    FileLinks,
     PageHeader,
-    Panel,
     Status,
     Tabs,
 } from '@/components/office/ui';
-import { formatDate, formatDateTime, isoDate } from '@/lib/format';
+import { formatDateTime, isoDate } from '@/lib/format';
 import { t } from '@/lib/i18n';
-import type { Option, Person, Task } from '@/types/office';
+import type { Option } from '@/types/office';
 
-type Props = {
-    project: {
-        id: number;
-        name: string;
-        key: string;
-        description: string | null;
-        status: string;
-        starts_on: string | null;
-        due_on: string | null;
-        client_id: number | null;
-        client: Person | null;
-        owner: Person;
-        members: (Person & { job_title: string | null })[];
-        channel: { id: number; name: string } | null;
-    };
-    tasks: Task[];
-    milestones: {
-        id: number;
-        name: string;
-        due_on: string | null;
-        completed_at: string | null;
-        tasks_count: number;
-        done_count: number;
-    }[];
-    activities: {
-        id: number;
-        description: string;
-        user: Person | null;
-        created_at: string;
-    }[];
-    minutes: number;
-    users: Option[];
-    clients: Option[];
-    canManage: boolean;
-    canContribute: boolean;
+const views = {
+    overview: ['Overview', 'Info'],
+    board: ['Board', 'Kanban'],
+    list: ['List', 'ListChecks'],
+    sprints: ['Sprints', 'Target'],
+    timeline: ['Timeline', 'Path'],
+    calendar: ['Calendar', 'CalendarBlank'],
+    files: ['Files', 'Paperclip'],
+} satisfies Record<string, [string, IconName]>;
+
+type View = keyof typeof views;
+
+const noFilter = {
+    text: '',
+    assignee: '',
+    label: '',
+    kind: '',
+    sprint: '',
 };
 
-type View = 'board' | 'list' | 'calendar' | 'details';
-
-export default function ProjectPage({
-    project,
-    tasks,
-    milestones,
-    activities,
-    minutes,
-    users,
-    clients,
-    canManage,
-    canContribute,
-}: Props) {
-    const [view, setView] = useState<View>('board');
+export default function ProjectPage(props: ProjectProps) {
+    const { project, tasks, milestones, sprints, canManage, canContribute } =
+        props;
+    const url = `/office/projects/${project.id}`;
+    const given = new URLSearchParams(usePage().url.split('?')[1]).get('view');
+    const [view, setView] = useState<View>(
+        given && given in views ? (given as View) : 'board',
+    );
     const [month, setMonth] = useState(isoDate().slice(0, 7));
+    const [filter, setFilter] = useState(noFilter);
+    const shown = useMemo(
+        () =>
+            tasks.filter(
+                (x) =>
+                    (!filter.text ||
+                        `${project.key}-${x.number} ${x.title}`
+                            .toLowerCase()
+                            .includes(filter.text.toLowerCase())) &&
+                    (!filter.assignee ||
+                        String(x.assignee_id ?? 'none') === filter.assignee) &&
+                    (!filter.label ||
+                        x.labels?.some((l) => String(l.id) === filter.label)) &&
+                    (!filter.kind || x.kind === filter.kind) &&
+                    (!filter.sprint ||
+                        String(x.sprint_id ?? 'none') === filter.sprint),
+            ),
+        [tasks, filter, project.key],
+    );
+    const open = (v: View) => {
+        setView(v);
+        // Keeps the view when somebody reloads, shares the address or goes back.
+        router.replace({
+            url: `${url}?view=${v}`,
+            preserveState: true,
+            preserveScroll: true,
+        });
+    };
+    const select = (
+        name: keyof typeof noFilter,
+        all: string,
+        options: Option[],
+        none?: string,
+    ) => (
+        <select
+            className="form-select w-auto!"
+            aria-label={t(all)}
+            value={filter[name]}
+            onChange={(e) => setFilter({ ...filter, [name]: e.target.value })}
+        >
+            <option value="">{t(all)}</option>
+            {none && <option value="none">{t(none)}</option>}
+            {options.map((o) => (
+                <option key={o.id} value={o.id}>
+                    {o.name}
+                </option>
+            ))}
+        </select>
+    );
 
     return (
         <>
@@ -79,7 +114,12 @@ export default function ProjectPage({
                 subtitle={project.client?.name ?? t('Internal project')}
                 icon="Kanban"
                 back="/office/projects"
-                badge={<Status value={project.status} />}
+                badge={
+                    <>
+                        <Status value={project.status} />
+                        {project.health && <Status value={project.health} />}
+                    </>
+                }
             >
                 {project.channel && (
                     <Link
@@ -89,18 +129,34 @@ export default function ProjectPage({
                         <Icon name="ChatsCircle" /> {t('Chat')}
                     </Link>
                 )}
+                <a href={`${url}/export`} className="btn-outline">
+                    <Icon name="DownloadSimple" size={16} />
+                    CSV
+                </a>
                 {canManage && (
                     <FormDialog
                         trigger={t('Edit')}
                         icon="PencilSimple"
                         variant="outline"
+                        wide
                         title={t('Edit project')}
-                        fields={projectFields(users, clients)}
+                        fields={projectFields(props.users, props.clients)}
                         initial={{
-                            ...pick(project),
+                            name: project.name,
+                            key: project.key,
+                            description: project.description,
+                            status: project.status,
+                            starts_on: project.starts_on,
+                            due_on: project.due_on,
+                            client_id: project.client_id,
+                            owner_id: project.owner_id,
+                            budget: project.budget ?? 0,
+                            hour_cost: project.hour_cost ?? 0,
+                            is_template: project.is_template,
+                            notify_chat: project.notify_chat,
                             member_ids: project.members.map((m) => m.id),
                         }}
-                        action={`/office/projects/${project.id}`}
+                        action={url}
                         method="put"
                     />
                 )}
@@ -108,9 +164,21 @@ export default function ProjectPage({
                     <FormDialog
                         trigger={t('New task')}
                         icon="Plus"
+                        wide
                         title={t('New task')}
-                        fields={taskFields(project.members, milestones)}
-                        action={`/office/projects/${project.id}/tasks`}
+                        fields={taskFields({
+                            projectKey: project.key,
+                            members: project.members.filter(
+                                (m) => m.pivot.role !== 'viewer',
+                            ),
+                            milestones,
+                            sprints: sprints.filter(
+                                (s) => s.status !== 'closed',
+                            ),
+                            labels: props.labels,
+                            others: tasks,
+                        })}
+                        action={`${url}/tasks`}
                         submit="Create task"
                     />
                 )}
@@ -120,59 +188,69 @@ export default function ProjectPage({
                 name={t('Project views')}
                 className="mb-5"
                 active={view}
-                onChange={setView}
-                items={[
-                    { key: 'board', label: 'Board', icon: 'Kanban' },
-                    { key: 'list', label: 'List', icon: 'ListChecks' },
-                    { key: 'calendar', label: 'Calendar', icon: 'CalendarBlank' },
-                    { key: 'details', label: 'Details', icon: 'Info' },
-                ]}
+                onChange={open}
+                items={(Object.keys(views) as View[]).map((key) => ({
+                    key,
+                    label: views[key][0],
+                    icon: views[key][1],
+                }))}
             />
 
-            {view === 'board' && (
-                <Board tasks={tasks} editable={canContribute} />
+            {['board', 'list', 'timeline', 'calendar'].includes(view) && (
+                <div className="mb-4 flex flex-wrap items-center gap-2.5">
+                    <input
+                        type="search"
+                        className="form-input max-w-56"
+                        placeholder={t('Find a task')}
+                        aria-label={t('Find a task')}
+                        value={filter.text}
+                        onChange={(e) =>
+                            setFilter({ ...filter, text: e.target.value })
+                        }
+                    />
+                    {select(
+                        'assignee',
+                        'Everybody',
+                        project.members,
+                        'Nobody yet',
+                    )}
+                    {props.labels.length > 0 &&
+                        select('label', 'All labels', props.labels)}
+                    {select('kind', 'All types', choices(taskKinds))}
+                    {sprints.length > 0 &&
+                        select('sprint', 'All sprints', sprints, 'Backlog')}
+                    {shown.length < tasks.length && (
+                        <button
+                            type="button"
+                            className="text-xs text-(--o-primary-dark) hover:underline"
+                            onClick={() => setFilter(noFilter)}
+                        >
+                            {t(':n of :all shown. Show all', {
+                                n: shown.length,
+                                all: tasks.length,
+                            })}
+                        </button>
+                    )}
+                </div>
             )}
 
-            {view === 'list' && (
-                <DataTable
-                    rows={tasks}
-                    empty={t('No tasks yet.')}
-                    columns={[
-                        {
-                            label: 'Task',
-                            cell: (x) => (
-                                <Link
-                                    href={`/office/tasks/${x.id}`}
-                                    className="font-medium hover:text-(--o-primary)"
-                                >
-                                    <span className="mr-2 text-xs text-(--o-muted)">
-                                        {project.key}-{x.number}
-                                    </span>
-                                    {x.title}
-                                </Link>
-                            ),
-                        },
-                        {
-                            label: 'Assignee',
-                            cell: (x) => x.assignee?.name ?? '–',
-                        },
-                        {
-                            label: 'Milestone',
-                            cell: (x) => x.milestone?.name ?? '–',
-                        },
-                        {
-                            label: 'Priority',
-                            cell: (x) => <Status value={x.priority} />,
-                        },
-                        { label: 'Due', cell: (x) => formatDate(x.due_on) },
-                        {
-                            label: 'Status',
-                            cell: (x) => <Status value={x.status} />,
-                        },
-                    ]}
+            {view === 'overview' && <Overview {...props} />}
+            {view === 'board' && (
+                <Board
+                    tasks={shown}
+                    projectKey={project.key}
+                    editable={canContribute}
                 />
             )}
-
+            {view === 'list' && <TaskList {...props} tasks={shown} />}
+            {view === 'sprints' && <Sprints {...props} />}
+            {view === 'timeline' && (
+                <Timeline
+                    tasks={shown}
+                    milestones={milestones}
+                    editable={canContribute}
+                />
+            )}
             {view === 'calendar' && (
                 <>
                     <div className="mb-4">
@@ -181,7 +259,7 @@ export default function ProjectPage({
                     <MonthGrid
                         month={month}
                         entries={[
-                            ...tasks
+                            ...shown
                                 .filter((x) => x.due_on)
                                 .map((x) => ({
                                     key: `t${x.id}`,
@@ -204,167 +282,89 @@ export default function ProjectPage({
                     />
                 </>
             )}
-
-            {view === 'details' && (
-                <div className="grid items-start gap-5 xl:grid-cols-2">
-                    <div className="grid gap-5">
-                        <Panel title={t('About')} icon="Info">
-                            {project.description && (
-                                <p className="mb-4 whitespace-pre-line">
-                                    {project.description}
-                                </p>
-                            )}
-                            <dl className="grid grid-cols-2 gap-4">
-                                {[
-                                    ['Owner', project.owner.name],
-                                    ['Start', formatDate(project.starts_on)],
-                                    ['Due', formatDate(project.due_on)],
-                                    [
-                                        'Time logged',
-                                        `${(minutes / 60).toFixed(1)} h`,
-                                    ],
-                                ].map(([k, v]) => (
-                                    <div key={k}>
-                                        <dt className="text-xs text-(--o-muted)">
-                                            {t(k)}
-                                        </dt>
-                                        <dd className="font-medium">{v}</dd>
-                                    </div>
-                                ))}
-                            </dl>
-                        </Panel>
-                        <Panel
-                            title={t('Milestones')}
-                            icon="Flag"
-                            actions={
-                                canManage && (
-                                    <FormDialog
-                                        trigger={t('Add')}
-                                        icon="Plus"
-                                        small
-                                        variant="outline"
-                                        title={t('New milestone')}
-                                        fields={[
-                                            {
-                                                name: 'name',
-                                                label: 'Name',
-                                                required: true,
-                                            },
-                                            {
-                                                name: 'due_on',
-                                                label: 'Due',
-                                                type: 'date',
-                                            },
-                                        ]}
-                                        action={`/office/projects/${project.id}/milestones`}
-                                    />
-                                )
-                            }
-                        >
-                            {milestones.length === 0 && (
-                                <Empty message={t('No milestones yet.')} />
-                            )}
-                            <ul className="divide-y divide-(--o-border)">
-                                {milestones.map((m) => (
-                                    <li
-                                        key={m.id}
-                                        className="flex items-center gap-3 py-3"
-                                    >
-                                        <div className="min-w-0 flex-1">
-                                            <p className="font-medium">
-                                                {m.name}
-                                            </p>
-                                            <p className="text-xs text-(--o-muted)">
-                                                {formatDate(m.due_on)} ·{' '}
-                                                {t(':done of :all tasks done', {
-                                                    done: m.done_count,
-                                                    all: m.tasks_count,
-                                                })}
-                                            </p>
-                                        </div>
-                                        {m.completed_at && (
-                                            <Status value="completed" />
-                                        )}
-                                        {canManage && (
-                                            <>
-                                                <ActionButton
-                                                    href={`/office/projects/${project.id}/milestones/${m.id}/toggle`}
-                                                    icon={
-                                                        m.completed_at
-                                                            ? 'ArrowUUpLeft'
-                                                            : 'Check'
-                                                    }
-                                                    title={t(
-                                                        m.completed_at
-                                                            ? 'Reopen'
-                                                            : 'Mark as completed',
-                                                    )}
-                                                />
-                                                <ActionButton
-                                                    href={`/office/projects/${project.id}/milestones/${m.id}`}
-                                                    method="delete"
-                                                    icon="Trash"
-                                                    title={t('Delete')}
-                                                    confirm={t(
-                                                        'Delete this milestone? Its tasks stay in the project.',
-                                                    )}
-                                                />
-                                            </>
-                                        )}
-                                    </li>
-                                ))}
-                            </ul>
-                        </Panel>
-                        <Panel title={t('Members')} icon="UsersThree">
-                            <ul className="grid gap-3 sm:grid-cols-2">
-                                {project.members.map((m) => (
-                                    <li
-                                        key={m.id}
-                                        className="flex items-center gap-3"
-                                    >
-                                        <Avatar name={m.name} />
-                                        <span className="min-w-0">
-                                            <span className="block truncate font-medium">
-                                                {m.name}
-                                            </span>
-                                            <span className="block truncate text-xs text-(--o-muted)">
-                                                {m.job_title}
-                                            </span>
-                                        </span>
-                                    </li>
-                                ))}
-                            </ul>
-                        </Panel>
-                    </div>
-                    <Panel title={t('Activity')} icon="Clock">
-                        <Activity items={activities} />
-                    </Panel>
-                </div>
-            )}
+            {view === 'files' && <Files {...props} />}
         </>
     );
 }
 
-function pick(p: Props['project']) {
-    const { name, key, description, status, starts_on, due_on, client_id } = p;
+function Files({
+    project,
+    tasks,
+    files,
+    canManage,
+    canContribute,
+}: ProjectProps) {
+    const { user } = usePage().props.auth;
 
-    return { name, key, description, status, starts_on, due_on, client_id };
-}
-
-export function Activity({ items }: { items: Props['activities'] }) {
     return (
-        <ul className="space-y-3.5">
-            {items.map((a) => (
-                <li key={a.id}>
-                    <span className="font-medium">
-                        {a.user?.name ?? t('System')}
-                    </span>{' '}
-                    {a.description}
-                    <span className="block text-xs text-(--o-muted)">
-                        {formatDateTime(a.created_at)}
-                    </span>
-                </li>
-            ))}
-        </ul>
+        <>
+            {canContribute && (
+                <div className="mb-4">
+                    <FormDialog
+                        trigger={t('Upload a file')}
+                        icon="UploadSimple"
+                        title={t('Upload a file')}
+                        fields={[
+                            {
+                                name: 'file',
+                                label: 'File',
+                                type: 'file',
+                                required: true,
+                                hint: 'Up to 20 MB.',
+                            },
+                        ]}
+                        action={`/office/projects/${project.id}/files`}
+                        submit="Upload"
+                    />
+                </div>
+            )}
+            <DataTable
+                rows={files}
+                icon="Paperclip"
+                empty={t('No files yet. Files on tasks show up here too.')}
+                columns={[
+                    { label: 'File', cell: (f) => <FileLinks files={[f]} /> },
+                    {
+                        label: 'Belongs to',
+                        cell: (f) => {
+                            const task = f.attachable_type.endsWith('Task')
+                                ? tasks.find((x) => x.id === f.attachable_id)
+                                : null;
+
+                            return task ? (
+                                <Link
+                                    href={`/office/tasks/${task.id}`}
+                                    className="text-(--o-primary-dark) hover:underline"
+                                >
+                                    {project.key}-{task.number} {task.title}
+                                </Link>
+                            ) : (
+                                t('Project')
+                            );
+                        },
+                    },
+                    {
+                        label: 'Added',
+                        cell: (f) =>
+                            `${formatDateTime(f.created_at ?? null)}, ${f.user?.name ?? '–'}`,
+                    },
+                    {
+                        label: 'Actions',
+                        className: 'text-right',
+                        cell: (f) =>
+                            canContribute &&
+                            (canManage || f.user?.id === user.id) && (
+                                <ActionButton
+                                    href={`/office/${f.attachable_type.endsWith('Task') ? 'tasks' : 'projects'}/${f.attachable_id}/files/${f.id}`}
+                                    method="delete"
+                                    icon="Trash"
+                                    title={t('Remove')}
+                                    confirm={t('Remove this file?')}
+                                />
+                            ),
+                    },
+                ]}
+            />
+        </>
     );
 }

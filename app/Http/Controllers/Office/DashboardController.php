@@ -34,11 +34,11 @@ class DashboardController extends Controller
                 ->orderByRaw('due_on IS NULL')->orderBy('due_on')->limit(6)->get(),
             'meetings' => Meeting::with('room:id,name')->visibleTo($user)->where('ends_at', '>=', now())->where('starts_at', '<', now()->addWeek())->orderBy('starts_at')->limit(5)->get(),
             'announcements' => Announcement::with('user:id,name')->orderByDesc('pinned')->latest('id')->limit(3)->get(),
-            'taskStatus' => Task::whereIn('project_id', Project::visibleTo($user)->where('status', '!=', 'archived')->select('id'))
+            'taskStatus' => Task::whereIn('project_id', Project::visibleTo($user)->where('status', '!=', 'archived')->where('is_template', false)->select('id'))
                 ->groupBy('status')->selectRaw('status, count(*) as total')->pluck('total', 'status'),
             'team' => $user->can('people.manage') ? $this->teamToday() : null,
             'stats' => array_filter([
-                'Active projects' => Project::visibleTo($user)->where('status', 'active')->count(),
+                'Active projects' => Project::visibleTo($user)->where('status', 'active')->where('is_template', false)->count(),
                 'Open tasks' => Task::where('assignee_id', $user->id)->where('status', '!=', 'done')->count(),
                 'Overdue tasks' => Task::where('assignee_id', $user->id)->where('status', '!=', 'done')->whereDate('due_on', '<', today())->count(),
                 'Leave to approve' => $user->can('leave.approve') ? LeaveRequest::where('status', 'pending')->where('user_id', '!=', $user->id)->count() : null,

@@ -31,7 +31,7 @@ class ReportController extends Controller
         return Inertia::render('office/reports', [
             'from' => $from->toDateString(), 'to' => $to->toDateString(),
             'reports' => array_keys(array_filter(self::REPORTS, fn ($p) => $user->can($p))),
-            'projects' => $user->can('projects.view-all') ? Project::whereNot('status', 'archived')->withCount(['tasks', 'tasks as done_count' => fn ($q) => $q->where('status', 'done')])->orderBy('name')->get(['id', 'name']) : [],
+            'projects' => $user->can('projects.view-all') ? Project::whereNot('status', 'archived')->where('is_template', false)->withCount(['tasks', 'tasks as done_count' => fn ($q) => $q->where('status', 'done')])->orderBy('name')->get(['id', 'name']) : [],
             'expenses' => $finance ? Expense::whereIn('status', ['approved', 'paid'])->whereBetween('spent_on', [$from, $to])->selectRaw('category, currency, sum(amount) as total')->groupBy('category', 'currency')->orderByDesc('total')->get() : [],
             'invoiced' => $user->can('finance.manage') ? Invoice::with('payments')->where('status', 'sent')->whereBetween('issued_on', [$from, $to])->get()->groupBy('currency')
                 ->map(fn ($g, $c) => ['currency' => $c, 'total' => $g->sum('total'), 'paid' => $g->sum(fn ($i) => $i->paid())])->values() : [],

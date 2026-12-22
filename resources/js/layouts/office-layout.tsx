@@ -194,7 +194,8 @@ export default function OfficeLayout({ children }: { children: ReactNode }) {
             ? path === p
             : path === p ||
               path.startsWith(`${p}/`) ||
-              (p === '/office/projects' && path.startsWith('/office/tasks/')) ||
+              (p === '/office/projects' &&
+                  /^\/office\/(tasks\/|project-time|workload)/.test(path)) ||
               (p === '/office/attendance' &&
                   /^\/office\/(timesheets|schedule)/.test(path)) ||
               (p === '/office/assets' &&
@@ -304,6 +305,7 @@ export default function OfficeLayout({ children }: { children: ReactNode }) {
                         <Clock />
                     </div>
                     <div className="topbar-right">
+                        <RunningTimer />
                         <Link
                             href="/office/notifications"
                             className="icon-circle relative"
@@ -393,6 +395,57 @@ export default function OfficeLayout({ children }: { children: ReactNode }) {
                 </main>
             </div>
         </div>
+    );
+}
+
+/** The clock somebody started on a task, visible on every page until it stops. */
+function RunningTimer() {
+    const { timer } = usePage().props;
+    const [now, setNow] = useState(() => Date.now());
+    useEffect(() => {
+        const id = setInterval(() => setNow(Date.now()), 15000);
+
+        return () => clearInterval(id);
+    }, []);
+
+    if (!timer) {
+        return null;
+    }
+
+    const minutes = Math.max(
+        0,
+        Math.floor((now - new Date(timer.started_at).getTime()) / 60000),
+    );
+
+    return (
+        <span className="inline-flex items-center gap-2 rounded-full bg-white/10 py-1 pr-1 pl-3 text-xs text-white">
+            <Link
+                href={`/office/tasks/${timer.task_id}`}
+                title={timer.task.title}
+                className="hover:underline"
+            >
+                {timer.task.project.key}-{timer.task.number}{' '}
+                <strong className="tabular-nums">
+                    {Math.floor(minutes / 60)}:
+                    {String(minutes % 60).padStart(2, '0')}
+                </strong>
+            </Link>
+            <button
+                type="button"
+                className="grid size-7 place-items-center rounded-full bg-white text-(--o-primary-dark)"
+                aria-label={t('Stop the clock')}
+                title={t('Stop the clock')}
+                onClick={() =>
+                    router.post(
+                        '/office/timer/stop',
+                        {},
+                        { preserveScroll: true },
+                    )
+                }
+            >
+                <Icon name="Stop" size={14} />
+            </button>
+        </span>
     );
 }
 

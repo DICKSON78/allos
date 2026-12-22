@@ -1,10 +1,23 @@
 import { Link } from '@inertiajs/react';
+import { ProjectNav } from '@/components/office/project/parts';
 import { DataTable, PageHeader, Status } from '@/components/office/ui';
 import { formatDate, isoDate } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import type { Task } from '@/types/office';
 
-export default function MyTasks({ tasks }: { tasks: Task[] }) {
+const views = [
+    ['assigned', 'Assigned to me'],
+    ['created', 'Created by me'],
+    ['following', 'Followed by me'],
+];
+
+export default function MyTasks({
+    tasks,
+    view,
+}: {
+    tasks: Task[];
+    view: string;
+}) {
     return (
         <>
             <PageHeader
@@ -12,9 +25,22 @@ export default function MyTasks({ tasks }: { tasks: Task[] }) {
                 subtitle={t('Open tasks, and those you finished this week')}
                 icon="ListChecks"
             />
+            <ProjectNav />
+            <nav className="tabs mb-4" aria-label={t('Which tasks')}>
+                {views.map(([key, name]) => (
+                    <Link
+                        key={key}
+                        href={`/office/my-tasks?view=${key}`}
+                        className="tab"
+                        aria-pressed={view === key}
+                    >
+                        {t(name)}
+                    </Link>
+                ))}
+            </nav>
             <DataTable
                 rows={tasks}
-                empty={t('You have no open tasks.')}
+                empty={t('No open tasks here.')}
                 columns={[
                     {
                         label: 'Task',
@@ -31,6 +57,14 @@ export default function MyTasks({ tasks }: { tasks: Task[] }) {
                         ),
                     },
                     { label: 'Project', cell: (x) => x.project?.name },
+                    ...(view === 'assigned'
+                        ? []
+                        : [
+                              {
+                                  label: 'Assignee',
+                                  cell: (x: Task) => x.assignee?.name ?? '–',
+                              },
+                          ]),
                     {
                         label: 'Priority',
                         cell: (x) => <Status value={x.priority} />,

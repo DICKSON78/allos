@@ -7,6 +7,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class TaskComment extends Model
 {
+    protected function casts(): array
+    {
+        return ['edited_at' => 'datetime'];
+    }
+
     public function task(): BelongsTo
     {
         return $this->belongsTo(Task::class);

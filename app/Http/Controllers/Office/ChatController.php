@@ -9,6 +9,8 @@ use App\Models\Message;
 use App\Models\Project;
 use App\Models\User;
 use App\Notifications\OfficeNotification;
+use App\Services\TaskService;
+use App\Support\Mentions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -255,13 +257,13 @@ class ChatController extends Controller
         return $this->done($channel->archived_at ? 'Channel archived.' : 'Channel restored.');
     }
 
-    public function toTask(Request $request, Message $message): RedirectResponse
+    public function toTask(Request $request, Message $message, TaskService $tasks): RedirectResponse
     {
         $this->authorize('view', $message->channel);
         $data = $request->validate(['project_id' => ['required', 'integer'], 'title' => ['required', 'string', 'max:255']]);
         $project = Project::findOrFail($data['project_id']);
         $this->authorize('contribute', $project);
-        $task = TaskController::createTask($project, ['title' => $data['title'], 'description' => $message->body], $request->user()->id);
+        $task = $tasks->create($project, ['title' => $data['title'], 'description' => $message->body, 'message_id' => $message->id], $request->user()->id);
 
         return $this->done('Task created from message.', $task->url());
     }
@@ -335,8 +337,8 @@ class ChatController extends Controller
         }
 
         $all = (bool) preg_match('/@channel\b/', $body);
-        $people = $channel->members()->whereKeyNot($message->user_id)->get()
-            ->filter(fn (User $u) => $all || preg_match('/@'.preg_quote(mb_strtolower($u->name), '/').'(?![\p{L}\p{N}])/u', $body));
+        $people = $channel->members()->whereKeyNot($message->user_id)->get();
+        $people = $all ? $people : Mentions::in($body, $people);
         $message->mentioned()->sync($people->pluck('id'));
 
         return $people->values();

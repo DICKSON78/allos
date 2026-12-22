@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Setting;
+use App\Models\TaskTimer;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -45,6 +46,7 @@ class HandleInertiaRequests extends Middleware
                 'roles' => fn () => $request->user()?->getRoleNames() ?? [],
                 'unread' => fn () => $request->user()?->unreadNotifications()->count() ?? 0,
             ],
+            'timer' => fn () => $request->user() ? TaskTimer::with('task:id,project_id,number,title', 'task.project:id,key')->find($request->user()->id) : null,
             'company' => fn () => Setting::publicCompany(),
             'locale' => app()->getLocale(),
         ];

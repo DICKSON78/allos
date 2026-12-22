@@ -15,18 +15,21 @@ import { Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/icon';
-import { taskStatuses } from '@/components/office/project-fields';
-import { Avatar, Status } from '@/components/office/ui';
+import { taskStatuses } from '@/components/office/project/fields';
+import { LabelChips } from '@/components/office/project/parts';
+import { Avatar, Status, showErrors } from '@/components/office/ui';
 import { formatDate, isoDate } from '@/lib/format';
-import { label } from '@/lib/i18n';
+import { label, t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { Task } from '@/types/office';
 
 export function Board({
     tasks: saved,
+    projectKey,
     editable,
 }: {
     tasks: Task[];
+    projectKey: string;
     editable: boolean;
 }) {
     // While a move is being saved, show it straight away.
@@ -68,6 +71,7 @@ export function Board({
             {
                 preserveScroll: true,
                 preserveState: true,
+                onError: showErrors,
                 onFinish: () => setDraft(null),
             },
         );
@@ -93,6 +97,7 @@ export function Board({
                                 <DraggableCard
                                     key={task.id}
                                     task={task}
+                                    projectKey={projectKey}
                                     disabled={!editable}
                                 />
                             ))}
@@ -101,7 +106,9 @@ export function Board({
                 })}
             </div>
             <DragOverlay>
-                {dragging && <Card task={dragging} lifted />}
+                {dragging && (
+                    <Card task={dragging} projectKey={projectKey} lifted />
+                )}
             </DragOverlay>
         </DndContext>
     );
@@ -138,7 +145,15 @@ function Column({
     );
 }
 
-function DraggableCard({ task, disabled }: { task: Task; disabled: boolean }) {
+function DraggableCard({
+    task,
+    projectKey,
+    disabled,
+}: {
+    task: Task;
+    projectKey: string;
+    disabled: boolean;
+}) {
     const drag = useDraggable({ id: task.id, disabled });
     const drop = useDroppable({ id: task.id });
 
@@ -158,12 +173,21 @@ function DraggableCard({ task, disabled }: { task: Task; disabled: boolean }) {
                 drop.isOver && !drag.isDragging && 'pt-3',
             )}
         >
-            <Card task={task} />
+            <Card task={task} projectKey={projectKey} />
         </div>
     );
 }
 
-function Card({ task, lifted }: { task: Task; lifted?: boolean }) {
+function Card({
+    task,
+    projectKey,
+    lifted,
+}: {
+    task: Task;
+    projectKey: string;
+    lifted?: boolean;
+}) {
+    const waits = task.blockers?.some((b) => b.status !== 'done');
     const late =
         task.due_on && task.status !== 'done' && task.due_on < isoDate();
 
@@ -174,6 +198,10 @@ function Card({ task, lifted }: { task: Task; lifted?: boolean }) {
                 lifted && 'rotate-2 shadow-xl',
             )}
         >
+            <p className="mb-1 truncate text-xs text-(--o-muted)">
+                {projectKey}-{task.number}
+                {task.parent && ` · ${task.parent.title}`}
+            </p>
             <Link
                 href={`/office/tasks/${task.id}`}
                 draggable={false}
@@ -181,7 +209,15 @@ function Card({ task, lifted }: { task: Task; lifted?: boolean }) {
             >
                 {task.title}
             </Link>
+            <LabelChips labels={task.labels} className="mt-2" />
             <div className="mt-3 flex flex-wrap items-center gap-2.5 text-xs text-(--o-muted)">
+                {task.kind !== 'task' && <Status value={task.kind} />}
+                {waits && task.status !== 'done' && (
+                    <Icon
+                        name="LockSimple"
+                        label={t('Waits for another task')}
+                    />
+                )}
                 {task.priority !== 'medium' && <Status value={task.priority} />}
                 {task.due_on && (
                     <span className={late ? 'text-(--o-danger)' : undefined}>
