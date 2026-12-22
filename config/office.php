@@ -10,15 +10,15 @@ return [
         'users.manage', 'people.manage', 'leave.approve',
         'finance.manage', 'spending.approve',
         'crm.manage', 'projects.create', 'projects.view-all',
-        'assets.manage', 'documents.manage', 'content.manage',
+        'assets.manage', 'documents.manage', 'content.manage', 'careers.manage',
         'office.manage', 'reports.view',
     ],
 
     // Admin always receives every permission.
     'roles' => [
         'Admin' => ['*'],
-        'Manager' => ['leave.approve', 'spending.approve', 'crm.manage', 'projects.create', 'projects.view-all', 'content.manage', 'office.manage', 'documents.manage', 'reports.view'],
-        'HR' => ['people.manage', 'leave.approve', 'documents.manage', 'assets.manage', 'office.manage', 'reports.view'],
+        'Manager' => ['leave.approve', 'spending.approve', 'crm.manage', 'projects.create', 'projects.view-all', 'content.manage', 'careers.manage', 'office.manage', 'documents.manage', 'reports.view'],
+        'HR' => ['people.manage', 'careers.manage', 'leave.approve', 'documents.manage', 'assets.manage', 'office.manage', 'reports.view'],
         'Finance' => ['finance.manage', 'spending.approve', 'assets.manage', 'reports.view'],
         'Staff' => [],
     ],

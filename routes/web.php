@@ -11,6 +11,10 @@ foreach (array_keys(SiteController::PAGES) as $page) {
 Route::post('contact', [SiteController::class, 'contact'])->middleware('throttle:contact')->name('contact.store');
 Route::get('insights', [SiteController::class, 'insights'])->name('insights');
 Route::get('insights/{slug}', [SiteController::class, 'insight'])->name('insights.show');
+Route::get('projects', [SiteController::class, 'projects'])->name('projects');
+Route::get('projects/{slug}', [SiteController::class, 'project'])->name('projects.show');
+Route::get('careers', [SiteController::class, 'careers'])->name('careers');
+Route::get('careers/{slug}', [SiteController::class, 'vacancy'])->name('careers.show');
 Route::get('sitemap.xml', [SiteController::class, 'sitemap'])->name('sitemap');
 
 Route::middleware('guest')->group(function () {

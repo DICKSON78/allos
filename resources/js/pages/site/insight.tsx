@@ -20,7 +20,7 @@ export default function Insight({ post }: Props) {
                 <p className="text-sm text-body">
                     {formatDate(post.published_at)} · {post.author}
                 </p>
-                <h1 className="mt-4 text-4xl font-extrabold tracking-tight text-balance text-brand sm:text-5xl sm:leading-[1.1]">
+                <h1 className="mt-4 text-4xl font-bold tracking-tight text-balance text-brand sm:text-5xl sm:leading-[1.1]">
                     {post.title}
                 </h1>
                 {post.excerpt && (

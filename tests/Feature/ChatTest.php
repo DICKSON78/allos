@@ -6,6 +6,7 @@ use App\Models\Channel;
 use App\Models\Message;
 use App\Models\User;
 use App\Notifications\OfficeNotification;
+use Illuminate\Contracts\Broadcasting\Broadcaster;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
@@ -51,7 +52,7 @@ class ChatTest extends TestCase
     public function test_websocket_authorisation_follows_membership(): void
     {
         config(['broadcasting.default' => 'reverb', 'broadcasting.connections.reverb.key' => 'k', 'broadcasting.connections.reverb.secret' => 's', 'broadcasting.connections.reverb.app_id' => 'a']);
-        app()->forgetInstance(\Illuminate\Contracts\Broadcasting\Broadcaster::class);
+        app()->forgetInstance(Broadcaster::class);
         require base_path('routes/channels.php');
         [$owner, $outsider] = [$this->person(), $this->person()];
         $channel = $this->channel($owner, 'private');

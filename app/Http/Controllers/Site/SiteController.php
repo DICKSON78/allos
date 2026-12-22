@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Site;
 
 use App\Http\Controllers\Controller;
 use App\Models\Lead;
+use App\Models\PortfolioProject;
 use App\Models\Post;
 use App\Models\User;
+use App\Models\Vacancy;
 use App\Notifications\LeadNotification;
 use App\Notifications\OfficeNotification;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -24,6 +27,7 @@ class SiteController extends Controller
         'services' => ['Services', 'Software development, data management and analytics, cybersecurity and digital infrastructure from Allos.'],
         'solutions' => ['Solutions', 'Enterprise management, data management, logistics and surveillance systems designed, developed and supported by Allos.'],
         'industries' => ['Industries', 'Technology for government, financial services, logistics, education, enterprises and development partners.'],
+        'technologies' => ['Technologies', 'The languages, frameworks, databases and tools Allos uses to build and run software.'],
         'contact' => ['Contact Us', 'Talk to the Allos team in Dar es Salaam, Tanzania about your vision or operational challenge.'],
     ];
 
@@ -32,7 +36,9 @@ class SiteController extends Controller
         $page = $request->route()->getName();
         [$title, $description] = self::PAGES[$page];
 
-        return Inertia::render("site/{$page}")->withViewData(['title' => $title, 'description' => $description]);
+        $props = $page === 'home' ? ['projects' => $this->portfolio()->limit(3)->get()] : [];
+
+        return Inertia::render("site/{$page}", $props)->withViewData(['title' => $title, 'description' => $description]);
     }
 
     public function insights(): Response
@@ -47,6 +53,41 @@ class SiteController extends Controller
 
         return Inertia::render('site/insight', ['post' => [...$post->only('title', 'excerpt', 'body', 'published_at'), 'author' => $post->author->name]])
             ->withViewData(['title' => $post->title, 'description' => $post->excerpt ?: mb_strimwidth($post->body, 0, 160, '…')]);
+    }
+
+    public function projects(): Response
+    {
+        return Inertia::render('site/projects', ['projects' => $this->portfolio()->get()])
+            ->withViewData(['title' => 'Our Projects', 'description' => 'Software and systems designed, built and supported by Allos.']);
+    }
+
+    public function project(string $slug): Response
+    {
+        $project = PortfolioProject::published()->where('slug', $slug)->firstOrFail();
+
+        return Inertia::render('site/project', ['project' => $project->only('title', 'client', 'category', 'summary', 'body', 'technologies', 'url', 'image_url')])
+            ->withViewData(['title' => $project->title, 'description' => $project->summary]);
+    }
+
+    public function careers(): Response
+    {
+        return Inertia::render('site/careers', ['vacancies' => Vacancy::open()->latest('published_at')->get(['id', 'title', 'slug', 'department', 'location', 'type', 'summary', 'closes_on'])])
+            ->withViewData(['title' => 'Careers', 'description' => 'Open positions at Allos Company Limited in Tanzania.']);
+    }
+
+    public function vacancy(string $slug): Response
+    {
+        // A closed advert keeps its page, so shared links explain what happened.
+        $vacancy = Vacancy::published()->where('slug', $slug)->firstOrFail();
+
+        return Inertia::render('site/vacancy', ['vacancy' => [...$vacancy->toArray(), 'open' => ! $vacancy->closes_on || $vacancy->closes_on->endOfDay()->isFuture()]])
+            ->withViewData(['title' => $vacancy->title, 'description' => $vacancy->summary ?: mb_strimwidth($vacancy->body, 0, 160, '…')]);
+    }
+
+    /** @return Builder<PortfolioProject> */
+    private function portfolio(): Builder
+    {
+        return PortfolioProject::published()->select('id', 'title', 'slug', 'category', 'summary', 'technologies', 'image')->latest('published_at');
     }
 
     public function contact(Request $request): RedirectResponse
@@ -69,7 +110,10 @@ class SiteController extends Controller
 
     public function sitemap(): HttpResponse
     {
-        $urls = collect([...array_keys(self::PAGES), 'insights'])->map(fn ($p) => route($p))->merge(Post::published()->pluck('slug')->map(fn ($s) => url("insights/{$s}")));
+        $urls = collect([...array_keys(self::PAGES), 'insights', 'projects', 'careers'])->map(fn ($p) => route($p))
+            ->merge(Post::published()->pluck('slug')->map(fn ($s) => url("insights/{$s}")))
+            ->merge(PortfolioProject::published()->pluck('slug')->map(fn ($s) => url("projects/{$s}")))
+            ->merge(Vacancy::open()->pluck('slug')->map(fn ($s) => url("careers/{$s}")));
         $xml = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'.$urls->map(fn ($u) => '<url><loc>'.e($u).'</loc></url>')->implode('').'</urlset>';
 
         return response($xml, 200, ['Content-Type' => 'application/xml']);

@@ -16,7 +16,7 @@ export function Topics({ topics }: { topics: Topic[] }) {
                         <span className="grid size-14 place-items-center rounded-2xl bg-ice text-2xl text-cyan-brand">
                             <Icon name={t.icon} />
                         </span>
-                        <h2 className="mt-6 text-3xl font-extrabold tracking-tight text-brand">
+                        <h2 className="mt-6 text-3xl font-bold tracking-tight text-brand">
                             {t.title}
                         </h2>
                         <p className="mt-4 text-lg leading-relaxed text-body">
@@ -29,7 +29,7 @@ export function Topics({ topics }: { topics: Topic[] }) {
                             Talk to us about this
                         </ArrowLink>
                     </div>
-                    <ul className="self-center rounded-3xl border border-[#e2e8f0] bg-linear-to-b from-[#f7faff] to-white p-7 sm:p-9">
+                    <ul className="self-center rounded-3xl border border-[#e2e8f0] bg-[#f7faff] p-7 sm:p-9">
                         {t.points.map((p, i) => (
                             <li
                                 key={p}

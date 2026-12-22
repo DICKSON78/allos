@@ -1,17 +1,27 @@
 import { Icon } from '@/components/icon';
+import type { IconName } from '@/components/icon';
 import { Link, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ButtonLink, Container, Infinity } from '@/components/site/ui';
 import { company, industries, services, social, solutions } from '@/data/site';
 import { cn } from '@/lib/utils';
 
-const nav = [
+type NavItem = {
+    label: string;
+    href: string;
+    items?: { id: string; title: string; icon: IconName }[];
+};
+
+const nav: NavItem[] = [
     { label: 'Home', href: '/' },
     { label: 'About Us', href: '/about' },
     { label: 'Services', href: '/services', items: services },
     { label: 'Solutions', href: '/solutions', items: solutions },
     { label: 'Industries', href: '/industries', items: industries },
+    { label: 'Projects', href: '/projects' },
+    { label: 'Technologies', href: '/technologies' },
+    { label: 'Careers', href: '/careers' },
     { label: 'Insights', href: '/insights' },
     { label: 'Contact Us', href: '/contact' },
 ];
@@ -28,6 +38,16 @@ const footerServices = [
 export default function SiteLayout({ children }: { children: ReactNode }) {
     const path = usePage().url.split(/[?#]/)[0];
     const [open, setOpen] = useState(false);
+    const [scrolled, setScrolled] = useState(false);
+
+    useEffect(() => {
+        const update = () => setScrolled(window.scrollY > 8);
+        update();
+        window.addEventListener('scroll', update, { passive: true });
+
+        return () => window.removeEventListener('scroll', update);
+    }, []);
+
     const isActive = (href: string) =>
         href === '/' ? path === '/' : path.startsWith(href);
 
@@ -39,8 +59,15 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
             >
                 Skip to content
             </a>
-            <header className="sticky top-0 z-40 border-b border-[#e4eaf4] bg-white/95 backdrop-blur">
-                <Container className="flex h-19 items-center justify-between gap-6">
+            <header
+                className={cn(
+                    'sticky top-0 z-40 border-b transition-colors duration-300',
+                    scrolled
+                        ? 'border-white/50 bg-white/70 shadow-[0_8px_30px_#0b11470f] backdrop-blur-xl backdrop-saturate-150'
+                        : 'border-[#e4eaf4] bg-white',
+                )}
+            >
+                <Container className="flex h-19 items-center justify-between gap-4">
                     <Link href="/" aria-label="Allos home">
                         <img
                             src="/images/logo.png"
@@ -63,7 +90,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
                                         isActive(item.href) ? 'page' : undefined
                                     }
                                     className={cn(
-                                        'flex items-center gap-1.5 rounded-lg px-3.5 py-2.5 text-[15px] font-medium text-body transition hover:text-brand',
+                                        'flex items-center gap-1.5 rounded-lg px-2 py-2.5 text-[13px] font-medium whitespace-nowrap text-body transition min-[1400px]:px-2.5 min-[1400px]:text-sm hover:text-brand',
                                         isActive(item.href) &&
                                             'bg-ice font-semibold text-brand',
                                     )}
@@ -252,7 +279,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
                             © {new Date().getFullYear()} {company.name}. All
                             Rights Reserved.
                         </p>
-                        <p className="flex items-center gap-2 font-display font-bold text-white">
+                        <p className="flex items-center gap-2 font-bold text-white">
                             <Infinity
                                 className="w-5 text-cyan-brand"
                                 width={18}

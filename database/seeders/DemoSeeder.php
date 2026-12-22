@@ -3,7 +3,19 @@
 namespace Database\Seeders;
 
 use App\Http\Controllers\Office\TaskController;
-use App\Models\{Announcement, Asset, Channel, Client, Department, Folder, Invoice, Lead, Message, Project, Room, Supplier, User};
+use App\Models\Announcement;
+use App\Models\Asset;
+use App\Models\Channel;
+use App\Models\Client;
+use App\Models\Department;
+use App\Models\Folder;
+use App\Models\Invoice;
+use App\Models\Lead;
+use App\Models\Message;
+use App\Models\Project;
+use App\Models\Room;
+use App\Models\Supplier;
+use App\Models\User;
 use Illuminate\Database\Seeder;
 
 /** Sample data for local development only. Every account uses the password "password". */

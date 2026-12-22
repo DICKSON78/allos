@@ -3,7 +3,17 @@
 namespace Tests\Feature;
 
 use App\Http\Controllers\Office\ReportController;
-use App\Models\{Asset, Client, Document, Expense, Folder, Invoice, LeaveRequest, LeaveType, Meeting, PurchaseRequest, Room};
+use App\Models\Asset;
+use App\Models\Client;
+use App\Models\Document;
+use App\Models\Expense;
+use App\Models\Folder;
+use App\Models\Invoice;
+use App\Models\LeaveRequest;
+use App\Models\LeaveType;
+use App\Models\Meeting;
+use App\Models\PurchaseRequest;
+use App\Models\Room;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;

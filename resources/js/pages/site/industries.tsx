@@ -21,7 +21,7 @@ export default function Industries() {
                     <section
                         key={i.id}
                         id={i.id}
-                        className="scroll-mt-24 rounded-3xl border border-[#e2e8f0] bg-linear-to-b from-[#f7faff] to-white p-8 target:border-cyan-brand"
+                        className="scroll-mt-24 rounded-3xl border border-[#e2e8f0] bg-[#f7faff] p-8 target:border-cyan-brand"
                     >
                         <span className="grid size-14 place-items-center rounded-2xl bg-ice text-2xl text-cyan-brand">
                             <Icon name={i.icon} />

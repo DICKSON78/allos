@@ -10,10 +10,19 @@ import {
     Infinity,
 } from '@/components/site/ui';
 import type { IconName } from '@/components/icon';
-import { industries, principles, reasons, services } from '@/data/site';
+import { ProjectCards } from '@/components/site/project-cards';
+import type { ProjectSummary } from '@/components/site/project-cards';
+import { TechLogo } from '@/components/site/tech-logo';
+import {
+    industries,
+    principles,
+    reasons,
+    services,
+    technologies,
+} from '@/data/site';
 import { cn } from '@/lib/utils';
 
-export default function Home() {
+export default function Home({ projects }: { projects: ProjectSummary[] }) {
     return (
         <>
             <Head title="Engineering Digital Solutions for a Smarter Future" />
@@ -22,6 +31,8 @@ export default function Home() {
             <Services />
             <WhyAllos />
             <Featured />
+            <Projects projects={projects} />
+            <Technologies />
             <CallToAction />
         </>
     );
@@ -38,14 +49,14 @@ function Hero() {
             <Container className="relative flex flex-col gap-16 py-16 lg:py-24 xl:min-h-[800px] xl:flex-row xl:items-start xl:justify-between xl:pt-[122px] xl:pb-0">
                 <div className="max-w-[580px]">
                     <p className="inline-flex items-center gap-2 rounded-full border border-[#d3e9f8] bg-white py-1.5 pr-4 pl-1.5 text-[13px] font-medium text-brand shadow-sm">
-                        <span className="rounded-full bg-linear-to-r from-brand to-cyan-brand px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                        <span className="rounded-full bg-brand px-2.5 py-0.5 text-[11px] font-semibold text-white">
                             Allos
                         </span>
                         Based in Tanzania · Serving clients worldwide
                     </p>
-                    <h1 className="mt-8 text-[2.75rem] leading-[1.02] font-extrabold tracking-[-0.03em] text-brand sm:text-[61px] sm:leading-[60px]">
+                    <h1 className="mt-8 text-[2.75rem] leading-[1.02] font-bold tracking-[-0.03em] text-brand sm:text-[61px] sm:leading-[60px]">
                         Engineering Digital Solutions for a{' '}
-                        <span className="bg-linear-to-r from-brand to-cyan-brand bg-clip-text text-transparent">
+                        <span className="text-cyan-brand">
                             Smarter Future.
                         </span>
                     </h1>
@@ -63,7 +74,7 @@ function Hero() {
                             <Icon name="ChatsCircle" /> Talk to Our Team
                         </ButtonLink>
                     </div>
-                    <ul className="mt-10 flex flex-wrap gap-x-7 gap-y-3 text-sm text-body">
+                    <ul className="mt-10 flex flex-wrap gap-x-4 gap-y-3 text-[13px] text-body">
                         {[
                             'Enterprise-grade engineering',
                             'Secure by design',
@@ -96,7 +107,7 @@ function WhoWeAre() {
                 <div className="grid gap-8 lg:grid-cols-[1fr_1.32fr] lg:gap-0">
                     <div>
                         <Eyebrow>Who we are</Eyebrow>
-                        <h2 className="mt-5 max-w-[450px] text-4xl font-extrabold tracking-tight text-brand sm:text-[42px] sm:leading-[1.25]">
+                        <h2 className="mt-5 max-w-[450px] text-4xl font-bold tracking-tight text-brand sm:text-[42px] sm:leading-[1.25]">
                             Technology That Moves Organizations Forward.
                         </h2>
                     </div>
@@ -147,7 +158,7 @@ export function Principles({ className }: { className?: string }) {
             {principles.map((p) => (
                 <div
                     key={p.title}
-                    className="rounded-3xl border border-[#e2e8f0] bg-linear-to-b from-[#f7faff] to-white p-7"
+                    className="rounded-3xl border border-[#e2e8f0] bg-[#f7faff] p-7"
                 >
                     <span className="grid size-12 place-items-center rounded-xl border border-[#eef2f8] bg-white text-lg text-cyan-brand shadow-sm">
                         <Icon name={p.icon} />
@@ -169,7 +180,7 @@ function Services() {
                 <Eyebrow>What we do</Eyebrow>
                 <div className="mt-4 flex flex-wrap items-end justify-between gap-6">
                     <div className="max-w-[640px]">
-                        <h2 className="text-4xl font-extrabold tracking-tight text-brand sm:text-[42px]">
+                        <h2 className="text-4xl font-bold tracking-tight text-brand sm:text-[42px]">
                             Core technology services
                         </h2>
                         <p className="mt-4 text-lg text-body">
@@ -227,7 +238,7 @@ export function WhyAllos() {
             <Container className="relative grid gap-12 lg:grid-cols-[320px_1fr] lg:gap-26">
                 <div>
                     <Eyebrow>Why Allos</Eyebrow>
-                    <h2 className="mt-4 text-4xl font-extrabold tracking-tight sm:text-[42px] sm:leading-[1.25]">
+                    <h2 className="mt-4 text-4xl font-bold tracking-tight sm:text-[42px] sm:leading-[1.25]">
                         Why organizations choose Allos
                     </h2>
                     <p className="mt-6 text-lg leading-[1.63] text-white/65">
@@ -235,9 +246,9 @@ export function WhyAllos() {
                         of how organizations operate — delivering systems that
                         work today and scale tomorrow.
                     </p>
-                    <p className="mt-10 inline-flex items-center gap-4 rounded-2xl border border-white/15 bg-white/5 px-5 py-4 font-display text-lg font-bold">
+                    <p className="mt-10 inline-flex items-center gap-4 rounded-2xl border border-white/15 bg-white/5 px-5 py-4 text-base whitespace-nowrap font-bold">
                         <Infinity
-                            className="w-12 text-cyan-brand"
+                            className="w-10 text-cyan-brand"
                             width={18}
                         />
                         Your Success, Our Code.
@@ -299,8 +310,10 @@ function Featured() {
             <Container>
                 <div className="mx-auto max-w-[700px] text-center">
                     <Eyebrow>Featured solutions</Eyebrow>
-                    <h2 className="mt-4 text-4xl font-extrabold tracking-tight text-brand sm:text-[42px] sm:leading-[1.25]">
-                        Intelligent systems, engineered for real operations
+                    <h2 className="mt-4 text-4xl font-bold tracking-tight text-brand sm:text-[42px] sm:leading-[1.25]">
+                        Intelligent systems, engineered{' '}
+                        <br className="max-lg:hidden" />
+                        for real operations
                     </h2>
                     <p className="mt-5 text-lg text-body">
                         A selection of the technology solutions Allos designs,
@@ -320,7 +333,7 @@ function Featured() {
                         </p>
                         <div
                             aria-hidden="true"
-                            className="mt-8 rounded-2xl bg-white pb-12 shadow-[0_24px_40px_-16px_#2c389240]"
+                            className="mt-8 rounded-2xl bg-white pb-12 shadow-[0_24px_40px_-16px_#0b114726]"
                         >
                             <div className="flex items-center gap-1.5 border-b border-[#eef2f8] px-5 py-3 text-xs text-[#94a3b8]">
                                 <span className="mr-auto text-sm font-semibold text-ink">
@@ -415,7 +428,7 @@ function Featured() {
                                             className={cn(
                                                 'flex-1 rounded-t-md',
                                                 i === 5
-                                                    ? 'bg-linear-to-br from-brand to-cyan-brand'
+                                                    ? 'bg-brand'
                                                     : i % 2
                                                       ? 'bg-cyan-brand/50'
                                                       : i === 6
@@ -427,7 +440,7 @@ function Featured() {
                                 )}
                             </div>
                         </article>
-                        <article className="relative overflow-hidden rounded-[1.75rem] bg-linear-to-br from-brand to-cyan-brand p-7 text-white">
+                        <article className="relative overflow-hidden rounded-[1.75rem] bg-brand p-7 text-white">
                             <CornerLink
                                 href="/solutions#logistics"
                                 label="Logistics & Supply Chain Systems"
@@ -494,3 +507,76 @@ function CornerLink({ href, label }: { href: string; label: string }) {
         </a>
     );
 }
+
+/** Appears as soon as the office publishes a project. */
+function Projects({ projects }: { projects: ProjectSummary[] }) {
+    if (projects.length === 0) {
+        return null;
+    }
+
+    return (
+        <section className="bg-white pt-20 lg:pt-28">
+            <Container>
+                <div className="flex flex-wrap items-end justify-between gap-6">
+                    <div>
+                        <Eyebrow>Our projects</Eyebrow>
+                        <h2 className="mt-4 text-4xl font-bold tracking-tight text-brand sm:text-[42px] sm:leading-[1.25]">
+                            Work we have delivered
+                        </h2>
+                    </div>
+                    <ButtonLink href="/projects" variant="outline" size="sm">
+                        View all projects <Icon name="ArrowRight" />
+                    </ButtonLink>
+                </div>
+                <div className="mt-12">
+                    <ProjectCards projects={projects} />
+                </div>
+            </Container>
+        </section>
+    );
+}
+
+function Technologies() {
+    return (
+        <section className="bg-white pt-20 lg:pt-28">
+            <Container>
+                <div className="flex flex-wrap items-end justify-between gap-6">
+                    <div>
+                        <Eyebrow>Technologies</Eyebrow>
+                        <h2 className="mt-4 text-4xl font-bold tracking-tight text-brand sm:text-[42px] sm:leading-[1.25]">
+                            What we build with
+                        </h2>
+                    </div>
+                    <ArrowLink href="/technologies">
+                        See how we use them
+                    </ArrowLink>
+                </div>
+                <ul className="mt-12 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+                    {technologies
+                        .flatMap((x) => x.items)
+                        .filter((x) => onHome.includes(x.logo))
+                        .map((x) => (
+                            <li key={x.logo}>
+                                <TechLogo {...x} />
+                            </li>
+                        ))}
+                </ul>
+            </Container>
+        </section>
+    );
+}
+
+const onHome = [
+    'php',
+    'openjdk',
+    'typescript',
+    'laravel',
+    'springboot',
+    'react',
+    'tailwindcss',
+    'mysql',
+    'postgresql',
+    'docker',
+    'git',
+    'linux',
+];

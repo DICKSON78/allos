@@ -232,10 +232,13 @@ const registry = {
 
 export type IconName = keyof typeof registry;
 
+/** Line-only shapes. Their duotone version is a shaded square that hides the sign. */
+const signs = /^(Plus|Minus|X|Check|Caret\w+|Arrow\w+)$/;
+
 export function Icon({
     name,
     size = '1em',
-    weight = 'duotone',
+    weight = signs.test(name) ? 'bold' : 'duotone',
     className,
     label,
 }: {

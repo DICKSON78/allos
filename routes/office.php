@@ -13,11 +13,13 @@ use App\Http\Controllers\Office\InvoiceController;
 use App\Http\Controllers\Office\LeaveController;
 use App\Http\Controllers\Office\OfficeController;
 use App\Http\Controllers\Office\PeopleController;
+use App\Http\Controllers\Office\PortfolioController;
 use App\Http\Controllers\Office\PostController;
 use App\Http\Controllers\Office\ProjectController;
 use App\Http\Controllers\Office\PurchaseController;
 use App\Http\Controllers\Office\ReportController;
 use App\Http\Controllers\Office\TaskController;
+use App\Http\Controllers\Office\VacancyController;
 use Illuminate\Support\Facades\Route;
 
 // Loaded with the "web", "auth" and "active" middleware under /office (see bootstrap/app.php).
@@ -197,5 +199,7 @@ Route::controller(OfficeController::class)->group(function () {
     Route::get('notifications/{notification}', 'openNotification');
 });
 Route::resource('posts', PostController::class)->only('index', 'store', 'update', 'destroy')->middleware('can:content.manage');
+Route::resource('portfolio', PortfolioController::class)->only('index', 'store', 'update', 'destroy')->middleware('can:content.manage');
+Route::resource('vacancies', VacancyController::class)->only('index', 'store', 'update', 'destroy')->middleware('can:careers.manage');
 Route::get('reports', [ReportController::class, 'index'])->middleware('can:reports.view');
 Route::get('reports/{report}', [ReportController::class, 'export'])->middleware('can:reports.view');

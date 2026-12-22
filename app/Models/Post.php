@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Builder;
+use App\Models\Concerns\Publishable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Post extends Model
 {
+    use Publishable;
+
     protected function casts(): array
     {
         return ['published_at' => 'datetime'];
@@ -16,10 +18,5 @@ class Post extends Model
     public function author(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
-    }
-
-    public function scopePublished(Builder $query): void
-    {
-        $query->whereNotNull('published_at')->where('published_at', '<=', now());
     }
 }

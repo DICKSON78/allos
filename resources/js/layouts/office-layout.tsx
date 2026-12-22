@@ -90,6 +90,18 @@ const groups: { label: string; items: Item[] }[] = [
                 can: 'content.manage',
             },
             {
+                path: '/office/portfolio',
+                label: 'Website projects',
+                icon: 'Globe',
+                can: 'content.manage',
+            },
+            {
+                path: '/office/vacancies',
+                label: 'Careers',
+                icon: 'Briefcase',
+                can: 'careers.manage',
+            },
+            {
                 path: '/office/reports',
                 label: 'Reports',
                 icon: 'ChartLineUp',

@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Post;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -20,14 +19,7 @@ class PostController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validated($request);
-        $base = Str::slug($data['title']) ?: 'post';
-        $slug = $base;
-
-        for ($n = 2; Post::where('slug', $slug)->exists(); $n++) {
-            $slug = "{$base}-{$n}";
-        }
-
-        Post::create([...$data, 'slug' => $slug, 'user_id' => $request->user()->id]);
+        Post::create([...$data, 'slug' => Post::freeSlug($data['title']), 'user_id' => $request->user()->id]);
 
         return $this->done('Article saved.');
     }

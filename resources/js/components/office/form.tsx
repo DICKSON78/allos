@@ -342,7 +342,19 @@ export function DialogForm({
 
     const send = (e: FormEvent) => {
         e.preventDefault();
-        form[method](action, { preserveScroll: true, onSuccess: onDone });
+        const options = { preserveScroll: true, onSuccess: onDone };
+
+        // PHP only reads uploaded files from POST requests.
+        if (
+            method === 'put' &&
+            Object.values(form.data).some((v) => v instanceof File)
+        ) {
+            form.transform((data) => ({ ...data, _method: 'put' }));
+            form.post(action, options);
+        } else {
+            form.transform((data) => data);
+            form[method](action, options);
+        }
     };
 
     return (

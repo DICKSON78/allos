@@ -7,6 +7,7 @@ use App\Models\User;
 use Database\Seeders\OfficeSeeder;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Laravel\Fortify\Features;
+use Spatie\Permission\Models\Role;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -19,7 +20,7 @@ abstract class TestCase extends BaseTestCase
 
     protected function person(string $role = 'Staff', array $attributes = []): User
     {
-        if (! \Spatie\Permission\Models\Role::exists()) {
+        if (! Role::exists()) {
             $this->seed(OfficeSeeder::class);
         }
 

@@ -27,8 +27,8 @@ export function Eyebrow({ children }: { children: ReactNode }) {
 
 const buttonStyles = {
     primary:
-        'bg-brand text-white shadow-[0_10px_24px_-8px_#2c389280] hover:bg-[#232d78]',
-    cyan: 'bg-cyan-brand text-white shadow-[0_14px_28px_-10px_#109fe3a6] hover:bg-[#0c8cc9]',
+        'bg-brand text-white hover:bg-[#232d78]',
+    cyan: 'bg-cyan-brand text-white hover:bg-[#0c8cc9]',
     outline:
         'border border-[#d5dbee] bg-white text-brand hover:border-brand/40 hover:bg-ice',
     white: 'bg-white text-brand hover:bg-ice',
@@ -128,7 +128,7 @@ export function PageHero({
             <div className="absolute inset-0 bg-grid mask-b-from-20%" />
             <Container className="relative py-20 lg:py-28">
                 <Eyebrow>{eyebrow}</Eyebrow>
-                <h1 className="mt-4 max-w-3xl text-4xl font-extrabold tracking-tight text-balance text-brand sm:text-5xl sm:leading-[1.1]">
+                <h1 className="mt-4 max-w-3xl text-4xl font-bold tracking-tight text-balance text-brand sm:text-5xl sm:leading-[1.1]">
                     {title}
                 </h1>
                 <p className="mt-6 max-w-2xl text-lg leading-relaxed text-body">
@@ -143,14 +143,14 @@ export function CallToAction() {
     return (
         <section className="bg-white py-16 lg:py-28">
             <Container>
-                <div className="relative overflow-hidden rounded-[2rem] bg-linear-to-br from-brand to-cyan-brand px-7 py-14 text-white sm:px-16 sm:py-20">
+                <div className="relative overflow-hidden rounded-[2rem] bg-brand px-7 py-14 text-white sm:px-16 sm:py-20">
                     <div className="absolute inset-0 bg-grid [--grid:#ffffff0d]" />
                     <Infinity
                         className="absolute top-1/2 -right-20 hidden w-[540px] -translate-y-1/2 text-white/20 lg:block"
                         width={7}
                     />
                     <div className="relative max-w-[690px]">
-                        <h2 className="text-4xl font-extrabold tracking-tight sm:text-5xl sm:leading-none">
+                        <h2 className="text-4xl font-bold tracking-tight sm:text-5xl sm:leading-none">
                             Let’s Build Something That Matters.
                         </h2>
                         <p className="mt-6 text-lg leading-relaxed text-white/85">

@@ -8,7 +8,7 @@ export function HeroConsole() {
             aria-hidden="true"
             className="relative mx-auto h-[540px] w-[580px] shrink-0 origin-top-left"
         >
-            <div className="absolute top-8 left-8 h-[492px] w-[516px] overflow-hidden rounded-[2rem] bg-linear-to-br from-brand to-cyan-brand shadow-[0_40px_60px_-20px_#2c389255]">
+            <div className="absolute top-8 left-8 h-[492px] w-[516px] overflow-hidden rounded-[2rem] bg-brand">
                 <svg
                     viewBox="0 0 516 492"
                     fill="none"
@@ -55,7 +55,7 @@ export function HeroConsole() {
                                     className={cn(
                                         'rounded-xl px-3 py-2.5',
                                         i === 2
-                                            ? 'bg-linear-to-br from-brand to-cyan-brand text-white'
+                                            ? 'bg-brand text-white'
                                             : 'bg-ice text-brand',
                                     )}
                                 >
@@ -67,7 +67,7 @@ export function HeroConsole() {
                                     >
                                         {label}
                                     </p>
-                                    <p className="mt-1 font-display text-lg leading-6 font-bold">
+                                    <p className="mt-1 text-lg leading-6 font-bold">
                                         {value}
                                     </p>
                                 </div>
@@ -143,7 +143,7 @@ export function HeroConsole() {
                     </div>
                 </div>
                 <div className="mt-3 h-1.5 rounded-full bg-ice">
-                    <div className="h-full w-[86%] rounded-full bg-linear-to-r from-brand to-cyan-brand" />
+                    <div className="h-full w-[86%] rounded-full bg-cyan-brand" />
                 </div>
             </div>
 
@@ -154,7 +154,7 @@ export function HeroConsole() {
                 <div className="mt-3 flex items-center gap-1.5 text-[10px] font-bold text-brand">
                     <span className="rounded-md bg-ice px-2 py-1.5">ERP</span>
                     <span className="flex-1 border-t-2 border-dashed border-cyan-brand/50" />
-                    <span className="grid size-8 place-items-center rounded-lg bg-linear-to-br from-brand to-cyan-brand text-white">
+                    <span className="grid size-8 place-items-center rounded-lg bg-brand text-white">
                         <Icon name="Infinity" className="text-xs" />
                     </span>
                     <span className="flex-1 border-t-2 border-dashed border-cyan-brand/50" />

@@ -216,3 +216,58 @@ export const principles: { icon: IconName; title: string; text: string }[] = [
         text: 'We stay with you beyond launch — supporting, improving and scaling your technology over time.',
     },
 ];
+
+/** Logos are in public/images/tech, from simpleicons.org. */
+export const technologies: {
+    group: string;
+    text: string;
+    items: { name: string; logo: string }[];
+}[] = [
+    {
+        group: 'Languages',
+        text: 'Typed, widely supported languages that stay maintainable for years.',
+        items: [
+            { name: 'PHP', logo: 'php' },
+            { name: 'Java', logo: 'openjdk' },
+            { name: 'TypeScript', logo: 'typescript' },
+            { name: 'JavaScript', logo: 'javascript' },
+        ],
+    },
+    {
+        group: 'Backend',
+        text: 'Proven frameworks for business rules, security and integrations.',
+        items: [
+            { name: 'Laravel', logo: 'laravel' },
+            { name: 'Spring Boot', logo: 'springboot' },
+        ],
+    },
+    {
+        group: 'Frontend',
+        text: 'Fast, responsive interfaces for desktop, tablet and phone.',
+        items: [
+            { name: 'React', logo: 'react' },
+            { name: 'Tailwind CSS', logo: 'tailwindcss' },
+            { name: 'Inertia', logo: 'inertia' },
+            { name: 'Vite', logo: 'vite' },
+        ],
+    },
+    {
+        group: 'Databases',
+        text: 'Relational databases that keep records accurate and safe.',
+        items: [
+            { name: 'MySQL', logo: 'mysql' },
+            { name: 'PostgreSQL', logo: 'postgresql' },
+            { name: 'MariaDB', logo: 'mariadb' },
+        ],
+    },
+    {
+        group: 'Delivery',
+        text: 'Tools that make every change traceable and every release repeatable.',
+        items: [
+            { name: 'Docker', logo: 'docker' },
+            { name: 'Git', logo: 'git' },
+            { name: 'GitHub', logo: 'github' },
+            { name: 'Linux', logo: 'linux' },
+        ],
+    },
+];
