@@ -1,4 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
+import { accountFields } from '@/components/office/finance';
+import type { AccountChoice } from '@/components/office/finance';
 import { FormDialog } from '@/components/office/form';
 import type { FieldDef } from '@/components/office/form';
 import {
@@ -42,6 +44,7 @@ type Props = {
     categories: string[];
     projects: Option[];
     currencies: string[];
+    accounts: AccountChoice[];
 };
 
 export default function Expenses({
@@ -50,6 +53,7 @@ export default function Expenses({
     categories,
     projects,
     currencies,
+    accounts,
 }: Props) {
     const { user, can } = usePage().props.auth;
     const fields: FieldDef[] = [
@@ -226,11 +230,24 @@ export default function Expenses({
                                             icon="Money"
                                             small
                                             title={t('Mark as paid')}
-                                            fields={[{ name: 'payment_reference', label: 'Payment reference', hint: 'For example the bank or M-Pesa transaction number.' }]}
+                                            fields={[
+                                                { name: 'paid_on', label: 'Date', type: 'date', required: true, max: isoDate() },
+                                                ...accountFields(accounts, e.currency),
+                                                { name: 'payment_reference', label: 'Payment reference', hint: 'For example the bank or M-Pesa transaction number.' },
+                                            ]}
+                                            initial={{ paid_on: isoDate() }}
                                             action={`/office/expenses/${e.id}/pay`}
                                             submit="Mark as paid"
                                         />
                                     )}
+                                {e.status === 'paid' && can.includes('finance.manage') && (
+                                    <ActionButton
+                                        href={`/office/expenses/${e.id}/unpay`}
+                                        icon="ArrowUUpLeft"
+                                        title={t('Not paid after all')}
+                                        confirm={t('Take this payment back? The claim waits for payment again.')}
+                                    />
+                                )}
                                 {(e.status === 'rejected' || e.status === 'cancelled') && e.user_id === user.id && (
                                     <ActionButton
                                         href={`/office/expenses/${e.id}`}

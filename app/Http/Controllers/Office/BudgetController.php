@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Office;
 
 use App\Http\Controllers\Controller;
+use App\Models\Bill;
 use App\Models\Budget;
 use App\Models\Department;
 use App\Models\Expense;
@@ -12,7 +13,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** What each department may spend in a year against approved expenses and purchases in shillings. */
+/** What each department may spend in a year against approved expenses, purchases and bills in shillings. */
 class BudgetController extends Controller
 {
     public function index(Request $request): Response
@@ -22,12 +23,14 @@ class BudgetController extends Controller
             ->selectRaw("coalesce(users.department_id, 0) as department, sum({$amount}) as total")->groupBy('department')->pluck('total', 'department');
         $expenses = $spent(Expense::whereIn('expenses.status', ['approved', 'paid']), 'expenses', 'amount', 'spent_on');
         $purchases = $spent(PurchaseRequest::whereIn('purchase_requests.status', ['approved', 'ordered', 'received']), 'purchase_requests', 'total', 'created_at');
+        // Bills for a purchase are in the purchases already.
+        $bills = Bill::where('status', 'approved')->whereNull('purchase_request_id')->where('currency', 'TZS')->whereYear('issued_on', $year)->selectRaw('coalesce(department_id, 0) as department, sum(total) as total')->groupBy('department')->pluck('total', 'department');
         $budgets = Budget::where('year', $year)->get()->keyBy('department_id');
-        $row = fn (int $id, string $name) => ['id' => $id, 'name' => $name, 'budget_id' => $budgets[$id]->id ?? null, 'budget' => $budgets[$id]->amount ?? 0, 'expenses' => (int) ($expenses[$id] ?? 0), 'purchases' => (int) ($purchases[$id] ?? 0)];
+        $row = fn (int $id, string $name) => ['id' => $id, 'name' => $name, 'budget_id' => $budgets[$id]->id ?? null, 'budget' => $budgets[$id]->amount ?? 0, 'expenses' => (int) ($expenses[$id] ?? 0), 'purchases' => (int) ($purchases[$id] ?? 0), 'bills' => (int) ($bills[$id] ?? 0)];
         $rows = Department::orderBy('name')->get(['id', 'name'])->map(fn ($d) => $row($d->id, $d->name));
 
         // People without a department still spend money.
-        return Inertia::render('office/budgets', ['year' => $year, 'rows' => isset($expenses[0]) || isset($purchases[0]) ? $rows->push($row(0, 'No department')) : $rows]);
+        return Inertia::render('office/budgets', ['year' => $year, 'rows' => isset($expenses[0]) || isset($purchases[0]) || isset($bills[0]) ? $rows->push($row(0, 'No department')) : $rows]);
     }
 
     public function store(Request $request): RedirectResponse

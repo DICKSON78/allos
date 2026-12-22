@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\Asset;
 use App\Models\Attachment;
+use App\Models\Bill;
 use App\Models\Client;
 use App\Models\Document;
 use App\Models\EmployeeFile;
@@ -32,6 +33,7 @@ class AttachmentPolicy
             $parent instanceof Document => Folder::visibleTo($user)->whereKey($parent->folder_id)->exists(),
             $parent instanceof Expense, $parent instanceof PurchaseRequest => $parent->user_id === $user->id
                 || $user->can('spending.approve') || $user->can('finance.manage'),
+            $parent instanceof Bill => $user->can('spending.approve') || $user->can('finance.manage'),
             $parent instanceof LeaveRequest => $parent->user_id === $user->id || $user->can('leave.approve') || $user->can('people.manage'),
             $parent instanceof Lead, $parent instanceof Client => $user->can('crm.manage'),
             $parent instanceof JobApplication => $user->can('careers.manage'),

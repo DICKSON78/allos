@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Approvable;
+use App\Models\Concerns\MovesMoney;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -10,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /** Money lent by the company, taken back from the salary. pending, approved, active (paid out), completed. */
 class Loan extends Model
 {
-    use Approvable;
+    use Approvable, MovesMoney;
 
     protected function casts(): array
     {

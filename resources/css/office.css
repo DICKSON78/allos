@@ -1535,3 +1535,10 @@
         transform: translateY(-6px);
     }
 }
+
+/* On phones the figure needs the room of the icon, or long amounts break inside a number. */
+@media (max-width: 640px) {
+    .grid-cols-2 > .stat-card .stat-icon {
+        display: none;
+    }
+}

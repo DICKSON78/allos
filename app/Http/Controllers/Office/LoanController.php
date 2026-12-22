@@ -3,13 +3,16 @@
 namespace App\Http\Controllers\Office;
 
 use App\Http\Controllers\Controller;
+use App\Models\Account;
 use App\Models\Loan;
 use App\Models\LoanRepayment;
 use App\Models\User;
 use App\Services\ApprovalService;
+use App\Services\LedgerService;
 use App\Services\PayrollService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -19,7 +22,7 @@ use Inertia\Response;
 /** Staff loans and salary advances, without interest. */
 class LoanController extends Controller
 {
-    public function __construct(private ApprovalService $approvals) {}
+    public function __construct(private ApprovalService $approvals, private LedgerService $ledger) {}
 
     public function index(Request $request): Response
     {
@@ -30,6 +33,7 @@ class LoanController extends Controller
             'loans' => Loan::with('user:id,name', 'repayments', 'approvals.decider:id,name')->when(! $all, fn ($q) => $q->where('user_id', $user->id))->latest('id')->paginate(30)
                 ->through(fn (Loan $l) => [...$l->toArray(), 'balance' => $l->balance()]),
             'users' => $user->can('payroll.manage') ? User::options() : [],
+            'accounts' => $user->can('payroll.manage') ? Account::choices() : [],
         ]);
     }
 
@@ -70,9 +74,12 @@ class LoanController extends Controller
 
     public function payOut(Request $request, Loan $loan): RedirectResponse
     {
-        $data = $request->validate(['paid_out_on' => ['required', 'date', 'before_or_equal:today']]);
-        $updated = Loan::whereKey($loan->id)->where('status', 'approved')->update([...$data, 'status' => 'active']);
-        abort_unless($updated, 422, 'Only approved loans can be paid out.');
+        $data = $request->validate(['paid_out_on' => ['required', 'date', 'before_or_equal:today'], ...LedgerService::rules()]);
+        DB::transaction(function () use ($loan, $data) {
+            $updated = Loan::whereKey($loan->id)->where('status', 'approved')->update(['paid_out_on' => $data['paid_out_on'], 'status' => 'active']);
+            abort_unless($updated, 422, 'Only approved loans can be paid out.');
+            $this->ledger->pay($loan, -$loan->amount, 'TZS', $data, 'paid_out_on', 'staff_loan', "{$loan->approvalLabel()} to {$loan->load('user')->user->name}");
+        });
 
         return $this->done('Paid out. Repayments start with the payroll.');
     }
@@ -80,7 +87,7 @@ class LoanController extends Controller
     /** Money the employee brings back outside the payroll. */
     public function repay(Request $request, Loan $loan, PayrollService $payroll): RedirectResponse
     {
-        $data = $request->validate(['amount' => ['required'], 'paid_on' => ['required', 'date', 'before_or_equal:today'], 'note' => ['nullable', 'string', 'max:255']]);
+        $data = $request->validate(['amount' => ['required'], 'paid_on' => ['required', 'date', 'before_or_equal:today'], 'note' => ['nullable', 'string', 'max:255'], ...LedgerService::rules()]);
         $data['amount'] = $this->money($data['amount'], 'TZS', 'amount');
 
         DB::transaction(function () use ($loan, $data, $request, $payroll) {
@@ -90,7 +97,8 @@ class LoanController extends Controller
                 throw ValidationException::withMessages(['amount' => 'The amount is more than what is still owed.']);
             }
 
-            $locked->repayments()->create([...$data, 'recorded_by' => $request->user()->id]);
+            $repayment = $locked->repayments()->create([...Arr::except($data, ['account_id', 'account_amount']), 'recorded_by' => $request->user()->id]);
+            $this->ledger->pay($repayment, $data['amount'], 'TZS', $data, 'paid_on', 'staff_loan', "Repayment from {$locked->load('user')->user->name}");
             $payroll->settle($locked);
         });
 
@@ -101,8 +109,11 @@ class LoanController extends Controller
     {
         abort_unless($repayment->loan_id === $loan->id, 404);
         abort_if($repayment->payslip_id, 422, 'This repayment belongs to a payroll.');
-        $repayment->delete();
-        $payroll->settle($loan);
+        DB::transaction(function () use ($repayment, $loan, $payroll) {
+            $this->ledger->undo($repayment, $repayment->paid_on);
+            $repayment->delete();
+            $payroll->settle($loan);
+        });
 
         return $this->done('Repayment removed.');
     }

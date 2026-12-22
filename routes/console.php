@@ -10,3 +10,4 @@ Artisan::command('inspire', function () {
 
 Schedule::command('office:remind meetings')->everyMinute()->withoutOverlapping();
 Schedule::command('office:remind daily')->weekdays()->at('08:00');
+Schedule::command('office:repeat')->dailyAt('06:00')->withoutOverlapping();

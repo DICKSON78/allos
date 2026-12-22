@@ -1,9 +1,8 @@
-import { useForm, usePage } from '@inertiajs/react';
+import { Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { Icon } from '@/components/icon';
-import { FormDialog, FormFields } from '@/components/office/form';
-import type { FieldDef } from '@/components/office/form';
+import { FormFields } from '@/components/office/form';
 import { LineItems, emptyLine } from '@/components/office/line-items';
 import type { LineItem } from '@/components/office/line-items';
 import {
@@ -16,19 +15,10 @@ import {
     PageHeader,
     Pagination,
     Status,
-    Tabs,
 } from '@/components/office/ui';
 import { currencyDecimals, formatDate, formatMoney } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import type { Approval, Attachment, Option, Paginated, Person } from '@/types/office';
-
-type Supplier = Option & {
-    id: number;
-    email?: string | null;
-    phone?: string | null;
-    address?: string | null;
-    tax_id?: string | null;
-};
 
 type Purchase = {
     id: number;
@@ -52,22 +42,15 @@ type Purchase = {
         unit_price: number;
     }[];
     approvals: Approval[];
+    bills: { id: number; number: string; status: string }[];
 };
 
 type Props = {
     purchases: Paginated<Purchase>;
     projects: Option[];
-    suppliers: Supplier[];
+    suppliers: Option[];
     currencies: string[];
 };
-
-const supplierFields: FieldDef[] = [
-    { name: 'name', label: 'Name', required: true },
-    { name: 'email', label: 'Email', type: 'email', half: true },
-    { name: 'phone', label: 'Phone', half: true },
-    { name: 'address', label: 'Address' },
-    { name: 'tax_id', label: 'TIN' },
-];
 
 export default function Purchases({
     purchases,
@@ -83,7 +66,6 @@ export default function Purchases({
         setOpen(false);
         setEditing(null);
     };
-    const [view, setView] = useState<'requests' | 'suppliers'>('requests');
 
     return (
         <>
@@ -92,15 +74,10 @@ export default function Purchases({
                 subtitle={t('Ask for something the office should buy')}
                 icon="ShoppingCart"
             >
-                {finance && view === 'suppliers' && (
-                    <FormDialog
-                        trigger={t('Add supplier')}
-                        icon="Plus"
-                        variant="outline"
-                        title={t('Add supplier')}
-                        fields={supplierFields}
-                        action="/office/suppliers"
-                    />
+                {finance && (
+                    <Link href="/office/suppliers" className="btn-outline">
+                        <Icon name="Storefront" size={16} /> {t('Suppliers')}
+                    </Link>
                 )}
                 <button
                     type="button"
@@ -110,28 +87,6 @@ export default function Purchases({
                     <Icon name="Plus" size={16} /> {t('New request')}
                 </button>
             </PageHeader>
-            {finance && (
-                <Tabs
-                    name={t('Purchases')}
-                    className="mb-5"
-                    active={view}
-                    onChange={setView}
-                    items={[
-                        {
-                            key: 'requests',
-                            label: 'Requests',
-                            icon: 'ShoppingCart',
-                        },
-                        {
-                            key: 'suppliers',
-                            label: 'Suppliers',
-                            icon: 'Storefront',
-                        },
-                    ]}
-                />
-            )}
-            {view === 'requests' ? (
-                <>
                     <DataTable
                         rows={purchases.data}
                         empty={t('No purchase requests yet.')}
@@ -193,6 +148,19 @@ export default function Purchases({
                                     <>
                                         <Status value={p.status} />
                                         <Decision approvals={p.approvals} />
+                                        {p.bills
+                                            .filter((b) => b.status !== 'cancelled')
+                                            .map((b) =>
+                                                can.includes('spending.approve') ? (
+                                                    <Link
+                                                        key={b.id}
+                                                        href={`/office/bills/${b.id}`}
+                                                        className="mt-1 block text-xs text-(--o-primary-dark) hover:underline"
+                                                    >
+                                                        {b.number}
+                                                    </Link>
+                                                ) : null,
+                                            )}
                                     </>
                                 ),
                             },
@@ -229,6 +197,11 @@ export default function Purchases({
                                                     />
                                                 )
                                             ))}
+                                        {finance && ['approved', 'ordered', 'received'].includes(p.status) && (
+                                            <Link href={`/office/bills/create?purchase=${p.id}`} className="btn-outline btn-xs mr-1.5">
+                                                <Icon name="Receipt" size={14} /> {t('Enter bill')}
+                                            </Link>
+                                        )}
                                         {finance &&
                                             (p.status === 'approved' ||
                                                 p.status === 'ordered') && (
@@ -259,57 +232,6 @@ export default function Purchases({
                         ]}
                     />
                     <Pagination page={purchases} />
-                </>
-            ) : (
-                <DataTable
-                    rows={suppliers}
-                    empty={t('No suppliers yet.')}
-                    icon="Storefront"
-                    columns={[
-                        {
-                            label: 'Name',
-                            cell: (s) => (
-                                <span className="font-medium">{s.name}</span>
-                            ),
-                        },
-                        { label: 'Email', cell: (s) => s.email ?? '–' },
-                        { label: 'Phone', cell: (s) => s.phone ?? '–' },
-                        { label: 'TIN', cell: (s) => s.tax_id ?? '–' },
-                        {
-                            label: 'Actions',
-                            className: 'text-right',
-                            cell: (s) => (
-                                <span className="inline-flex gap-1.5">
-                                <FormDialog
-                                    icon="PencilSimple"
-                                    small
-                                    variant="outline"
-                                    triggerTitle={t('Edit')}
-                                    title={t('Edit supplier')}
-                                    fields={supplierFields}
-                                    initial={{
-                                        name: s.name,
-                                        email: s.email ?? null,
-                                        phone: s.phone ?? null,
-                                        address: s.address ?? null,
-                                        tax_id: s.tax_id ?? null,
-                                    }}
-                                    action={`/office/suppliers/${s.id}`}
-                                    method="put"
-                                />
-                                <ActionButton
-                                    href={`/office/suppliers/${s.id}`}
-                                    method="delete"
-                                    icon="Trash"
-                                    title={t('Delete')}
-                                    confirm={t('Delete this supplier?')}
-                                />
-                                </span>
-                            ),
-                        },
-                    ]}
-                />
-            )}
             <Modal
                 open={open || !!editing}
                 onClose={close}
@@ -335,7 +257,7 @@ function PurchaseForm({
     current,
     onDone,
 }: {
-    suppliers: Supplier[];
+    suppliers: Option[];
     currencies: string[];
     projects: Option[];
     current: Purchase | null;

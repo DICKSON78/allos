@@ -11,4 +11,9 @@ class Supplier extends Model
     {
         return $this->hasMany(PurchaseRequest::class);
     }
+
+    public function bills(): HasMany
+    {
+        return $this->hasMany(Bill::class);
+    }
 }

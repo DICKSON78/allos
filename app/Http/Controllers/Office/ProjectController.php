@@ -127,8 +127,8 @@ class ProjectController extends Controller
         $this->authorize('manage', $project);
         $request->validate(['key' => ['required', 'string', Rule::in([$project->key, strtolower($project->key)])]], ['key.in' => "Write {$project->key} to delete this project."]);
 
-        if ($project->invoices()->exists() || $project->expenses()->exists() || $project->purchases()->exists() || $project->timeLogs()->exists()) {
-            throw ValidationException::withMessages(['key' => 'This project has logged time, expenses, purchases or invoices. Archive it instead, so the reports stay correct.']);
+        if ($project->invoices()->exists() || $project->expenses()->exists() || $project->purchases()->exists() || $project->bills()->exists() || $project->timeLogs()->exists()) {
+            throw ValidationException::withMessages(['key' => 'This project has logged time, expenses, purchases, bills or invoices. Archive it instead, so the reports stay correct.']);
         }
 
         DB::transaction(function () use ($project) {
@@ -181,7 +181,10 @@ class ProjectController extends Controller
             'labour' => intdiv($minutes * $project->hour_cost, 60),
             'expenses' => $sum($project->expenses()->whereIn('status', ['approved', 'paid']), 'amount'),
             'purchases' => $sum($project->purchases()->whereIn('status', ['approved', 'ordered', 'received']), 'total'),
+            // A bill for a purchase would count the same money twice.
+            'bills' => $sum($project->bills()->where('status', 'approved')->whereNull('purchase_request_id'), 'total'),
             'invoiced' => $sum($project->invoices()->where('status', 'sent'), 'total'),
+            'credited' => $project->invoices()->join('credit_notes', 'credit_notes.invoice_id', '=', 'invoices.id')->whereNull('cancelled_at')->selectRaw('currency, sum(credit_notes.total) as total')->groupBy('currency')->pluck('total', 'currency')->map(fn ($v) => (int) $v),
             'received' => $project->invoices()->join('payments', 'payments.invoice_id', '=', 'invoices.id')->selectRaw('currency, sum(payments.amount) as total')->groupBy('currency')->pluck('total', 'currency')->map(fn ($v) => (int) $v),
         ];
     }

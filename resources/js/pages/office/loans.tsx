@@ -1,5 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import { accountFields } from '@/components/office/finance';
+import type { AccountChoice } from '@/components/office/finance';
 import { FormDialog } from '@/components/office/form';
 import type { FieldDef } from '@/components/office/form';
 import { money, tzs } from '@/components/office/payroll-nav';
@@ -74,9 +76,11 @@ const fields: FieldDef[] = [
 export default function Loans({
     loans,
     users,
+    accounts,
 }: {
     loans: Paginated<Loan>;
     users: Option[];
+    accounts: AccountChoice[];
 }) {
     const { user, can } = usePage().props.auth;
     const manage = can.includes('payroll.manage');
@@ -238,6 +242,7 @@ export default function Loans({
                                                     required: true,
                                                     max: isoDate(),
                                                 },
+                                                ...accountFields(accounts, 'TZS'),
                                             ]}
                                             initial={{ paid_out_on: isoDate() }}
                                             action={`${url}/pay-out`}
@@ -272,6 +277,7 @@ export default function Loans({
                                                     half: true,
                                                     max: isoDate(),
                                                 },
+                                                ...accountFields(accounts, 'TZS'),
                                                 { name: 'note', label: 'Note' },
                                             ]}
                                             initial={{

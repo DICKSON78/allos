@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Attachment;
 use App\Models\JobApplication;
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\AdminService;
 use Database\Seeders\OfficeSeeder;
@@ -73,6 +74,7 @@ class GoLive extends Command
                 DB::statement('SET FOREIGN_KEY_CHECKS=1');
             }
 
+            Setting::whereKey('books_closed_until')->delete();
             $this->callSilently('db:seed', ['--class' => OfficeSeeder::class, '--force' => true]);
             $this->laravel->make(AdminService::class)->create($data);
             DB::afterCommit(fn () => Storage::disk('local')->delete($paths));

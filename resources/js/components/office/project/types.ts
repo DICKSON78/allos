@@ -72,7 +72,9 @@ export type ProjectProps = {
         labour: number;
         expenses: Money;
         purchases: Money;
+        bills: Money;
         invoiced: Money;
+        credited: Money;
         received: Money;
     } | null;
     users: Option[];

@@ -499,13 +499,15 @@ function MoneyPanel({
     money,
 }: ProjectProps & { money: NonNullable<ProjectProps['money']> }) {
     const spent =
-        money.labour + (money.expenses.TZS ?? 0) + (money.purchases.TZS ?? 0);
+        money.labour + (money.expenses.TZS ?? 0) + (money.purchases.TZS ?? 0) + (money.bills.TZS ?? 0);
     const budget = project.budget ?? 0;
     const rows: [string, string][] = [
         ['Work, from logged time', tzs(money.labour)],
         ['Expenses', all(money.expenses)],
         ['Purchases', all(money.purchases)],
+        ['Bills without a purchase', all(money.bills)],
         ['Invoiced to the client', all(money.invoiced)],
+        ...(Object.keys(money.credited).length ? ([['Credit notes', all(money.credited)]] as [string, string][]) : []),
         ['Received from the client', all(money.received)],
     ];
 

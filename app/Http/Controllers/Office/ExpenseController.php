@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Office;
 
 use App\Http\Controllers\Controller;
+use App\Models\Account;
 use App\Models\Expense;
 use App\Models\Project;
 use App\Services\ApprovalService;
+use App\Services\LedgerService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +17,7 @@ use Inertia\Response;
 
 class ExpenseController extends Controller
 {
-    public function __construct(private ApprovalService $approvals) {}
+    public function __construct(private ApprovalService $approvals, private LedgerService $ledger) {}
 
     public function index(Request $request): Response
     {
@@ -32,6 +34,7 @@ class ExpenseController extends Controller
             'categories' => Expense::CATEGORIES,
             'projects' => Project::visibleTo($user)->where('is_template', false)->orderBy('name')->get(['id', 'name']),
             'currencies' => config('office.currencies'),
+            'accounts' => $user->can('finance.manage') ? Account::choices() : [],
         ]);
     }
 
@@ -92,11 +95,27 @@ class ExpenseController extends Controller
 
     public function pay(Request $request, Expense $expense): RedirectResponse
     {
-        $data = $request->validate(['payment_reference' => ['nullable', 'string', 'max:255']]);
-        $updated = Expense::whereKey($expense->id)->where('status', 'approved')->update(['status' => 'paid', 'paid_at' => now(), 'payment_reference' => $data['payment_reference'] ?? null]);
-        abort_unless($updated, 422, 'Only approved expenses can be paid.');
+        $data = $request->validate(['payment_reference' => ['nullable', 'string', 'max:255'], 'paid_on' => ['nullable', 'date', 'before_or_equal:today'], ...LedgerService::rules()]);
+        $data['paid_on'] ??= today()->toDateString();
+        DB::transaction(function () use ($expense, $data) {
+            $updated = Expense::whereKey($expense->id)->where('status', 'approved')->update(['status' => 'paid', 'paid_at' => $data['paid_on'], 'payment_reference' => $data['payment_reference'] ?? null]);
+            abort_unless($updated, 422, 'Only approved expenses can be paid.');
+            $this->ledger->pay($expense, -$expense->amount, $expense->currency, $data, 'paid_on', 'expense_claim', "{$expense->load('user')->user->name}: {$expense->description}", $data['payment_reference'] ?? null);
+        });
 
         return $this->done('Marked as paid.');
+    }
+
+    /** For a claim that was marked as paid by mistake. */
+    public function unpay(Expense $expense): RedirectResponse
+    {
+        abort_unless($expense->status === 'paid', 422);
+        DB::transaction(function () use ($expense) {
+            $this->ledger->undo($expense, $expense->paid_at);
+            $expense->update(['status' => 'approved', 'paid_at' => null, 'payment_reference' => null]);
+        });
+
+        return $this->done('The claim waits for payment again.');
     }
 
     private function validated(Request $request): array

@@ -29,12 +29,12 @@ class ClientController extends Controller
     {
         return Inertia::render('office/clients/show', [
             'client' => $client->load(['owner:id,name', 'contacts', 'attachments.user:id,name', 'projects' => fn ($q) => $q->visibleTo($request->user())]),
-            'canDelete' => $client->projects()->doesntExist() && $client->invoices()->doesntExist() && $client->quotations()->doesntExist(),
+            'canDelete' => $client->projects()->doesntExist() && $client->invoices()->doesntExist() && $client->quotations()->doesntExist() && $client->recurringInvoices()->doesntExist(),
             'activities' => $client->salesActivities()->orWhereIn('lead_id', $client->leads()->select('id'))->with('owner:id,name')->orderByRaw('done_at IS NOT NULL')->orderBy('due_at')->orderByDesc('done_at')->limit(100)->get(),
             'quotations' => $client->quotations()->latest('id')->get()->map(fn ($q) => [...$q->only('id', 'number', 'title', 'currency', 'total'), 'issued_on' => $q->issued_on->toDateString(), 'display_status' => $q->displayStatus()]),
             'types' => SalesActivity::TYPES, 'users' => User::options(),
             'invoices' => $request->user()->can('finance.manage')
-                ? $client->invoices()->with('payments')->latest('id')->get()->map(fn ($i) => [...$i->only('id', 'number', 'currency', 'total'), 'display_status' => $i->displayStatus()]) : [],
+                ? $client->invoices()->latest('id')->get()->map(fn ($i) => [...$i->only('id', 'number', 'currency', 'total'), 'display_status' => $i->displayStatus()]) : [],
         ]);
     }
 
@@ -54,7 +54,7 @@ class ClientController extends Controller
 
     public function destroyClient(Client $client): RedirectResponse
     {
-        abort_if($client->projects()->exists() || $client->invoices()->exists() || $client->quotations()->exists(), 422, 'A client with projects, quotations or invoices cannot be deleted.');
+        abort_if($client->projects()->exists() || $client->invoices()->exists() || $client->quotations()->exists() || $client->recurringInvoices()->exists(), 422, 'A client with projects, quotations or invoices cannot be deleted.');
         DB::transaction(function () use ($client) {
             AttachmentController::purge($client);
             $client->delete();

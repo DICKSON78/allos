@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { clientFields } from '@/components/office/client-fields';
 import { FilesPanel } from '@/components/office/files-panel';
 import { FormDialog } from '@/components/office/form';
@@ -20,6 +20,7 @@ import {
 import { formatMoney } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import type { Attachment, Option, Person } from '@/types/office';
+import { StatementButtons } from '../finance/ageing';
 
 type Props = {
     client: {
@@ -88,6 +89,7 @@ export default function ClientPage({
     types,
     users,
 }: Props) {
+    const { can } = usePage().props.auth;
     const { name, email, phone, address, tax_id, notes } = client;
     const { status, industry, website, owner_id } = client;
 
@@ -116,6 +118,7 @@ export default function ClientPage({
                     action={`/office/clients/${client.id}`}
                     method="put"
                 />
+                {invoices.length > 0 && can.includes('finance.view') && <StatementButtons client={client} currency={invoices[0].currency} />}
                 {canDelete && (
                     <ActionButton
                         href={`/office/clients/${client.id}`}

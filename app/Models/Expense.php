@@ -4,12 +4,13 @@ namespace App\Models;
 
 use App\Models\Concerns\Approvable;
 use App\Models\Concerns\HasAttachments;
+use App\Models\Concerns\MovesMoney;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Expense extends Model
 {
-    use Approvable, HasAttachments;
+    use Approvable, HasAttachments, MovesMoney;
 
     protected function casts(): array
     {

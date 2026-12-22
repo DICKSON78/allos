@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Account;
 use App\Models\LeaveRequest;
 use App\Models\LeaveType;
 use App\Models\Loan;
@@ -13,7 +14,9 @@ use App\Models\PayrollRun;
 use App\Models\Payslip;
 use App\Models\SalaryRevision;
 use App\Models\User;
+use App\Services\FinanceReport;
 use App\Services\PayrollService;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -88,8 +91,14 @@ class PayrollTest extends TestCase
         $csv = $this->actingAs($this->finance)->get("{$url}/export/payments")->assertOk()->streamedContent();
         $this->assertStringContainsString('0150123456789', $csv);
         $this->assertStringContainsString('797000', $csv);
-        $this->post("{$url}/pay", ['paid_on' => '2026-11-27', 'payment_reference' => 'BATCH-1'])->assertSessionHasNoErrors();
-        $this->assertSame('paid', $run->refresh()->status);
+        $bank = Account::create(['name' => 'Bank', 'kind' => 'bank', 'currency' => 'TZS', 'opening_balance' => 1000000, 'opened_on' => '2026-01-01']);
+        $this->post("{$url}/pay", ['paid_on' => '2026-11-27'])->assertSessionHasErrors('account_id');
+        $this->assertSame('approved', $run->refresh()->status);
+        $this->post("{$url}/pay", ['paid_on' => '2026-11-27', 'payment_reference' => 'BATCH-1', 'account_id' => $bank->id])->assertSessionHasNoErrors();
+        $this->assertSame(['paid', 203000], [$run->refresh()->status, $bank->balance()]);
+        $slip = $this->slip($asha);
+        $costs = app(FinanceReport::class)->result(CarbonImmutable::parse('2026-11-01'), CarbonImmutable::parse('2026-11-30'), 'TZS')->groupBy('category')->map->sum('amount');
+        $this->assertSame([1000000, $slip->nssf_employer + $slip->wcf + $run->sdl], [$costs['salaries'], $costs['employer_contributions']]);
         $this->assertSame('Your payslip for November 2026 is ready', $asha->notifications()->first()->data['title']);
         $this->actingAs($asha)->get($pdf)->assertOk()->assertHeader('content-type', 'application/pdf');
         $this->get('/office/my-pay')->assertInertia(fn ($p) => $p->has('payslips', 1)->missing('payslips.0.details'));

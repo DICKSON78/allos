@@ -43,6 +43,11 @@ class Client extends Model
         return $this->hasMany(Project::class);
     }
 
+    public function recurringInvoices(): HasMany
+    {
+        return $this->hasMany(RecurringInvoice::class);
+    }
+
     public function invoices(): HasMany
     {
         return $this->hasMany(Invoice::class);

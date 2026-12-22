@@ -1,17 +1,21 @@
 <?php
 
+use App\Http\Controllers\Office\AccountController;
 use App\Http\Controllers\Office\AssetCareController;
 use App\Http\Controllers\Office\AssetController;
 use App\Http\Controllers\Office\AttachmentController;
 use App\Http\Controllers\Office\AttendanceController;
+use App\Http\Controllers\Office\BillController;
 use App\Http\Controllers\Office\BudgetController;
 use App\Http\Controllers\Office\CalendarController;
 use App\Http\Controllers\Office\ChatController;
 use App\Http\Controllers\Office\ClientController;
+use App\Http\Controllers\Office\CreditNoteController;
 use App\Http\Controllers\Office\DashboardController;
 use App\Http\Controllers\Office\DocumentController;
 use App\Http\Controllers\Office\EmployeeController;
 use App\Http\Controllers\Office\ExpenseController;
+use App\Http\Controllers\Office\FinanceController;
 use App\Http\Controllers\Office\InvoiceController;
 use App\Http\Controllers\Office\JobApplicationController;
 use App\Http\Controllers\Office\LeadController;
@@ -29,12 +33,14 @@ use App\Http\Controllers\Office\ProjectController;
 use App\Http\Controllers\Office\ProjectPlanController;
 use App\Http\Controllers\Office\PurchaseController;
 use App\Http\Controllers\Office\QuotationController;
+use App\Http\Controllers\Office\RecurringInvoiceController;
 use App\Http\Controllers\Office\ReportController;
 use App\Http\Controllers\Office\SalesActivityController;
 use App\Http\Controllers\Office\SalesReportController;
 use App\Http\Controllers\Office\ScheduleController;
 use App\Http\Controllers\Office\SettingController;
 use App\Http\Controllers\Office\StockController;
+use App\Http\Controllers\Office\SupplierController;
 use App\Http\Controllers\Office\TaskController;
 use App\Http\Controllers\Office\TimeController;
 use App\Http\Controllers\Office\TimesheetController;
@@ -308,6 +314,7 @@ Route::controller(ExpenseController::class)->group(function () {
     Route::post('expenses/{expense}/decide', 'decide');
     Route::post('expenses/{expense}/cancel', 'cancel');
     Route::post('expenses/{expense}/pay', 'pay')->middleware('can:finance.manage');
+    Route::post('expenses/{expense}/unpay', 'unpay')->middleware('can:finance.manage');
 });
 Route::controller(PurchaseController::class)->group(function () {
     Route::get('purchases', 'index');
@@ -316,12 +323,76 @@ Route::controller(PurchaseController::class)->group(function () {
     Route::delete('purchases/{purchase}', 'destroy');
     Route::post('purchases/{purchase}/decide', 'decide');
     Route::post('purchases/{purchase}/cancel', 'cancel');
+    Route::post('purchases/{purchase}/advance', 'advance')->middleware('can:finance.manage');
+});
+Route::controller(FinanceController::class)->middleware('can:finance.view')->group(function () {
+    Route::get('finance', 'index');
+    Route::get('ageing', 'ageing');
+    Route::get('ageing/export', 'exportAgeing');
+    Route::get('finance-report', 'report');
+    Route::get('finance-report/export', 'exportReport');
+    Route::get('clients/{client}/statement', 'statement');
+    Route::post('clients/{client}/statement', 'emailStatement')->middleware('can:finance.manage', 'throttle:20,1');
+    Route::put('finance/close', 'close')->middleware('can:finance.manage');
+});
+Route::controller(AccountController::class)->middleware('can:finance.view')->group(function () {
+    Route::get('accounts', 'index');
+    Route::get('accounts/{account}', 'show')->whereNumber('account');
+    Route::get('accounts/{account}/export', 'export');
     Route::middleware('can:finance.manage')->group(function () {
-        Route::post('purchases/{purchase}/advance', 'advance');
-        Route::post('suppliers', 'storeSupplier');
-        Route::put('suppliers/{supplier}', 'updateSupplier');
-        Route::delete('suppliers/{supplier}', 'destroySupplier');
+        Route::post('accounts', 'store');
+        Route::post('accounts/transfer', 'transfer');
+        Route::put('accounts/{account}', 'update');
+        Route::delete('accounts/{account}', 'destroy');
+        Route::post('accounts/{account}/entries', 'storeEntry');
+        Route::post('accounts/{account}/check', 'check');
+        Route::put('account-entries/{entry}', 'updateEntry');
+        Route::delete('account-entries/{entry}', 'destroyEntry');
     });
+});
+Route::controller(BillController::class)->prefix('bills')->group(function () {
+    // Whoever approves spending sees the bills; only finance changes them.
+    Route::middleware('can:spending.approve')->group(function () {
+        Route::get('/', 'index');
+        Route::get('{bill}', 'show')->whereNumber('bill');
+        Route::post('{bill}/decide', 'decide');
+    });
+    Route::middleware('can:finance.manage')->group(function () {
+        Route::get('create', 'create');
+        Route::post('/', 'store');
+        Route::get('{bill}/edit', 'edit');
+        Route::put('{bill}', 'update');
+        Route::delete('{bill}', 'destroy');
+        Route::post('{bill}/cancel', 'cancel');
+        Route::post('{bill}/repeat', 'repeat');
+        Route::post('{bill}/payments', 'pay');
+        Route::delete('{bill}/payments/{payment}', 'destroyPayment')->whereNumber('payment');
+        Route::post('{bill}/files', 'attach');
+        Route::delete('{bill}/files/{file}', 'detach')->whereNumber('file');
+    });
+});
+Route::controller(SupplierController::class)->middleware('can:finance.manage')->prefix('suppliers')->group(function () {
+    Route::get('/', 'index');
+    Route::post('/', 'store');
+    Route::get('{supplier}', 'show');
+    Route::put('{supplier}', 'update');
+    Route::delete('{supplier}', 'destroy');
+});
+Route::controller(RecurringInvoiceController::class)->middleware('can:finance.manage')->prefix('recurring-invoices')->group(function () {
+    Route::get('/', 'index');
+    Route::get('create', 'create');
+    Route::post('/', 'store');
+    Route::get('{plan}/edit', 'edit');
+    Route::put('{plan}', 'update');
+    Route::post('{plan}/toggle', 'toggle');
+    Route::delete('{plan}', 'destroy');
+});
+Route::controller(CreditNoteController::class)->middleware('can:finance.manage')->group(function () {
+    Route::post('invoices/{invoice}/credit-notes', 'store');
+    Route::get('credit-notes/{note}/pdf', 'pdf');
+    Route::post('credit-notes/{note}/cancel', 'cancel');
+    Route::post('credit-notes/{note}/refund', 'refund');
+    Route::delete('credit-notes/{note}/refund', 'undoRefund');
 });
 Route::controller(InvoiceController::class)->middleware('can:finance.manage')->prefix('invoices')->group(function () {
     Route::get('/', 'index');
@@ -336,6 +407,7 @@ Route::controller(InvoiceController::class)->middleware('can:finance.manage')->p
     Route::post('{invoice}/email', 'email')->middleware('throttle:20,1');
     Route::delete('{invoice}', 'destroy');
     Route::delete('{invoice}/payments/{payment}', 'destroyPayment')->whereNumber('payment');
+    Route::get('{invoice}/payments/{payment}/receipt', 'receipt')->whereNumber('payment');
 });
 
 // Clients

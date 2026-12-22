@@ -14,6 +14,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Notifications\OfficeNotification;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -22,7 +23,7 @@ use Illuminate\Validation\ValidationException;
 /** Collects what each employee is owed for a month and moves the payroll from draft to paid. */
 class PayrollService
 {
-    public function __construct(private LeaveService $leave, private AttendanceService $attendance) {}
+    public function __construct(private LeaveService $leave, private AttendanceService $attendance, private LedgerService $ledger) {}
 
     /** @return array<string, mixed> */
     public static function rates(): array
@@ -233,7 +234,8 @@ class PayrollService
     {
         DB::transaction(function () use ($run, $data) {
             $this->lock($run, 'approved');
-            $run->update([...$data, 'status' => 'paid']);
+            $run->update([...Arr::except($data, ['account_id', 'account_amount']), 'status' => 'paid']);
+            $this->ledger->pay($run, -(int) $run->payslips()->sum('net'), 'TZS', $data, 'paid_on', 'salaries', "Salaries {$run->title()}", $data['payment_reference'] ?? null);
             $run->record('marked the salaries as paid');
         });
         Notification::send(User::active()->whereIn('id', $run->payslips()->select('user_id'))->get(), new OfficeNotification(

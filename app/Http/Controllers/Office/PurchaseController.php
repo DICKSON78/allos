@@ -3,8 +3,6 @@
 namespace App\Http\Controllers\Office;
 
 use App\Http\Controllers\Controller;
-use App\Models\Asset;
-use App\Models\AssetMaintenance;
 use App\Models\Project;
 use App\Models\PurchaseRequest;
 use App\Models\Supplier;
@@ -14,7 +12,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -28,9 +25,9 @@ class PurchaseController extends Controller
         $all = $user->can('spending.approve') || $user->can('finance.manage');
 
         return Inertia::render('office/purchases', [
-            'purchases' => PurchaseRequest::with('user:id,name', 'supplier:id,name', 'project:id,name', 'attachments', 'items', 'approvals.decider:id,name')
+            'purchases' => PurchaseRequest::with('user:id,name', 'supplier:id,name', 'project:id,name', 'attachments', 'items', 'approvals.decider:id,name', 'bills:id,purchase_request_id,number,status')
                 ->when(! $all, fn ($q) => $q->where('user_id', $user->id))->latest('id')->paginate(30),
-            'suppliers' => Supplier::orderBy('name')->when(! $all, fn ($q) => $q->select('id', 'name'))->get(),
+            'suppliers' => Supplier::orderBy('name')->get(['id', 'name']),
             'projects' => Project::visibleTo($user)->where('is_template', false)->orderBy('name')->get(['id', 'name']),
             'currencies' => config('office.currencies'),
         ]);
@@ -113,31 +110,6 @@ class PurchaseController extends Controller
         return $this->done('Purchase updated.');
     }
 
-    public function storeSupplier(Request $request): RedirectResponse
-    {
-        Supplier::create($this->supplier($request));
-
-        return $this->done('Supplier added.');
-    }
-
-    public function updateSupplier(Request $request, Supplier $supplier): RedirectResponse
-    {
-        $supplier->update($this->supplier($request));
-
-        return $this->done('Supplier updated.');
-    }
-
-    public function destroySupplier(Supplier $supplier): RedirectResponse
-    {
-        if ($supplier->purchaseRequests()->exists() || Asset::where('supplier_id', $supplier->id)->exists() || AssetMaintenance::where('supplier_id', $supplier->id)->exists()) {
-            throw ValidationException::withMessages(['supplier' => 'This supplier is used in purchases or assets, so it has to stay.']);
-        }
-
-        $supplier->delete();
-
-        return $this->done('Supplier removed.');
-    }
-
     /** @return array{array<string, mixed>, Collection<int, array<string, mixed>>} */
     private function validated(Request $request): array
     {
@@ -165,13 +137,5 @@ class PurchaseController extends Controller
         unset($data['items'], $data['quote']);
 
         return [[...$data, 'total' => $items->sum(fn ($i) => $i['quantity'] * $i['unit_price'])], $items];
-    }
-
-    private function supplier(Request $request): array
-    {
-        return $request->validate([
-            'name' => ['required', 'string', 'max:255'], 'email' => ['nullable', 'email', 'max:255'], 'phone' => ['nullable', 'string', 'max:40'],
-            'address' => ['nullable', 'string', 'max:255'], 'tax_id' => ['nullable', 'string', 'max:60'],
-        ]);
     }
 }

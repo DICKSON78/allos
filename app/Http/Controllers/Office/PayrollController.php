@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Office;
 
 use App\Http\Controllers\Controller;
+use App\Models\Account;
 use App\Models\Loan;
 use App\Models\PayProfile;
 use App\Models\PayrollAdjustment;
@@ -11,6 +12,7 @@ use App\Models\Payslip;
 use App\Models\SalaryRevision;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\LedgerService;
 use App\Services\PayrollService;
 use App\Support\Csv;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -78,6 +80,7 @@ class PayrollController extends Controller
             'adjustments' => PayrollAdjustment::with('user:id,name')->whereDate('month', $run->month)->latest('id')->get(),
             'employees' => $this->employees(),
             'exports' => self::EXPORTS,
+            'accounts' => Account::choices(),
         ]);
     }
 
@@ -112,7 +115,7 @@ class PayrollController extends Controller
 
     public function pay(Request $request, PayrollRun $run): RedirectResponse
     {
-        $this->payroll->pay($run, $request->validate(['paid_on' => ['required', 'date', 'before_or_equal:today'], 'payment_reference' => ['nullable', 'string', 'max:255']]));
+        $this->payroll->pay($run, $request->validate(['paid_on' => ['required', 'date', 'before_or_equal:today'], 'payment_reference' => ['nullable', 'string', 'max:255'], ...LedgerService::rules()]));
 
         return $this->done('Salaries marked as paid. Everyone can see their payslip now.');
     }

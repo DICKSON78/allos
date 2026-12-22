@@ -18,11 +18,12 @@ type Row = {
     budget: number;
     expenses: number;
     purchases: number;
+    bills: number;
 };
 
 export default function Budgets({ year, rows }: { year: number; rows: Row[] }) {
     const manage = usePage().props.auth.can.includes('finance.manage');
-    const spent = (r: Row) => r.expenses + r.purchases;
+    const spent = (r: Row) => r.expenses + r.purchases + r.bills;
     const budget = rows.reduce((sum, r) => sum + r.budget, 0);
     const used = rows.reduce((sum, r) => sum + spent(r), 0);
 
@@ -90,6 +91,11 @@ export default function Budgets({ year, rows }: { year: number; rows: Row[] }) {
                         label: 'Purchases',
                         className: money,
                         cell: (r) => tzs(r.purchases),
+                    },
+                    {
+                        label: 'Other bills',
+                        className: money,
+                        cell: (r) => tzs(r.bills),
                     },
                     {
                         label: 'Used',

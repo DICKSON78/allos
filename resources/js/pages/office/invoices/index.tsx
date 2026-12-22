@@ -1,5 +1,6 @@
-import { Link } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { Icon } from '@/components/icon';
+import { FinanceNav, StatusTabs } from '@/components/office/finance';
 import {
     DataTable,
     PageHeader,
@@ -25,9 +26,18 @@ export type InvoiceSummary = {
 
 export default function Invoices({
     invoices,
+    status,
+    filters,
+    q,
 }: {
     invoices: Paginated<InvoiceSummary>;
+    status: string | null;
+    filters: string[];
+    q: string;
 }) {
+    const at = (s: string | null, text = q) =>
+        `/office/invoices?${new URLSearchParams({ ...(s ? { status: s } : {}), ...(text ? { q: text } : {}) })}`;
+
     return (
         <>
             <PageHeader
@@ -39,9 +49,30 @@ export default function Invoices({
                     <Icon name="Plus" size={16} /> {t('New invoice')}
                 </Link>
             </PageHeader>
+            <FinanceNav />
+            <div className="flex flex-wrap items-start justify-between gap-3">
+                <StatusTabs all={filters} current={status} href={(s) => at(s)} />
+                <form
+                    role="search"
+                    className="mb-4"
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        router.get(at(status, String(new FormData(e.currentTarget).get('q'))));
+                    }}
+                >
+                    <input
+                        name="q"
+                        type="search"
+                        className="form-input"
+                        defaultValue={q}
+                        placeholder={t('Number or client')}
+                        aria-label={t('Search')}
+                    />
+                </form>
+            </div>
             <DataTable
                 rows={invoices.data}
-                empty={t('No invoices yet.')}
+                empty={t('No invoices here.')}
                 icon="Invoice"
                 columns={[
                     {

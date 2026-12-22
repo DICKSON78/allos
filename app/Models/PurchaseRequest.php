@@ -32,6 +32,11 @@ class PurchaseRequest extends Model
         return $this->hasMany(PurchaseItem::class);
     }
 
+    public function bills(): HasMany
+    {
+        return $this->hasMany(Bill::class);
+    }
+
     public function approverPermission(): string
     {
         return 'spending.approve';

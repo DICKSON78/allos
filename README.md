@@ -44,7 +44,8 @@ All use the password `password`. They are created only when `APP_ENV=local`.
 | Attendance | Signed check-in and check-out, shifts, public holidays, corrections, signed monthly timesheets |
 | Leave and overtime | Requests, approval, balances, days carried over |
 | Payroll | Grades, allowances and deductions, salary planning, loans, monthly runs with approval, payslips, PAYE, NSSF, HESLB, SDL and WCF |
-| Finance | Expenses, purchases, suppliers, department budgets, invoices with PDF and payments |
+| Sales | Leads with a board and follow-ups, quotations that clients accept online, price list, targets, sales report, clients |
+| Finance | Bank, cash and mobile money accounts with a bank check, expenses, purchases, supplier bills with approval, invoices, credit notes and refunds, recurring invoices and bills, client statements, who owes by age, budgets, income and spending with VAT and withholding tax, closing the books |
 | Clients | Leads with value and next contact, clients, contacts |
 | Office | Documents with versions and signatures, assets, stock, maintenance, audits, calendar, meetings, visitors, reports |
 
@@ -61,7 +62,7 @@ Roles are Admin, Director, Manager, HR, Finance and Staff. `config/office.php` l
 2. `php artisan office:go-live "Full Name" name@example.com` deletes all sample accounts and records and creates the first administrator. It refuses to run when real accounts exist.
 3. Fill in **Settings**: company details, email server, bank details and social links.
 4. Invite employees one by one, or many from a CSV file. Enter pay details, also possible from CSV.
-5. Keep the queue (`php artisan queue:work`), Reverb (`php artisan reverb:start`) and the scheduler (`php artisan schedule:work`, or cron) running. The scheduler sends the reminders.
+5. Keep the queue (`php artisan queue:work`), Reverb (`php artisan reverb:start`) and the scheduler (`php artisan schedule:work`, or cron) running. The scheduler sends the reminders and makes the invoices and bills that repeat.
 
 ## Real accounts
 

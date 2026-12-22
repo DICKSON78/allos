@@ -33,7 +33,7 @@ return [
 
     'permissions' => [
         'users.manage', 'people.manage', 'leave.approve',
-        'finance.manage', 'spending.approve',
+        'finance.view', 'finance.manage', 'spending.approve',
         'crm.manage', 'projects.create', 'projects.view-all',
         'assets.manage', 'documents.manage', 'content.manage', 'careers.manage',
         'office.manage', 'reports.view', 'settings.manage',
@@ -43,10 +43,10 @@ return [
     // Admin always receives every permission.
     'roles' => [
         'Admin' => ['*'],
-        'Director' => ['leave.approve', 'spending.approve', 'projects.view-all', 'reports.view', 'payroll.view', 'payroll.approve'],
+        'Director' => ['finance.view', 'leave.approve', 'spending.approve', 'projects.view-all', 'reports.view', 'payroll.view', 'payroll.approve'],
         'Manager' => ['leave.approve', 'spending.approve', 'crm.manage', 'projects.create', 'projects.view-all', 'content.manage', 'careers.manage', 'office.manage', 'documents.manage', 'reports.view'],
         'HR' => ['people.manage', 'careers.manage', 'leave.approve', 'documents.manage', 'assets.manage', 'office.manage', 'reports.view', 'payroll.view', 'payroll.manage'],
-        'Finance' => ['finance.manage', 'spending.approve', 'assets.manage', 'reports.view', 'payroll.view', 'payroll.manage'],
+        'Finance' => ['finance.view', 'finance.manage', 'spending.approve', 'assets.manage', 'reports.view', 'payroll.view', 'payroll.manage'],
         'Staff' => [],
     ],
 ];

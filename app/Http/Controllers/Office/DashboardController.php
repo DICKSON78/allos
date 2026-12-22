@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Office;
 use App\Http\Controllers\Controller;
 use App\Models\Announcement;
 use App\Models\Attendance;
+use App\Models\Bill;
 use App\Models\Expense;
 use App\Models\Invoice;
 use App\Models\Lead;
@@ -44,7 +45,8 @@ class DashboardController extends Controller
                 'Leave to approve' => $user->can('leave.approve') ? LeaveRequest::where('status', 'pending')->where('user_id', '!=', $user->id)->count() : null,
                 'Spending to approve' => $spending ? Expense::where('status', 'pending')->where('user_id', '!=', $user->id)->count() + PurchaseRequest::where('status', 'pending')->where('user_id', '!=', $user->id)->count() : null,
                 'New leads' => $user->can('crm.manage') ? Lead::where('status', 'new')->count() : null,
-                'Overdue invoices' => $user->can('finance.manage') ? Invoice::with('payments')->where('status', 'sent')->whereDate('due_on', '<', today())->get()->filter(fn ($i) => $i->balance() > 0)->count() : null,
+                'Overdue invoices' => $user->can('finance.manage') ? Invoice::where('status', 'sent')->whereDate('due_on', '<', today())->get()->filter(fn ($i) => $i->balance() > 0)->count() : null,
+                'Bills to approve' => $spending ? Bill::where('status', 'pending')->where('user_id', '!=', $user->id)->count() : null,
                 'Visitors in office' => $user->can('office.manage') ? Visitor::whereNotNull('checked_in_at')->whereNull('checked_out_at')->count() : null,
             ], fn ($v) => $v !== null),
         ]);

@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\AssetAssignment;
 use App\Models\AssetMaintenance;
+use App\Models\Bill;
 use App\Models\EmployeeFile;
 use App\Models\Invoice;
 use App\Models\Meeting;
@@ -54,6 +55,12 @@ class SendReminders extends Command
 
         foreach ($late as $invoice) {
             Notification::send(User::active()->permission('finance.manage')->get(), new OfficeNotification('Invoice overdue', "{$invoice->number}, {$invoice->client->name}", "/office/invoices/{$invoice->id}", mail: true));
+        }
+
+        $bills = Bill::with('supplier:id,name')->where('status', 'approved')->whereDate('due_on', today()->addDays(3))->get()->filter(fn ($b) => $b->balance() > 0);
+
+        foreach ($bills as $bill) {
+            Notification::send(User::active()->permission('finance.manage')->get(), new OfficeNotification('A bill is due in 3 days', "{$bill->number}, {$bill->supplier->name}", "/office/bills/{$bill->id}", mail: true));
         }
 
         $late = AssetAssignment::with('user', 'asset:id,tag,name')->whereNull('returned_at')->whereDate('due_back_on', today())->get();

@@ -56,11 +56,18 @@ const groups: { label: string; items: Item[] }[] = [
     {
         label: 'Finance',
         items: [
+            { path: '/office/finance', label: 'Accounts and report', icon: 'Gauge', can: 'finance.view' },
             { path: '/office/expenses', label: 'Expenses', icon: 'Receipt' },
             {
                 path: '/office/purchases',
                 label: 'Purchases',
                 icon: 'ShoppingCart',
+            },
+            {
+                path: '/office/bills',
+                label: 'Bills',
+                icon: 'FileText',
+                can: 'spending.approve',
             },
             {
                 path: '/office/budgets',
@@ -212,6 +219,9 @@ export default function OfficeLayout({ children }: { children: ReactNode }) {
                   /^\/office\/(timesheets|schedule)/.test(path)) ||
               (p === '/office/assets' &&
                   /^\/office\/(asset-|my-equipment|stock)/.test(path)) ||
+              (p === '/office/finance' &&
+                  /^\/office\/(accounts|ageing|suppliers|finance-report)/.test(path)) ||
+              (p === '/office/invoices' && path.startsWith('/office/recurring-invoices')) ||
               (p === '/office/leads' &&
                   /^\/office\/(follow-ups|price-list|sales-report)/.test(path)) ||
               (p === '/office/calendar' && path.startsWith('/office/meetings/'));

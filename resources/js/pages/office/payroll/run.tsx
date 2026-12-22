@@ -2,6 +2,8 @@ import { Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { Icon } from '@/components/icon';
 import { ActivityList } from '@/components/office/activity-list';
+import { accountFields } from '@/components/office/finance';
+import type { AccountChoice } from '@/components/office/finance';
 import { FormDialog } from '@/components/office/form';
 import type { FieldDef } from '@/components/office/form';
 import { PayrollNav, money, tzs } from '@/components/office/payroll-nav';
@@ -36,6 +38,7 @@ type Props = {
     adjustments: Adjustment[];
     employees: Option[];
     exports: string[];
+    accounts: AccountChoice[];
 };
 
 const reportNames: Record<string, string> = {
@@ -86,6 +89,7 @@ export default function Run({
     adjustments,
     employees,
     exports,
+    accounts,
 }: Props) {
     const { user, can } = usePage().props.auth;
     const [query, setQuery] = useState('');
@@ -182,6 +186,7 @@ export default function Run({
                                 label: 'Bank reference',
                                 half: true,
                             },
+                            ...accountFields(accounts, 'TZS'),
                         ]}
                         initial={{ paid_on: isoDate() }}
                         action={`${url}/pay`}
