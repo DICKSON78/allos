@@ -1,4 +1,4 @@
-import { Eye, EyeOff } from 'lucide-react';
+import { Icon } from '@/components/icon';
 import type { ComponentProps, Ref } from 'react';
 import { useState } from 'react';
 import { Input } from '@/components/ui/input';
@@ -27,9 +27,9 @@ export default function PasswordInput({
                 tabIndex={-1}
             >
                 {showPassword ? (
-                    <EyeOff className="size-4" />
+                    <Icon name="EyeSlash" className="size-4" />
                 ) : (
-                    <Eye className="size-4" />
+                    <Icon name="Eye" className="size-4" />
                 )}
             </button>
         </div>

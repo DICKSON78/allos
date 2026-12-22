@@ -1,0 +1,540 @@
+import { Head, Link, router } from '@inertiajs/react';
+import type { ReactNode } from 'react';
+import { useState } from 'react';
+import { Icon } from '@/components/icon';
+import type { IconName } from '@/components/icon';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { label, t } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
+import type { Approval, Attachment, Paginated } from '@/types/office';
+
+export function PageHeader({
+    title,
+    subtitle,
+    icon,
+    back,
+    badge,
+    children,
+}: {
+    title: string;
+    subtitle?: string;
+    icon: IconName;
+    back?: string;
+    badge?: ReactNode;
+    children?: ReactNode;
+}) {
+    return (
+        <div className="page-heading mb-6">
+            <Head title={title} />
+            <div className="icon-tile">
+                <Icon name={icon} size={20} />
+            </div>
+            <div className="min-w-0">
+                <div className="page-title-row">
+                    <h1 className="page-title">{title}</h1>
+                    {badge}
+                </div>
+                {subtitle && <p className="page-subtitle">{subtitle}</p>}
+            </div>
+            {(back || children) && (
+                <div className="page-header-actions flex-wrap">
+                    {back && (
+                        <Link
+                            href={back}
+                            className="page-back"
+                            aria-label={t('Back')}
+                        >
+                            <Icon name="ArrowLeft" size={18} />
+                        </Link>
+                    )}
+                    {children}
+                </div>
+            )}
+        </div>
+    );
+}
+
+export function Panel({
+    title,
+    icon,
+    actions,
+    children,
+    className,
+}: {
+    title: string;
+    icon: IconName;
+    actions?: ReactNode;
+    children: ReactNode;
+    className?: string;
+}) {
+    return (
+        <section className={cn('card', className)}>
+            <div className="card-header">
+                <h2 className="card-title">
+                    <span className="icon-tile">
+                        <Icon name={icon} size={18} />
+                    </span>
+                    {title}
+                </h2>
+                {actions}
+            </div>
+            {children}
+        </section>
+    );
+}
+
+export function StatTile({
+    name,
+    value,
+    icon,
+    href,
+}: {
+    name: string;
+    value: ReactNode;
+    icon: IconName;
+    href?: string;
+}) {
+    const body = (
+        <>
+            <div className="min-w-0 flex-1">
+                <p className="stat-label">{name}</p>
+                <p className="stat-value">{value}</p>
+            </div>
+            <div className="stat-icon">
+                <Icon name={icon} size={22} />
+            </div>
+        </>
+    );
+
+    return href ? (
+        <Link
+            href={href}
+            className="stat-card min-h-0! transition hover:border-(--o-primary)!"
+        >
+            {body}
+        </Link>
+    ) : (
+        <div className="stat-card min-h-0!">{body}</div>
+    );
+}
+
+const tones: Record<string, string> = {
+    warning: 'pending planning on_hold review partial contacted qualified repair high proposal draft medium',
+    danger: 'rejected overdue lost urgent retired expired',
+    gray: 'cancelled archived todo low inactive',
+    success:
+        'approved paid done completed won received available active sent assigned',
+};
+
+export function Status({ value }: { value: string }) {
+    const tone =
+        Object.keys(tones).find((k) => tones[k].split(' ').includes(value)) ??
+        'info';
+
+    return <span className={`badge badge-${tone}`}>{label(value)}</span>;
+}
+
+export type Column<T> = {
+    label: string;
+    icon?: IconName;
+    cell: (row: T) => ReactNode;
+    className?: string;
+};
+
+export function DataTable<T extends { id: number | string }>({
+    columns,
+    rows,
+    empty,
+    icon = 'Tray',
+}: {
+    columns: Column<T>[];
+    rows: T[];
+    empty: string;
+    icon?: IconName;
+}) {
+    return (
+        <div className="re-table-wrap">
+            <div className="overflow-x-auto">
+                <table className="re-table">
+                    <thead>
+                        <tr>
+                            {columns.map((c) => (
+                                <th key={c.label} className={c.className}>
+                                    <span className="table-col">
+                                        {c.icon && (
+                                            <Icon
+                                                name={c.icon}
+                                                size={14}
+                                                className="table-icon"
+                                            />
+                                        )}
+                                        <span
+                                            className={
+                                                c.label === 'Actions'
+                                                    ? 'sr-only'
+                                                    : undefined
+                                            }
+                                        >
+                                            {t(c.label)}
+                                        </span>
+                                    </span>
+                                </th>
+                            ))}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {rows.map((row) => (
+                            <tr key={row.id}>
+                                {columns.map((c) => (
+                                    <td key={c.label} className={c.className}>
+                                        {c.cell(row)}
+                                    </td>
+                                ))}
+                            </tr>
+                        ))}
+                        {rows.length === 0 && (
+                            <tr>
+                                <td colSpan={columns.length}>
+                                    <Empty message={empty} icon={icon} />
+                                </td>
+                            </tr>
+                        )}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    );
+}
+
+export function Empty({
+    message,
+    icon = 'Tray',
+}: {
+    message: string;
+    icon?: IconName;
+}) {
+    return (
+        <div className="table-empty py-8 text-center">
+            <Icon name={icon} size={32} className="table-empty-icon" />
+            <div className="table-empty-message">{message}</div>
+        </div>
+    );
+}
+
+export function Pagination({ page }: { page: Paginated<unknown> }) {
+    if (page.last_page < 2) {
+        return null;
+    }
+
+    return (
+        <nav
+            aria-label={t('Pages')}
+            className="mt-4 flex flex-wrap justify-end gap-1.5"
+        >
+            {page.links.map((l, i) => {
+                const arrow =
+                    i === 0
+                        ? 'CaretLeft'
+                        : i === page.links.length - 1
+                          ? 'CaretRight'
+                          : null;
+                const body = arrow ? (
+                    <Icon
+                        name={arrow}
+                        label={t(i === 0 ? 'Previous page' : 'Next page')}
+                    />
+                ) : (
+                    l.label
+                );
+
+                return l.url ? (
+                    <Link
+                        key={i}
+                        href={l.url}
+                        preserveScroll
+                        className={cn('page-btn', l.active && 'active')}
+                    >
+                        {body}
+                    </Link>
+                ) : (
+                    <span key={i} className="page-btn opacity-40">
+                        {body}
+                    </span>
+                );
+            })}
+        </nav>
+    );
+}
+
+export function Tabs<K extends string>({
+    items,
+    active,
+    onChange,
+    name,
+    className,
+}: {
+    items: { key: K; label: string; icon?: IconName }[];
+    active: K;
+    onChange: (key: K) => void;
+    name: string;
+    className?: string;
+}) {
+    return (
+        <div className={cn('tabs', className)} role="tablist" aria-label={name}>
+            {items.map((item) => (
+                <button
+                    key={item.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={active === item.key}
+                    className="tab"
+                    onClick={() => onChange(item.key)}
+                >
+                    {item.icon && <Icon name={item.icon} size={14} />}
+                    {t(item.label)}
+                </button>
+            ))}
+        </div>
+    );
+}
+
+export function Avatar({
+    name,
+    online,
+    size = 32,
+}: {
+    name: string;
+    online?: boolean;
+    size?: number;
+}) {
+    const initials = name
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((w) => w[0]?.toUpperCase())
+        .join('');
+
+    return (
+        <span
+            title={name}
+            aria-hidden="true"
+            style={{ width: size, height: size, fontSize: size * 0.36 }}
+            className="relative inline-grid shrink-0 place-items-center rounded-full bg-(--o-primary-light) font-semibold text-(--o-primary-dark)"
+        >
+            {initials}
+            {online && (
+                <span className="absolute right-0 bottom-0 size-2.5 rounded-full border-2 border-white bg-green-500" />
+            )}
+        </span>
+    );
+}
+
+export function Modal({
+    open,
+    onClose,
+    title,
+    subtitle,
+    children,
+    wide,
+}: {
+    open: boolean;
+    onClose: () => void;
+    title: string;
+    subtitle?: string;
+    children: ReactNode;
+    wide?: boolean;
+}) {
+    return (
+        <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+            <DialogContent
+                aria-describedby={subtitle ? undefined : ''}
+                className={cn(
+                    'max-h-[90vh] gap-0 overflow-y-auto rounded-3xl p-6',
+                    wide ? 'sm:max-w-3xl' : 'sm:max-w-lg',
+                )}
+            >
+                <DialogTitle className="modal-title mt-0! pr-8">
+                    {title}
+                </DialogTitle>
+                {subtitle && (
+                    <DialogDescription className="modal-subtitle">
+                        {subtitle}
+                    </DialogDescription>
+                )}
+                <div className="mt-5">{children}</div>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+/** Sends a request on click. With `confirm`, asks first. */
+export function ActionButton({
+    href,
+    method = 'post',
+    data = {},
+    icon,
+    children,
+    confirm,
+    variant = 'outline',
+    title,
+}: {
+    href: string;
+    method?: 'post' | 'put' | 'delete';
+    data?: Record<string, string | number | boolean | null>;
+    icon?: IconName;
+    children?: ReactNode;
+    confirm?: string;
+    variant?: 'outline' | 'primary' | 'danger';
+    title?: string;
+}) {
+    const [open, setOpen] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const send = () =>
+        router[method === 'delete' ? 'post' : method](
+            href,
+            method === 'delete' ? { ...data, _method: 'delete' } : data,
+            {
+                preserveScroll: true,
+                onStart: () => setBusy(true),
+                onFinish: () => {
+                    setBusy(false);
+                    setOpen(false);
+                },
+            },
+        );
+
+    return (
+        <>
+            <button
+                type="button"
+                disabled={busy}
+                title={title}
+                aria-label={children ? undefined : title}
+                onClick={() => (confirm ? setOpen(true) : send())}
+                className={`btn-${variant} btn-xs`}
+            >
+                {icon && <Icon name={icon} size={14} />}
+                {children}
+            </button>
+            {confirm && (
+                <Modal
+                    open={open}
+                    onClose={() => setOpen(false)}
+                    title={t('Please confirm')}
+                    subtitle={confirm}
+                >
+                    <div className="modal-footer mt-0!">
+                        <button
+                            type="button"
+                            className="btn-outline"
+                            onClick={() => setOpen(false)}
+                        >
+                            {t('Keep it')}
+                        </button>
+                        <button
+                            type="button"
+                            className="btn-danger"
+                            disabled={busy}
+                            onClick={send}
+                        >
+                            {t('Yes, continue')}
+                        </button>
+                    </div>
+                </Modal>
+            )}
+        </>
+    );
+}
+
+export function FileLinks({ files }: { files: Attachment[] }) {
+    return (
+        <>
+            {files.map((f) => (
+                <a
+                    key={f.id}
+                    href={`/office/attachments/${f.id}`}
+                    target="_blank"
+                    rel="noopener"
+                    className="inline-flex max-w-full items-center gap-1.5 text-(--o-primary-dark) hover:underline"
+                >
+                    <Icon name="Paperclip" />
+                    <span className="truncate">{f.name}</span>
+                </a>
+            ))}
+        </>
+    );
+}
+
+export function Decision({ approvals }: { approvals: Approval[] }) {
+    return approvals.map((a) => (
+        <p key={a.id} className="mt-1 text-xs text-(--o-muted)">
+            {a.decider.name}
+            {a.comment && `: ${a.comment}`}
+        </p>
+    ));
+}
+
+/** Approve and reject buttons, with an optional comment on rejection. */
+export function DecideButtons({ href }: { href: string }) {
+    const [open, setOpen] = useState(false);
+    const [comment, setComment] = useState('');
+
+    return (
+        <span className="inline-flex gap-1.5">
+            <ActionButton
+                href={href}
+                data={{ approve: true }}
+                icon="Check"
+                variant="primary"
+            >
+                {t('Approve')}
+            </ActionButton>
+            <button
+                type="button"
+                className="btn-outline btn-xs"
+                onClick={() => setOpen(true)}
+            >
+                <Icon name="X" size={14} />
+                {t('Reject')}
+            </button>
+            <Modal
+                open={open}
+                onClose={() => setOpen(false)}
+                title={t('Reject request')}
+            >
+                <label className="block text-left">
+                    <span className="form-label">{t('Reason')}</span>
+                    <textarea
+                        className="form-textarea"
+                        rows={3}
+                        maxLength={1000}
+                        value={comment}
+                        onChange={(e) => setComment(e.target.value)}
+                    />
+                </label>
+                <div className="modal-footer">
+                    <button
+                        type="button"
+                        className="btn-danger"
+                        onClick={() =>
+                            router.post(
+                                href,
+                                { approve: false, comment },
+                                {
+                                    preserveScroll: true,
+                                    onSuccess: () => setOpen(false),
+                                },
+                            )
+                        }
+                    >
+                        {t('Reject')}
+                    </button>
+                </div>
+            </Modal>
+        </span>
+    );
+}

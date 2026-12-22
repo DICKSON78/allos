@@ -4,10 +4,8 @@ use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\Site\SiteController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'site/home')->name('home');
-
-foreach (SiteController::PAGES as $page) {
-    Route::inertia($page, "site/{$page}")->name($page);
+foreach (array_keys(SiteController::PAGES) as $page) {
+    Route::get($page === 'home' ? '/' : $page, [SiteController::class, 'page'])->name($page);
 }
 
 Route::post('contact', [SiteController::class, 'contact'])->middleware('throttle:contact')->name('contact.store');

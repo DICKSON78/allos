@@ -1,0 +1,396 @@
+import { Link, router, usePage } from '@inertiajs/react';
+import type { ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
+import { Icon } from '@/components/icon';
+import type { IconName } from '@/components/icon';
+import { t } from '@/lib/i18n';
+import { useOfficeConnection, useRealtime } from '@/lib/realtime';
+import type { NotificationEvent } from '@/lib/realtime';
+
+type Item = { path: string; label: string; icon: IconName; can?: string };
+
+const groups: { label: string; items: Item[] }[] = [
+    {
+        label: 'Overview',
+        items: [
+            { path: '/office', label: 'Dashboard', icon: 'SquaresFour' },
+            { path: '/office/chat', label: 'Chat', icon: 'ChatsCircle' },
+            { path: '/office/calendar', label: 'Calendar', icon: 'CalendarBlank' },
+            {
+                path: '/office/announcements',
+                label: 'Announcements',
+                icon: 'Megaphone',
+            },
+        ],
+    },
+    {
+        label: 'Work',
+        items: [
+            { path: '/office/projects', label: 'Projects', icon: 'Kanban' },
+            { path: '/office/my-tasks', label: 'My tasks', icon: 'ListChecks' },
+        ],
+    },
+    {
+        label: 'People',
+        items: [
+            { path: '/office/people', label: 'Employees', icon: 'UsersThree' },
+            { path: '/office/attendance', label: 'Attendance', icon: 'ClockUser' },
+            { path: '/office/leave', label: 'Leave', icon: 'CalendarCheck' },
+        ],
+    },
+    {
+        label: 'Finance',
+        items: [
+            { path: '/office/expenses', label: 'Expenses', icon: 'Receipt' },
+            {
+                path: '/office/purchases',
+                label: 'Purchases',
+                icon: 'ShoppingCart',
+            },
+            {
+                path: '/office/invoices',
+                label: 'Invoices',
+                icon: 'Invoice',
+                can: 'finance.manage',
+            },
+        ],
+    },
+    {
+        label: 'Clients',
+        items: [
+            {
+                path: '/office/leads',
+                label: 'Leads',
+                icon: 'Funnel',
+                can: 'crm.manage',
+            },
+            {
+                path: '/office/clients',
+                label: 'Clients',
+                icon: 'Handshake',
+                can: 'crm.manage',
+            },
+        ],
+    },
+    {
+        label: 'Office',
+        items: [
+            { path: '/office/documents', label: 'Documents', icon: 'Folder' },
+            { path: '/office/assets', label: 'Assets', icon: 'Laptop' },
+            {
+                path: '/office/visitors',
+                label: 'Visitors',
+                icon: 'IdentificationCard',
+            },
+            {
+                path: '/office/posts',
+                label: 'Website articles',
+                icon: 'Article',
+                can: 'content.manage',
+            },
+            {
+                path: '/office/reports',
+                label: 'Reports',
+                icon: 'ChartLineUp',
+                can: 'reports.view',
+            },
+        ],
+    },
+];
+
+export default function OfficeLayout({ children }: { children: ReactNode }) {
+    const page = usePage();
+    const { user, can, roles, unread } = page.props.auth;
+    const path = page.url.split(/[?#]/)[0];
+    const [menuOpen, setMenuOpen] = useState(false);
+    const [profileOpen, setProfileOpen] = useState(false);
+    const profile = useRef<HTMLDivElement>(null);
+    const initials = user.name
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((w) => w[0]?.toUpperCase())
+        .join('');
+
+    useOfficeConnection(user.id);
+    useRealtime(
+        'notification',
+        useCallback((n: NotificationEvent) => {
+            // The chat already shows messages for the conversation that is open.
+            if (window.location.pathname !== n.url) {
+                toast(n.title, {
+                    description: n.body,
+                    action: { label: t('Open'), onClick: () => router.visit(n.url) },
+                });
+            }
+
+            router.reload({ only: ['auth'] });
+        }, []),
+    );
+
+    useEffect(() => {
+        setMenuOpen(false);
+        setProfileOpen(false);
+    }, [path]);
+
+    useEffect(() => {
+        const close = (e: Event) => {
+            const escape = e instanceof KeyboardEvent && e.key === 'Escape';
+            const outside =
+                e.type === 'pointerdown' &&
+                !profile.current?.contains(e.target as Node);
+
+            if (escape || outside) {
+                setProfileOpen(false);
+            }
+
+            if (escape) {
+                setMenuOpen(false);
+            }
+        };
+        document.addEventListener('pointerdown', close);
+        document.addEventListener('keydown', close);
+
+        return () => {
+            document.removeEventListener('pointerdown', close);
+            document.removeEventListener('keydown', close);
+        };
+    }, []);
+
+    const isActive = (p: string) =>
+        p === '/office'
+            ? path === p
+            : path === p ||
+              path.startsWith(`${p}/`) ||
+              (p === '/office/projects' && path.startsWith('/office/tasks/')) ||
+              (p === '/office/calendar' && path.startsWith('/office/meetings/'));
+
+    const sidebar = (
+        <>
+            <div className="sidebar-brand">
+                <Link href="/office" className="sidebar-brand-link">
+                    <span className="sidebar-brand-mark overflow-hidden bg-white! p-1">
+                        <img src="/images/symbol.png" alt="" />
+                    </span>
+                    <span>
+                        <span className="sidebar-brand-title">Allos Office</span>
+                        <span className="sidebar-brand-subtitle">
+                            {t('Your Success, Our Code.')}
+                        </span>
+                    </span>
+                </Link>
+                <button
+                    type="button"
+                    onClick={() => setMenuOpen(false)}
+                    className="text-white/60 hover:text-white md:hidden"
+                    aria-label={t('Close menu')}
+                >
+                    <Icon name="X" size={20} />
+                </button>
+            </div>
+            <nav
+                className="sidebar-nav sidebar-scroll"
+                aria-label={t('Main menu')}
+            >
+                {groups.map((g) => {
+                    const items = g.items.filter(
+                        (i) => !i.can || can.includes(i.can),
+                    );
+
+                    return (
+                        items.length > 0 && (
+                            <div key={g.label}>
+                                <p className="sidebar-group-label">
+                                    {t(g.label)}
+                                </p>
+                                <div className="space-y-0.5">
+                                    {items.map((i) => (
+                                        <Link
+                                            key={i.path}
+                                            href={i.path}
+                                            className="sidebar-item"
+                                            data-active={isActive(i.path)}
+                                            aria-current={
+                                                isActive(i.path)
+                                                    ? 'page'
+                                                    : undefined
+                                            }
+                                        >
+                                            <Icon name={i.icon} size={20} />
+                                            <span>{t(i.label)}</span>
+                                        </Link>
+                                    ))}
+                                </div>
+                            </div>
+                        )
+                    );
+                })}
+            </nav>
+            <div className="sidebar-footer">
+                <div className="sidebar-user">
+                    <span className="sidebar-avatar">{initials}</span>
+                    <div className="min-w-0 flex-1">
+                        <p className="sidebar-user-name">{user.name}</p>
+                        <p className="sidebar-user-role">
+                            {roles.map((r) => t(r)).join(', ')}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </>
+    );
+
+    return (
+        <div className="app-shell font-(family-name:--o-font) text-sm text-(--o-text) [&_h1]:font-(family-name:--o-font) [&_h2]:font-(family-name:--o-font) [&_h3]:font-(family-name:--o-font)">
+            <aside className="sidebar-panel hidden md:flex">{sidebar}</aside>
+            {menuOpen && (
+                <>
+                    <div
+                        className="fixed inset-0 z-40 bg-slate-950/50 md:hidden"
+                        onClick={() => setMenuOpen(false)}
+                    />
+                    <div className="sidebar-panel fixed! inset-y-0 left-0 z-50 flex bg-(--o-shell-surface)! md:hidden">
+                        {sidebar}
+                    </div>
+                </>
+            )}
+            <div className="main-column overflow-hidden">
+                <header className="topbar">
+                    <div className="topbar-left">
+                        <button
+                            type="button"
+                            onClick={() => setMenuOpen(true)}
+                            className="text-white/80 hover:text-white md:hidden"
+                            aria-label={t('Open menu')}
+                        >
+                            <Icon name="List" size={22} />
+                        </button>
+                        <Clock />
+                    </div>
+                    <div className="topbar-right">
+                        <Link
+                            href="/office/notifications"
+                            className="icon-circle relative"
+                            aria-label={
+                                unread
+                                    ? t('Notifications, :n unread', {
+                                          n: unread,
+                                      })
+                                    : t('Notifications')
+                            }
+                        >
+                            <Icon name="Bell" size={20} />
+                            {unread > 0 && (
+                                <span className="notification-badge" />
+                            )}
+                        </Link>
+                        <div className="dropdown-anchor" ref={profile}>
+                            <button
+                                type="button"
+                                onClick={() => setProfileOpen(!profileOpen)}
+                                className="profile-chip"
+                                aria-expanded={profileOpen}
+                            >
+                                <span className="profile-avatar">
+                                    {initials}
+                                </span>
+                                <span className="profile-name">
+                                    {user.name}
+                                </span>
+                                <Icon
+                                    name="CaretDown"
+                                    size={12}
+                                    className="text-white/70"
+                                />
+                            </button>
+                            {profileOpen && (
+                                <div className="dropdown-panel">
+                                    <div className="dropdown-header">
+                                        <span className="dropdown-avatar">
+                                            {initials}
+                                        </span>
+                                        <div className="min-w-0">
+                                            <p className="dropdown-name truncate">
+                                                {user.name}
+                                            </p>
+                                            <p className="dropdown-email truncate">
+                                                {user.email}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <Link
+                                        href="/settings/profile"
+                                        className="dropdown-item"
+                                    >
+                                        <Icon name="UserCircle" size={18} />
+                                        {t('My account')}
+                                    </Link>
+                                    <Link
+                                        href="/settings/security"
+                                        className="dropdown-item"
+                                    >
+                                        <Icon name="ShieldCheck" size={18} />
+                                        {t('Security')}
+                                    </Link>
+                                    <Link href="/" className="dropdown-item">
+                                        <Icon name="Globe" size={18} />
+                                        {t('Website')}
+                                    </Link>
+                                    <div className="dropdown-divider" />
+                                    <Link
+                                        href="/logout"
+                                        method="post"
+                                        as="button"
+                                        className="dropdown-item"
+                                    >
+                                        <Icon name="SignOut" size={18} />
+                                        {t('Sign out')}
+                                    </Link>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </header>
+                {/* Full navigation of the sheet resets its scroll position. */}
+                <main key={path} className="content-area content-sheet">
+                    {children}
+                </main>
+            </div>
+        </div>
+    );
+}
+
+function Clock() {
+    const [now, setNow] = useState(() => new Date());
+    useEffect(() => {
+        const id = setInterval(() => setNow(new Date()), 15000);
+
+        return () => clearInterval(id);
+    }, []);
+
+    return (
+        <>
+            <span className="topbar-meta hidden lg:inline-flex">
+                <Icon name="CalendarBlank" size={16} />
+                <strong>
+                    {now.toLocaleDateString('en-GB', {
+                        weekday: 'long',
+                        day: 'numeric',
+                        month: 'long',
+                        year: 'numeric',
+                    })}
+                </strong>
+            </span>
+            <span className="topbar-divider hidden lg:block" />
+            <span className="topbar-meta hidden lg:inline-flex">
+                <Icon name="Clock" size={16} />
+                <strong>
+                    {now.toLocaleTimeString('en-GB', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                    })}
+                </strong>
+            </span>
+        </>
+    );
+}

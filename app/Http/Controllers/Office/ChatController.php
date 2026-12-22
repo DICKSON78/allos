@@ -29,7 +29,7 @@ class ChatController extends Controller
     {
         $first = Channel::whereHas('members', fn ($q) => $q->whereKey($request->user()->id))->whereNull('archived_at')->oldest('id')->first();
 
-        return $first ? redirect("/office/chat/{$first->id}") : $this->page($request, null);
+        return $first && ! $request->boolean('list') ? redirect("/office/chat/{$first->id}") : $this->page($request, null);
     }
 
     public function show(Request $request, Channel $channel): Response
