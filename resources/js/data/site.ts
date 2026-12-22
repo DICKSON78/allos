@@ -1,25 +1,5 @@
 import type { IconName } from '@/components/icon';
 
-export const company = {
-    name: 'Allos Company Limited',
-    slogan: 'Your Success, Our Code.',
-    email: 'info@allos.co.tz',
-    phone: '+255 625 460 081',
-    address: [
-        'Victoria Noble Center, 4th Floor,',
-        'New Bagamoyo Road,',
-        'Dar es Salaam, Tanzania',
-    ],
-};
-
-/** Icons become links as soon as a URL is filled in. */
-export const social: { icon: IconName; label: string; url: string }[] = [
-    { icon: 'LinkedinLogo', label: 'LinkedIn', url: '' },
-    { icon: 'InstagramLogo', label: 'Instagram', url: '' },
-    { icon: 'FacebookLogo', label: 'Facebook', url: '' },
-    { icon: 'YoutubeLogo', label: 'YouTube', url: '' },
-];
-
 export type Topic = {
     id: string;
     icon: IconName;

@@ -3,12 +3,14 @@ import { Head, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import { useId, useState } from 'react';
 import { Container, PageHero } from '@/components/site/ui';
-import { company, services, solutions } from '@/data/site';
+import { services, solutions } from '@/data/site';
+import { useCompany } from '@/hooks/use-company';
 
 const field =
     'mt-2 w-full rounded-xl border border-[#d5dde8] bg-white px-4 py-3 outline-none focus:border-cyan-brand focus:ring-2 focus:ring-cyan-brand/20';
 
 export default function Contact() {
+    const company = useCompany();
     const query = usePage().url.split('?')[1] ?? '';
     const [sent, setSent] = useState(false);
     const form = useForm({
@@ -235,7 +237,7 @@ export default function Contact() {
                             className="mt-1 text-cyan-brand"
                         />
                         <address className="leading-relaxed not-italic">
-                            {company.address.map((l) => (
+                            {company.address.split('\n').map((l) => (
                                 <span key={l} className="block">
                                     {l}
                                 </span>

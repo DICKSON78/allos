@@ -6,6 +6,7 @@ use App\Models\Attachment;
 use App\Models\Document;
 use App\Models\Expense;
 use App\Models\Folder;
+use App\Models\JobApplication;
 use App\Models\Message;
 use App\Models\PurchaseRequest;
 use App\Models\Task;
@@ -24,6 +25,7 @@ class AttachmentPolicy
             $parent instanceof Document => Folder::visibleTo($user)->whereKey($parent->folder_id)->exists(),
             $parent instanceof Expense, $parent instanceof PurchaseRequest => $parent->user_id === $user->id
                 || $user->can('spending.approve') || $user->can('finance.manage'),
+            $parent instanceof JobApplication => $user->can('careers.manage'),
             default => false,
         };
     }

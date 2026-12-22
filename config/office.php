@@ -1,7 +1,16 @@
 <?php
 
 return [
-    'leads_email' => env('LEADS_EMAIL', 'info@allos.co.tz'),
+    // Starting values. Administrators change them under Office > Settings.
+    'company' => [
+        'name' => 'Allos Company Limited',
+        'email' => 'info@allos.co.tz',
+        'phone' => '+255 625 460 081',
+        'address' => "Victoria Noble Center, 4th Floor,\nNew Bagamoyo Road,\nDar es Salaam, Tanzania",
+        'leads_email' => env('LEADS_EMAIL', 'info@allos.co.tz'),
+        'tin' => null, 'vrn' => null, 'bank_details' => null,
+        'linkedin' => null, 'instagram' => null, 'facebook' => null, 'youtube' => null,
+    ],
     'currency' => env('DEFAULT_CURRENCY', 'TZS'),
     'currencies' => ['TZS', 'USD'],
     'max_upload_kb' => 20480,
@@ -11,7 +20,7 @@ return [
         'finance.manage', 'spending.approve',
         'crm.manage', 'projects.create', 'projects.view-all',
         'assets.manage', 'documents.manage', 'content.manage', 'careers.manage',
-        'office.manage', 'reports.view',
+        'office.manage', 'reports.view', 'settings.manage',
     ],
 
     // Admin always receives every permission.

@@ -164,6 +164,16 @@ class TaskController extends Controller
         return $this->done('Time logged.');
     }
 
+    public function destroyTime(Request $request, Task $task, int $log): RedirectResponse
+    {
+        $this->authorize('contribute', $task->project);
+        $log = $task->timeLogs()->findOrFail($log);
+        abort_unless($log->user_id === $request->user()->id || $request->user()->can('manage', $task->project), 403);
+        $log->delete();
+
+        return $this->done('Time removed.');
+    }
+
     public function attach(Request $request, Task $task): RedirectResponse
     {
         $this->authorize('contribute', $task->project);

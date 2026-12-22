@@ -95,6 +95,13 @@ class CalendarController extends Controller
         return $this->done('Room updated.');
     }
 
+    public function destroyRoom(Room $room): RedirectResponse
+    {
+        $room->delete();
+
+        return $this->done('Room deleted.');
+    }
+
     private function save(Request $request, Meeting $meeting): Meeting
     {
         $data = $request->validate([
@@ -117,7 +124,9 @@ class CalendarController extends Controller
                 }
             }
 
-            $meeting->fill($data)->save();
+            $meeting->fill($data);
+            $meeting->reminded_at = $meeting->isDirty('starts_at') ? null : $meeting->reminded_at;
+            $meeting->save();
 
             return $meeting->attendees()->sync($ids);
         });

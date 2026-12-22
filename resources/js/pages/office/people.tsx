@@ -1,10 +1,13 @@
-import { usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { router, usePage } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
+import { Icon } from '@/components/icon';
 import { FormDialog } from '@/components/office/form';
 import type { FieldDef } from '@/components/office/form';
 import {
     ActionButton,
     Avatar,
+    Modal,
     DataTable,
     PageHeader,
     Status,
@@ -47,6 +50,8 @@ type Props = {
     users: Option[];
 };
 
+type Invited = { url: string; email: string; sent: boolean };
+
 type View = 'people' | 'departments' | 'invitations';
 
 export default function People({
@@ -62,6 +67,20 @@ export default function People({
     const online = useOnline();
     const [view, setView] = useState<View>('people');
     const [query, setQuery] = useState('');
+    const [invited, setInvited] = useState<Invited | null>(null);
+
+    useEffect(
+        () =>
+            router.on('flash', (event) => {
+                const flash = (event as CustomEvent).detail?.flash;
+
+                if (flash?.invitation) {
+                    setInvited(flash.invitation as Invited);
+                }
+            }),
+        [],
+    );
+
     const roleOptions = [...roles]
         .reverse()
         .map((r) => ({ id: r, name: t(r) }));
@@ -102,7 +121,7 @@ export default function People({
                         icon="UserPlus"
                         title={t('Invite an employee')}
                         subtitle={t(
-                            'They receive an email with a link that works for 7 days.',
+                            'The link to join works for 7 days.',
                         )}
                         fields={[
                             {
@@ -122,7 +141,7 @@ export default function People({
                             { name: 'job_title', label: 'Job title' },
                         ]}
                         action="/office/invitations"
-                        submit="Send invitation"
+                        submit="Create invitation"
                     />
                 )}
             </PageHeader>
@@ -160,6 +179,44 @@ export default function People({
                     />
                 )}
             </div>
+
+            <Modal
+                open={!!invited}
+                onClose={() => setInvited(null)}
+                title={t('Invitation created')}
+                subtitle={
+                    invited?.sent
+                        ? t(
+                              'We sent this link to :email. You can also share it yourself.',
+                              { email: invited.email },
+                          )
+                        : t(
+                              'Email is not working yet, so send this link to :email yourself, for example by WhatsApp. It is shown only once.',
+                              { email: invited?.email ?? '' },
+                          )
+                }
+            >
+                <div className="flex gap-2">
+                    <input
+                        readOnly
+                        className="form-input"
+                        aria-label={t('Invitation link')}
+                        value={invited?.url ?? ''}
+                        onFocus={(e) => e.target.select()}
+                    />
+                    <button
+                        type="button"
+                        className="btn-primary shrink-0"
+                        onClick={() =>
+                            navigator.clipboard
+                                .writeText(invited?.url ?? '')
+                                .then(() => toast.success(t('Link copied.')))
+                        }
+                    >
+                        <Icon name="Copy" size={16} /> {t('Copy')}
+                    </button>
+                </div>
+            </Modal>
 
             {view === 'people' && (
                 <DataTable

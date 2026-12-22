@@ -10,6 +10,7 @@ use App\Http\Controllers\Office\DashboardController;
 use App\Http\Controllers\Office\DocumentController;
 use App\Http\Controllers\Office\ExpenseController;
 use App\Http\Controllers\Office\InvoiceController;
+use App\Http\Controllers\Office\JobApplicationController;
 use App\Http\Controllers\Office\LeaveController;
 use App\Http\Controllers\Office\OfficeController;
 use App\Http\Controllers\Office\PeopleController;
@@ -18,6 +19,7 @@ use App\Http\Controllers\Office\PostController;
 use App\Http\Controllers\Office\ProjectController;
 use App\Http\Controllers\Office\PurchaseController;
 use App\Http\Controllers\Office\ReportController;
+use App\Http\Controllers\Office\SettingController;
 use App\Http\Controllers\Office\TaskController;
 use App\Http\Controllers\Office\VacancyController;
 use Illuminate\Support\Facades\Route;
@@ -49,6 +51,7 @@ Route::controller(TaskController::class)->group(function () {
     Route::post('tasks/{task}/checklist/{item}/toggle', 'toggleChecklistItem');
     Route::delete('tasks/{task}/checklist/{item}', 'removeChecklistItem');
     Route::post('tasks/{task}/time', 'logTime');
+    Route::delete('tasks/{task}/time/{log}', 'destroyTime')->whereNumber('log');
     Route::post('tasks/{task}/files', 'attach');
 });
 
@@ -93,6 +96,10 @@ Route::controller(AttendanceController::class)->group(function () {
     Route::get('attendance', 'index');
     Route::post('attendance/in', 'checkIn');
     Route::post('attendance/out', 'checkOut');
+    Route::middleware('can:people.manage')->group(function () {
+        Route::post('attendance', 'correct');
+        Route::delete('attendance/{attendance}', 'destroy');
+    });
 });
 Route::controller(LeaveController::class)->group(function () {
     Route::get('leave', 'index');
@@ -132,6 +139,9 @@ Route::controller(InvoiceController::class)->middleware('can:finance.manage')->p
     Route::post('{invoice}/status', 'status');
     Route::post('{invoice}/payments', 'pay');
     Route::get('{invoice}/pdf', 'pdf');
+    Route::post('{invoice}/email', 'email')->middleware('throttle:20,1');
+    Route::delete('{invoice}', 'destroy');
+    Route::delete('{invoice}/payments/{payment}', 'destroyPayment')->whereNumber('payment');
 });
 
 // Clients
@@ -139,12 +149,14 @@ Route::controller(CrmController::class)->middleware('can:crm.manage')->group(fun
     Route::get('leads', 'leads');
     Route::post('leads', 'storeLead');
     Route::put('leads/{lead}', 'updateLead');
+    Route::delete('leads/{lead}', 'destroyLead');
     Route::post('leads/{lead}/move', 'moveLead');
     Route::post('leads/{lead}/convert', 'convert');
     Route::get('clients', 'clients');
     Route::post('clients', 'storeClient');
     Route::get('clients/{client}', 'client');
     Route::put('clients/{client}', 'updateClient');
+    Route::delete('clients/{client}', 'destroyClient');
     Route::post('clients/{client}/contacts', 'storeContact');
     Route::delete('contacts/{contact}', 'destroyContact');
 });
@@ -166,6 +178,7 @@ Route::controller(AssetController::class)->group(function () {
     Route::middleware('can:assets.manage')->group(function () {
         Route::post('assets', 'store');
         Route::put('assets/{asset}', 'update');
+        Route::delete('assets/{asset}', 'destroy');
         Route::post('assets/{asset}/assign', 'assign');
         Route::post('assets/{asset}/return', 'giveBack');
         Route::post('assets/{asset}/status', 'status');
@@ -182,6 +195,7 @@ Route::controller(CalendarController::class)->group(function () {
     Route::delete('meetings/{meeting}', 'destroy');
     Route::post('rooms', 'storeRoom')->middleware('can:office.manage');
     Route::put('rooms/{room}', 'updateRoom')->middleware('can:office.manage');
+    Route::delete('rooms/{room}', 'destroyRoom')->middleware('can:office.manage');
 });
 Route::controller(OfficeController::class)->group(function () {
     Route::get('announcements', 'announcements');
@@ -201,5 +215,16 @@ Route::controller(OfficeController::class)->group(function () {
 Route::resource('posts', PostController::class)->only('index', 'store', 'update', 'destroy')->middleware('can:content.manage');
 Route::resource('portfolio', PortfolioController::class)->only('index', 'store', 'update', 'destroy')->middleware('can:content.manage');
 Route::resource('vacancies', VacancyController::class)->only('index', 'store', 'update', 'destroy')->middleware('can:careers.manage');
+Route::controller(JobApplicationController::class)->middleware('can:careers.manage')->group(function () {
+    Route::get('vacancies/{vacancy}/applications', 'index');
+    Route::put('applications/{application}', 'update');
+    Route::delete('applications/{application}', 'destroy');
+});
+Route::controller(SettingController::class)->middleware('can:settings.manage')->prefix('settings')->group(function () {
+    Route::get('/', 'index');
+    Route::put('company', 'company');
+    Route::put('mail', 'mail');
+    Route::post('mail/test', 'testMail')->middleware('throttle:5,1');
+});
 Route::get('reports', [ReportController::class, 'index'])->middleware('can:reports.view');
 Route::get('reports/{report}', [ReportController::class, 'export'])->middleware('can:reports.view');

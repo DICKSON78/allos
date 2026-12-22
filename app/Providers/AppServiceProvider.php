@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\Setting;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -19,7 +20,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->resolving('mail.manager', fn () => rescue(Setting::applyMail(...)));
     }
 
     /**
@@ -45,6 +46,7 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(3)->by($request->ip()),
             Limit::perDay(20)->by($request->ip()),
         ]);
+        RateLimiter::for('apply', fn (Request $request) => Limit::perHour(10)->by($request->ip()));
         RateLimiter::for('chat', fn (Request $request) => Limit::perMinute(60)->by($request->user()?->id));
 
         DB::prohibitDestructiveCommands(

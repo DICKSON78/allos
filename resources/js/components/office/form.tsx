@@ -17,10 +17,12 @@ export type FieldDef = {
     type?:
         | 'text'
         | 'email'
+        | 'password'
         | 'number'
         | 'date'
         | 'datetime-local'
         | 'url'
+        | 'time'
         | 'textarea'
         | 'select'
         | 'people'
@@ -180,6 +182,9 @@ function FormField({
             <input
                 {...common}
                 type={f.type ?? 'text'}
+                autoComplete={
+                    f.type === 'password' ? 'new-password' : undefined
+                }
                 className="form-input"
                 placeholder={f.placeholder}
                 step={f.step}
@@ -283,6 +288,8 @@ type FormDialogProps = {
     method?: 'post' | 'put';
     submit?: string;
     wide?: boolean;
+    /** Sent with the form without being shown. */
+    extra?: FormValues;
 };
 
 /** A button that opens a form in a dialog. The form starts fresh every time it opens. */
@@ -333,6 +340,7 @@ export function DialogForm({
     action,
     method = 'post',
     submit = 'Save',
+    extra,
     onDone,
 }: Omit<FormDialogProps, 'title'> & { onDone: () => void }) {
     const form = useForm<FormValues>(startValues(fields, initial));
@@ -349,10 +357,10 @@ export function DialogForm({
             method === 'put' &&
             Object.values(form.data).some((v) => v instanceof File)
         ) {
-            form.transform((data) => ({ ...data, _method: 'put' }));
+            form.transform((data) => ({ ...data, ...extra, _method: 'put' }));
             form.post(action, options);
         } else {
-            form.transform((data) => data);
+            form.transform((data) => ({ ...data, ...extra }));
             form[method](action, options);
         }
     };

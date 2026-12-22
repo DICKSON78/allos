@@ -14,7 +14,7 @@ class VacancyController extends Controller
 {
     public function index(): Response
     {
-        return Inertia::render('office/vacancies', ['vacancies' => Vacancy::latest('id')->get(), 'types' => Vacancy::TYPES]);
+        return Inertia::render('office/vacancies', ['vacancies' => Vacancy::withCount('applications')->latest('id')->get(), 'types' => Vacancy::TYPES]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -34,6 +34,7 @@ class VacancyController extends Controller
 
     public function destroy(Vacancy $vacancy): RedirectResponse
     {
+        $vacancy->applications->each(fn ($a) => AttachmentController::purge($a));
         $vacancy->delete();
 
         return $this->done('Job advert deleted.');

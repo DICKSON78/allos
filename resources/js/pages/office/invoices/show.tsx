@@ -20,6 +20,7 @@ import type { InvoiceSummary } from './index';
 
 type Props = {
     invoice: InvoiceSummary & {
+        client: Option & { email: string | null };
         status: string;
         subtotal: number;
         tax: number;
@@ -60,8 +61,50 @@ export default function InvoicePage({ invoice }: Props) {
                 <a href={`${url}/pdf`} className="btn-outline btn-xs">
                     <Icon name="DownloadSimple" size={14} /> PDF
                 </a>
+                {invoice.status !== 'cancelled' && (
+                    <FormDialog
+                        trigger={t('Email to client')}
+                        icon="EnvelopeSimple"
+                        small
+                        variant={
+                            invoice.status === 'draft' ? 'primary' : 'outline'
+                        }
+                        title={t('Email invoice')}
+                        subtitle={
+                            invoice.status === 'draft'
+                                ? t(
+                                      'The PDF is attached. The invoice is then marked as sent and can no longer be edited.',
+                                  )
+                                : t('The PDF is attached.')
+                        }
+                        fields={[
+                            {
+                                name: 'to',
+                                label: 'To',
+                                type: 'email',
+                                required: true,
+                            },
+                            {
+                                name: 'message',
+                                label: 'Message',
+                                type: 'textarea',
+                                hint: 'Leave empty for a standard message.',
+                            },
+                        ]}
+                        initial={{ to: invoice.client.email ?? '' }}
+                        action={`${url}/email`}
+                        submit="Send"
+                    />
+                )}
                 {invoice.status === 'draft' && (
                     <>
+                        <ActionButton
+                            href={url}
+                            method="delete"
+                            icon="Trash"
+                            title={t('Delete')}
+                            confirm={t('Delete this draft?')}
+                        />
                         <Link
                             href={`${url}/edit`}
                             className="btn-outline btn-xs"
@@ -72,7 +115,6 @@ export default function InvoicePage({ invoice }: Props) {
                             href={`${url}/status`}
                             data={{ status: 'sent' }}
                             icon="PaperPlaneTilt"
-                            variant="primary"
                             confirm={t(
                                 'Mark this invoice as sent? It can no longer be edited. Send the PDF to the client yourself.',
                             )}
@@ -195,6 +237,22 @@ export default function InvoicePage({ invoice }: Props) {
                                 label: 'Amount',
                                 className: right,
                                 cell: (p) => money(p.amount),
+                            },
+                            {
+                                label: 'Actions',
+                                className: 'text-right',
+                                cell: (p) => (
+                                    <ActionButton
+                                        href={`${url}/payments/${p.id}`}
+                                        method="delete"
+                                        icon="Trash"
+                                        title={t('Delete')}
+                                        confirm={t(
+                                            'Remove this payment of :amount? The balance goes up again.',
+                                            { amount: money(p.amount) },
+                                        )}
+                                    />
+                                ),
                             },
                         ]}
                     />

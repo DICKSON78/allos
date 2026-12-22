@@ -1,0 +1,53 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Models\Invoice;
+use App\Models\Meeting;
+use App\Models\Task;
+use App\Models\User;
+use App\Notifications\OfficeNotification;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Notification;
+
+class SendReminders extends Command
+{
+    protected $signature = 'office:remind {what : "meetings" that start soon, or "daily" for tasks and invoices}';
+
+    protected $description = 'Remind people of meetings, deadlines and unpaid invoices';
+
+    public function handle(): int
+    {
+        $this->argument('what') === 'meetings' ? $this->meetings() : $this->daily();
+
+        return self::SUCCESS;
+    }
+
+    private function meetings(): void
+    {
+        $soon = Meeting::with('attendees')->whereNull('reminded_at')->whereBetween('starts_at', [now(), now()->addMinutes(15)])->get();
+
+        foreach ($soon as $meeting) {
+            $meeting->update(['reminded_at' => now()]);
+            Notification::send($meeting->attendees->whereNull('deactivated_at'), new OfficeNotification('Meeting starts soon', "{$meeting->title}, {$meeting->starts_at->format('H:i')}", "/office/meetings/{$meeting->id}"));
+        }
+    }
+
+    private function daily(): void
+    {
+        $due = Task::where('status', '!=', 'done')->whereNotNull('assignee_id')->whereDate('due_on', '<=', today())
+            ->whereHas('project', fn ($q) => $q->whereNotIn('status', ['completed', 'archived']))
+            ->selectRaw('assignee_id, sum(due_on = ?) as today, sum(due_on < ?) as late', [today()->toDateString(), today()->toDateString()])->groupBy('assignee_id')->get();
+
+        foreach ($due as $row) {
+            User::active()->find($row->assignee_id)?->notify(new OfficeNotification('Your tasks today', "Due today: {$row->today}. Overdue: {$row->late}.", '/office/my-tasks', mail: true));
+        }
+
+        // Each invoice is reported once, on the first day after its due date.
+        $late = Invoice::with('client:id,name', 'payments')->where('status', 'sent')->whereDate('due_on', today()->subDay())->get()->filter(fn ($i) => $i->balance() > 0);
+
+        foreach ($late as $invoice) {
+            Notification::send(User::active()->permission('finance.manage')->get(), new OfficeNotification('Invoice overdue', "{$invoice->number}, {$invoice->client->name}", "/office/invoices/{$invoice->id}", mail: true));
+        }
+    }
+}

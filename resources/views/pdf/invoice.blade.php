@@ -7,7 +7,7 @@ table{width:100%;border-collapse:collapse} .items th{background:#2c3892;color:#f
 .r{text-align:right!important} .muted{color:#475569} .totals td{padding:4px 8px}
 </style></head><body>
 <table><tr>
-<td><img src="{{ public_path('images/logo.png') }}" height="64"><p class="muted">Allos Company Limited<br>Victoria Noble Center, 4th Floor, New Bagamoyo Road<br>Dar es Salaam, Tanzania<br>info@allos.co.tz · +255 625 460 081</p></td>
+<td><img src="{{ public_path('images/logo.png') }}" height="64"><p class="muted">{{ $company['name'] }}<br>{!! nl2br(e($company['address'])) !!}<br>{{ $company['email'] }} · {{ $company['phone'] }}@if($company['tin'])<br>TIN {{ $company['tin'] }}@endif @if($company['vrn'])<br>VRN {{ $company['vrn'] }}@endif</p></td>
 <td class="r" style="vertical-align:top"><h1>INVOICE</h1><p>{{ $invoice->number }}<br>Issued {{ $invoice->issued_on->format('j M Y') }}<br>Due {{ $invoice->due_on->format('j M Y') }}</p>@if($invoice->status !== 'sent')<p><strong>{{ strtoupper($invoice->status) }}</strong></p>@endif</td>
 </tr></table>
 <p class="muted">Bill to</p><p><strong>{{ $invoice->client->name }}</strong><br>{{ $invoice->client->address }}<br>{{ $invoice->client->email }}@if($invoice->client->tax_id)<br>TIN {{ $invoice->client->tax_id }}@endif</p>
@@ -18,4 +18,5 @@ table{width:100%;border-collapse:collapse} .items th{background:#2c3892;color:#f
 <tr><td>Tax ({{ $invoice->tax_basis_points / 100 }}%)</td><td class="r">{{ $m($invoice->tax) }}</td></tr><tr><td><strong>Total</strong></td><td class="r"><strong>{{ $m($invoice->total) }}</strong></td></tr>
 <tr><td>Paid</td><td class="r">{{ $m($invoice->paid()) }}</td></tr><tr><td><strong>Balance due</strong></td><td class="r"><strong>{{ $m($invoice->balance()) }}</strong></td></tr></table>
 @if($invoice->notes)<p class="muted">{!! nl2br(e($invoice->notes)) !!}</p>@endif
+@if($company['bank_details'])<p><strong>Payment details</strong><br>{!! nl2br(e($company['bank_details'])) !!}</p>@endif
 </body></html>

@@ -42,6 +42,15 @@ class AssetController extends Controller
         return $this->done('Asset updated.');
     }
 
+    /** Only for assets entered by mistake. One that has been used is retired, so its history stays. */
+    public function destroy(Asset $asset): RedirectResponse
+    {
+        abort_if($asset->assignments()->exists(), 422, 'This asset has a history. Retire it instead.');
+        $asset->delete();
+
+        return $this->done('Asset deleted.');
+    }
+
     public function assign(Request $request, Asset $asset): RedirectResponse
     {
         $data = $request->validate(['user_id' => ['required', $this->activeUser()], 'note' => ['nullable', 'string', 'max:255']]);

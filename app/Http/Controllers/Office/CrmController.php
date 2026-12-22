@@ -38,6 +38,13 @@ class CrmController extends Controller
         return $this->done('Lead updated.');
     }
 
+    public function destroyLead(Lead $lead): RedirectResponse
+    {
+        $lead->delete();
+
+        return $this->done('Lead deleted.');
+    }
+
     public function moveLead(Request $request, Lead $lead): RedirectResponse
     {
         $lead->update($request->validate(['status' => ['required', Rule::in(Lead::STATUSES)]]));
@@ -73,6 +80,7 @@ class CrmController extends Controller
     {
         return Inertia::render('office/clients/show', [
             'client' => $client->load(['contacts', 'projects' => fn ($q) => $q->visibleTo($request->user())]),
+            'canDelete' => $client->projects()->doesntExist() && $client->invoices()->doesntExist(),
             'invoices' => $request->user()->can('finance.manage')
                 ? $client->invoices()->with('payments')->latest('id')->get()->map(fn ($i) => [...$i->only('id', 'number', 'currency', 'total'), 'display_status' => $i->displayStatus()]) : [],
         ]);
@@ -90,6 +98,14 @@ class CrmController extends Controller
         $client->update($this->clientData($request));
 
         return $this->done('Client updated.');
+    }
+
+    public function destroyClient(Client $client): RedirectResponse
+    {
+        abort_if($client->projects()->exists() || $client->invoices()->exists(), 422, 'A client with projects or invoices cannot be deleted.');
+        $client->delete();
+
+        return $this->done('Client deleted.', '/office/clients');
     }
 
     public function storeContact(Request $request, Client $client): RedirectResponse

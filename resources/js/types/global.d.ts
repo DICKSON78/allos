@@ -1,3 +1,4 @@
+import type { Company } from '@/hooks/use-company';
 import type { Auth } from '@/types/auth';
 
 declare module 'react' {
@@ -11,6 +12,8 @@ declare module '@inertiajs/core' {
         sharedPageProps: {
             name: string;
             auth: Auth;
+            company: Company;
+            errors: Partial<Record<string, string>>;
             locale: string;
             [key: string]: unknown;
         };

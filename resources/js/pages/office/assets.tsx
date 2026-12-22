@@ -210,6 +210,15 @@ export default function Assets({
                                               action={`/office/assets/${a.id}`}
                                               method="put"
                                           />
+                                          {a.assignments?.length === 0 && (
+                                              <ActionButton
+                                                  href={`/office/assets/${a.id}`}
+                                                  method="delete"
+                                                  icon="Trash"
+                                                  title={t('Delete')}
+                                                  confirm={t('Delete this asset?')}
+                                              />
+                                          )}
                                       </span>
                                   ),
                               },

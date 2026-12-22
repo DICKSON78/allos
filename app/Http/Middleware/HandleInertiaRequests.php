@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Setting;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -44,6 +45,7 @@ class HandleInertiaRequests extends Middleware
                 'roles' => fn () => $request->user()?->getRoleNames() ?? [],
                 'unread' => fn () => $request->user()?->unreadNotifications()->count() ?? 0,
             ],
+            'company' => fn () => Setting::publicCompany(),
             'locale' => app()->getLocale(),
         ];
     }

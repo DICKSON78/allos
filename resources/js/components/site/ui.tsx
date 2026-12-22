@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/icon';
+import { useCompany } from '@/hooks/use-company';
 import { cn } from '@/lib/utils';
 
 export function Container({
@@ -140,6 +141,8 @@ export function PageHero({
 }
 
 export function CallToAction() {
+    const { email } = useCompany();
+
     return (
         <section className="bg-white py-16 lg:py-28">
             <Container>
@@ -163,10 +166,10 @@ export function CallToAction() {
                                 Start a Project <Icon name="ArrowRight" />
                             </ButtonLink>
                             <ButtonLink
-                                href="mailto:info@allos.co.tz"
+                                href={`mailto:${email}`}
                                 variant="ghost"
                             >
-                                <Icon name="EnvelopeSimple" /> info@allos.co.tz
+                                <Icon name="EnvelopeSimple" /> {email}
                             </ButtonLink>
                         </div>
                     </div>

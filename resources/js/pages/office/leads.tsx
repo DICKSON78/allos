@@ -186,6 +186,13 @@ export default function Leads({
                                                 action={`/office/leads/${l.id}`}
                                                 method="put"
                                             />
+                                            <ActionButton
+                                                href={`/office/leads/${l.id}`}
+                                                method="delete"
+                                                icon="Trash"
+                                                title={t('Delete')}
+                                                confirm={t('Delete this lead?')}
+                                            />
                                             {l.client_id ? (
                                                 <Link
                                                     href={`/office/clients/${l.client_id}`}

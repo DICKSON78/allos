@@ -51,7 +51,7 @@
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
-            "pnpm exec concurrently -k -n app,queue,reverb,vite -c blue,magenta,green,yellow \"PHP_INI_SCAN_DIR=:$PWD/scripts/php php artisan serve --port=8000\" \"php artisan queue:listen --tries=1\" \"php artisan reverb:start --port=8090\" \"pnpm dev\""
+            "pnpm exec concurrently -k -n app,queue,reverb,vite,schedule -c blue,magenta,green,yellow,cyan \"PHP_INI_SCAN_DIR=:$PWD/scripts/php php artisan serve --port=8000\" \"php artisan queue:listen --tries=1\" \"php artisan reverb:start --port=8090\" \"pnpm dev\" \"php artisan schedule:work\""
         ],
         "lint": [
             "pint --parallel"

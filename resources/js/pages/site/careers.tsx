@@ -1,7 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import { Icon } from '@/components/icon';
 import { Container, PageHero } from '@/components/site/ui';
-import { company } from '@/data/site';
+import { useCompany } from '@/hooks/use-company';
 import { formatDate } from '@/lib/format';
 import { label } from '@/lib/i18n';
 
@@ -17,6 +17,8 @@ type Vacancy = {
 };
 
 export default function Careers({ vacancies }: { vacancies: Vacancy[] }) {
+    const company = useCompany();
+
     return (
         <>
             <Head title="Careers" />

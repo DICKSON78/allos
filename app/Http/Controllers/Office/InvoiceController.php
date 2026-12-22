@@ -3,17 +3,21 @@
 namespace App\Http\Controllers\Office;
 
 use App\Http\Controllers\Controller;
+use App\Mail\InvoiceMail;
 use App\Models\Client;
 use App\Models\Invoice;
 use App\Models\Project;
+use App\Models\Setting;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class InvoiceController extends Controller
 {
@@ -108,7 +112,55 @@ class InvoiceController extends Controller
 
     public function pdf(Invoice $invoice): \Illuminate\Http\Response
     {
-        return Pdf::loadView('pdf.invoice', ['invoice' => $invoice->load('client', 'items', 'payments')])->download("{$invoice->number}.pdf");
+        return $this->document($invoice)->download("{$invoice->number}.pdf");
+    }
+
+    /** Emails the PDF to the client. A draft counts as sent from then on. */
+    public function email(Request $request, Invoice $invoice): RedirectResponse
+    {
+        $data = $request->validate(['to' => ['required', 'email', 'max:255'], 'message' => ['nullable', 'string', 'max:3000']]);
+        abort_if($invoice->status === 'cancelled', 422, 'This invoice is cancelled.');
+
+        if (! Setting::canSendMail()) {
+            throw ValidationException::withMessages(['to' => 'Email is not set up yet. An administrator can do it under Settings.']);
+        }
+
+        $draft = $invoice->status === 'draft';
+        $invoice->status = 'sent'; // The PDF must not say "draft".
+
+        try {
+            Mail::to($data['to'])->send(new InvoiceMail($invoice, $data['message'] ?? null, $this->document($invoice)->output()));
+        } catch (TransportExceptionInterface $e) {
+            report($e);
+
+            throw ValidationException::withMessages(['to' => 'The email could not be sent. Check the mail settings and try again.']);
+        }
+
+        if ($draft) {
+            $invoice->save();
+        }
+
+        return $this->done("Invoice sent to {$data['to']}.");
+    }
+
+    public function destroy(Invoice $invoice): RedirectResponse
+    {
+        abort_unless($invoice->status === 'draft', 403, 'Only drafts can be deleted.');
+        $invoice->delete();
+
+        return $this->done('Draft deleted.', '/office/invoices');
+    }
+
+    public function destroyPayment(Invoice $invoice, int $payment): RedirectResponse
+    {
+        $invoice->payments()->findOrFail($payment)->delete();
+
+        return $this->done('Payment removed.');
+    }
+
+    private function document(Invoice $invoice): \Barryvdh\DomPDF\PDF
+    {
+        return Pdf::loadView('pdf.invoice', ['invoice' => $invoice->load('client', 'items', 'payments'), 'company' => Setting::company()]);
     }
 
     private function form(?Invoice $invoice): Response

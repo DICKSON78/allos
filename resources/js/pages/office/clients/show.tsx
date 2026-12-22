@@ -30,6 +30,7 @@ type Props = {
         }[];
         projects: { id: number; name: string; status: string }[];
     };
+    canDelete: boolean;
     invoices: {
         id: number;
         number: string;
@@ -39,7 +40,7 @@ type Props = {
     }[];
 };
 
-export default function ClientPage({ client, invoices }: Props) {
+export default function ClientPage({ client, invoices, canDelete }: Props) {
     const { name, email, phone, address, tax_id, notes } = client;
 
     return (
@@ -60,6 +61,15 @@ export default function ClientPage({ client, invoices }: Props) {
                     action={`/office/clients/${client.id}`}
                     method="put"
                 />
+                {canDelete && (
+                    <ActionButton
+                        href={`/office/clients/${client.id}`}
+                        method="delete"
+                        icon="Trash"
+                        title={t('Delete')}
+                        confirm={t('Delete this client and its contacts?')}
+                    />
+                )}
             </PageHeader>
             <div className="grid items-start gap-5 xl:grid-cols-2">
                 <div className="grid gap-5">

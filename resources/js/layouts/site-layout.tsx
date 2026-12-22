@@ -4,7 +4,8 @@ import { Link, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ButtonLink, Container, Infinity } from '@/components/site/ui';
-import { company, industries, services, social, solutions } from '@/data/site';
+import { industries, services, solutions } from '@/data/site';
+import { useCompany } from '@/hooks/use-company';
 import { cn } from '@/lib/utils';
 
 type NavItem = {
@@ -37,6 +38,7 @@ const footerServices = [
 
 export default function SiteLayout({ children }: { children: ReactNode }) {
     const path = usePage().url.split(/[?#]/)[0];
+    const company = useCompany();
     const [open, setOpen] = useState(false);
     const [scrolled, setScrolled] = useState(false);
 
@@ -192,33 +194,19 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
                                 efficiently, securely and intelligently.
                             </p>
                             <ul className="mt-7 flex gap-2.5">
-                                {social.map((s) => {
-                                    const box =
-                                        'grid size-10 place-items-center rounded-lg border border-white/10 bg-white/5';
-
-                                    return (
-                                        <li key={s.label}>
-                                            {s.url ? (
-                                                <a
-                                                    href={s.url}
-                                                    aria-label={s.label}
-                                                    rel="noopener"
-                                                    target="_blank"
-                                                    className={cn(
-                                                        box,
-                                                        'hover:bg-white/15',
-                                                    )}
-                                                >
-                                                    <Icon name={s.icon} />
-                                                </a>
-                                            ) : (
-                                                <span className={box}>
-                                                    <Icon name={s.icon} />
-                                                </span>
-                                            )}
-                                        </li>
-                                    );
-                                })}
+                                {company.social.map((s) => (
+                                    <li key={s.label}>
+                                        <a
+                                            href={s.url!}
+                                            aria-label={s.label}
+                                            rel="noopener"
+                                            target="_blank"
+                                            className="grid size-10 place-items-center rounded-lg border border-white/10 bg-white/5 hover:bg-white/15"
+                                        >
+                                            <Icon name={s.icon} />
+                                        </a>
+                                    </li>
+                                ))}
                             </ul>
                         </div>
                         <FooterList
@@ -264,7 +252,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
                                         className="mt-1 text-cyan-brand"
                                     />
                                     <address className="leading-normal not-italic">
-                                        {company.address.map((line) => (
+                                        {company.address.split('\n').map((line) => (
                                             <span key={line} className="block">
                                                 {line}
                                             </span>
@@ -284,7 +272,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
                                 className="w-5 text-cyan-brand"
                                 width={18}
                             />
-                            {company.slogan}
+                            Your Success, Our Code.
                         </p>
                     </div>
                 </Container>

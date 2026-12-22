@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Office;
 use App\Http\Controllers\Controller;
 use App\Models\Department;
 use App\Models\Invitation;
+use App\Models\Setting;
 use App\Models\User;
 use App\Notifications\InvitationNotification;
 use Illuminate\Http\RedirectResponse;
@@ -16,6 +17,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class PeopleController extends Controller
 {
@@ -78,9 +80,20 @@ class PeopleController extends Controller
         Invitation::updateOrCreate(['email' => $email], [
             ...$data, 'email' => $email, 'token' => hash('sha256', $token), 'invited_by' => $request->user()->id, 'expires_at' => now()->addDays(7),
         ]);
-        Notification::route('mail', $email)->notify(new InvitationNotification(url("/invitation/{$token}"), $request->user()->name));
+        $url = url("/invitation/{$token}");
+        $sent = Setting::canSendMail();
 
-        return $this->done('Invitation sent.');
+        try {
+            Notification::route('mail', $email)->notify(new InvitationNotification($url, $request->user()->name));
+        } catch (TransportExceptionInterface $e) {
+            report($e);
+            $sent = false;
+        }
+
+        // Only a hash is stored, so this is the one time the link can be shown.
+        Inertia::flash('invitation', ['url' => $url, 'email' => $email, 'sent' => $sent]);
+
+        return $this->done('Invitation created.');
     }
 
     public function revoke(Invitation $invitation): RedirectResponse

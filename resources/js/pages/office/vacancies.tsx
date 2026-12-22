@@ -1,3 +1,5 @@
+import { Link } from '@inertiajs/react';
+import { Icon } from '@/components/icon';
 import { FormDialog } from '@/components/office/form';
 import type { FieldDef } from '@/components/office/form';
 import {
@@ -20,6 +22,7 @@ type Vacancy = {
     body: string;
     closes_on: string | null;
     published_at: string | null;
+    applications_count: number;
 };
 
 export default function Vacancies({
@@ -106,6 +109,18 @@ export default function Vacancies({
                     { label: 'Location', cell: (v) => v.location },
                     { label: 'Closing date', cell: (v) => formatDate(v.closes_on) },
                     {
+                        label: 'Applications',
+                        cell: (v) => (
+                            <Link
+                                href={`/office/vacancies/${v.id}/applications`}
+                                className="btn-outline btn-xs"
+                            >
+                                <Icon name="Users" size={14} />
+                                {v.applications_count}
+                            </Link>
+                        ),
+                    },
+                    {
                         label: 'Status',
                         cell: (v) => <Status value={state(v)} />,
                     },
@@ -140,7 +155,7 @@ export default function Vacancies({
                                     method="delete"
                                     icon="Trash"
                                     title={t('Delete')}
-                                    confirm={t('Delete this job advert?')}
+                                    confirm={t('Delete this job advert and its applications?')}
                                 />
                             </span>
                         ),

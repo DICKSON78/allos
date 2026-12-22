@@ -4,7 +4,7 @@ import { FormDialog } from '@/components/office/form';
 import type { FieldDef } from '@/components/office/form';
 import { meetingFields } from '@/components/office/meeting-fields';
 import { MonthGrid, MonthNav } from '@/components/office/month';
-import { PageHeader, Panel } from '@/components/office/ui';
+import { ActionButton, PageHeader, Panel } from '@/components/office/ui';
 import { formatTime, toLocalInput } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import type { Meeting, Option } from '@/types/office';
@@ -137,21 +137,32 @@ export default function Calendar({
                                 </span>
                             </span>
                             {manage && (
-                                <FormDialog
-                                    icon="PencilSimple"
-                                    small
-                                    variant="outline"
-                                    triggerTitle={t('Edit')}
-                                    title={t('Edit room')}
-                                    fields={roomFields}
-                                    initial={{
-                                        name: r.name,
-                                        capacity: r.capacity,
-                                        location: r.location,
-                                    }}
-                                    action={`/office/rooms/${r.id}`}
-                                    method="put"
-                                />
+                                <span className="inline-flex gap-1.5">
+                                    <FormDialog
+                                        icon="PencilSimple"
+                                        small
+                                        variant="outline"
+                                        triggerTitle={t('Edit')}
+                                        title={t('Edit room')}
+                                        fields={roomFields}
+                                        initial={{
+                                            name: r.name,
+                                            capacity: r.capacity,
+                                            location: r.location,
+                                        }}
+                                        action={`/office/rooms/${r.id}`}
+                                        method="put"
+                                    />
+                                    <ActionButton
+                                        href={`/office/rooms/${r.id}`}
+                                        method="delete"
+                                        icon="Trash"
+                                        title={t('Delete')}
+                                        confirm={t(
+                                            'Delete this room? Its meetings stay, without a room.',
+                                        )}
+                                    />
+                                </span>
                             )}
                         </li>
                     ))}

@@ -107,6 +107,12 @@ const groups: { label: string; items: Item[] }[] = [
                 icon: 'ChartLineUp',
                 can: 'reports.view',
             },
+            {
+                path: '/office/settings',
+                label: 'Settings',
+                icon: 'GearSix',
+                can: 'settings.manage',
+            },
         ],
     },
 ];

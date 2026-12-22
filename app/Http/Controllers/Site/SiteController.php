@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Lead;
 use App\Models\PortfolioProject;
 use App\Models\Post;
+use App\Models\Setting;
 use App\Models\User;
 use App\Models\Vacancy;
 use App\Notifications\LeadNotification;
@@ -14,7 +15,10 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -80,8 +84,37 @@ class SiteController extends Controller
         // A closed advert keeps its page, so shared links explain what happened.
         $vacancy = Vacancy::published()->where('slug', $slug)->firstOrFail();
 
-        return Inertia::render('site/vacancy', ['vacancy' => [...$vacancy->toArray(), 'open' => ! $vacancy->closes_on || $vacancy->closes_on->endOfDay()->isFuture()]])
+        return Inertia::render('site/vacancy', ['vacancy' => [...$vacancy->toArray(), 'open' => $vacancy->isOpen()]])
             ->withViewData(['title' => $vacancy->title, 'description' => $vacancy->summary ?: mb_strimwidth($vacancy->body, 0, 160, '…')]);
+    }
+
+    public function apply(Request $request, string $slug): RedirectResponse
+    {
+        $vacancy = Vacancy::published()->where('slug', $slug)->firstOrFail();
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('job_applications')->where('vacancy_id', $vacancy->id)],
+            'phone' => ['required', 'string', 'max:40'], 'message' => ['nullable', 'string', 'max:5000'],
+            'cv' => ['required', 'file', 'mimes:pdf,doc,docx', 'max:5120'],
+        ], ['email.unique' => 'You have already applied for this position with this email address.']);
+
+        if (! $vacancy->isOpen()) {
+            throw ValidationException::withMessages(['cv' => 'Applications for this position are closed.']);
+        }
+
+        // Hidden from people, as in the contact form.
+        if (! $request->filled('website')) {
+            unset($data['cv']);
+            $application = DB::transaction(function () use ($vacancy, $data, $request) {
+                $application = $vacancy->applications()->create($data);
+                $application->attach($request->file('cv'), null);
+
+                return $application;
+            });
+            Notification::send(User::active()->permission('careers.manage')->get(), new OfficeNotification('New job application', "{$application->name}, {$vacancy->title}", "/office/vacancies/{$vacancy->id}/applications", mail: true));
+        }
+
+        return $this->done('Your application has been sent.');
     }
 
     /** @return Builder<PortfolioProject> */
@@ -102,7 +135,7 @@ class SiteController extends Controller
             $lead = Lead::create([...$data, 'source' => 'website', 'status' => 'new']);
             $note = new OfficeNotification('New website enquiry', $lead->name.($lead->organization ? " ({$lead->organization})" : ''), '/office/leads');
             Notification::send(User::active()->permission('crm.manage')->get(), $note);
-            Notification::route('mail', config('office.leads_email'))->notify(new LeadNotification($lead));
+            Notification::route('mail', Setting::company()['leads_email'])->notify(new LeadNotification($lead));
         }
 
         return $this->done('Thank you. Your message has been sent.');

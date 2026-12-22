@@ -15,6 +15,7 @@ Route::get('projects', [SiteController::class, 'projects'])->name('projects');
 Route::get('projects/{slug}', [SiteController::class, 'project'])->name('projects.show');
 Route::get('careers', [SiteController::class, 'careers'])->name('careers');
 Route::get('careers/{slug}', [SiteController::class, 'vacancy'])->name('careers.show');
+Route::post('careers/{slug}', [SiteController::class, 'apply'])->middleware('throttle:apply')->name('careers.apply');
 Route::get('sitemap.xml', [SiteController::class, 'sitemap'])->name('sitemap');
 
 Route::middleware('guest')->group(function () {

@@ -1,13 +1,13 @@
 import { Head } from '@inertiajs/react';
-import { Icon } from '@/components/icon';
-import { ArrowLink, ButtonLink, Container } from '@/components/site/ui';
-import { company } from '@/data/site';
+import { ApplyForm } from '@/components/site/apply-form';
+import { ArrowLink, Container } from '@/components/site/ui';
 import { formatDate } from '@/lib/format';
 import { label } from '@/lib/i18n';
 
 type Props = {
     vacancy: {
         title: string;
+        slug: string;
         department: string | null;
         location: string;
         type: string;
@@ -43,21 +43,14 @@ export default function VacancyPage({ vacancy: v }: Props) {
                     {v.open ? (
                         <>
                             <h2 className="text-xl font-semibold">
-                                How to apply
+                                Apply for this position
                             </h2>
-                            <p className="mt-2 leading-relaxed text-body">
-                                Send your CV to {company.email} with the job
-                                title in the subject
-                                {v.closes_on &&
-                                    `, by ${formatDate(v.closes_on)}`}
-                                .
-                            </p>
-                            <ButtonLink
-                                href={`mailto:${company.email}?subject=${encodeURIComponent(`Application: ${v.title}`)}`}
-                                className="mt-6"
-                            >
-                                <Icon name="EnvelopeSimple" /> Apply by email
-                            </ButtonLink>
+                            {v.closes_on && (
+                                <p className="mt-2 text-body">
+                                    Apply by {formatDate(v.closes_on)}.
+                                </p>
+                            )}
+                            <ApplyForm slug={v.slug} />
                         </>
                     ) : (
                         <p className="font-medium">

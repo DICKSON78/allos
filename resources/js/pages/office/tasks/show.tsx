@@ -342,7 +342,23 @@ export default function TaskPage({ task, canContribute }: Props) {
                                 <li key={l.id}>
                                     {formatDate(l.worked_on)} · {l.user.name} ·{' '}
                                     {(l.minutes / 60).toFixed(1)} h
-                                    {l.note && ` · ${l.note}`}
+                                    {l.note && ` · ${l.note}`}{' '}
+                                    {canContribute &&
+                                        (l.user.id === user.id ||
+                                            task.project.owner_id === user.id ||
+                                            can.includes(
+                                                'projects.view-all',
+                                            )) && (
+                                            <ActionButton
+                                                href={`${url}/time/${l.id}`}
+                                                method="delete"
+                                                icon="Trash"
+                                                title={t('Delete')}
+                                                confirm={t(
+                                                    'Remove this time entry?',
+                                                )}
+                                            />
+                                        )}
                                 </li>
                             ))}
                         </ul>
