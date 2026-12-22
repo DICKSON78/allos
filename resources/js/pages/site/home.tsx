@@ -8,14 +8,13 @@ import {
     Container,
     Eyebrow,
     Infinity,
-    SectionTitle,
 } from '@/components/site/ui';
 import type { IconName } from '@/components/icon';
-import type { ProjectSummary } from '@/components/site/project-cards';
-import { CaseStudies } from '@/components/site/case-studies';
-import { DomainGrid } from '@/components/site/domain-grid';
-import { Process } from '@/components/site/process';
-import { TechGrid } from '@/components/site/tech-grid';
+import { IndustryExplorer } from '@/components/site/industry-explorer';
+import { ProcessLoop } from '@/components/site/process-loop';
+import { ProjectShowcase } from '@/components/site/project-showcase';
+import type { ProjectSummary } from '@/components/site/project-showcase';
+import { TechLayers } from '@/components/site/tech-layers';
 import { principles, reasons, services } from '@/data/site';
 import { cn } from '@/lib/utils';
 
@@ -30,7 +29,7 @@ export default function Home({ projects }: { projects: ProjectSummary[] }) {
             <WhyAllos />
             <Featured />
             <Process />
-            <CaseStudies projects={projects} />
+            <Projects projects={projects} />
             <Technologies />
             <CallToAction />
         </>
@@ -488,16 +487,95 @@ function CornerLink({ href, label }: { href: string; label: string }) {
     );
 }
 
+function SectionHeading({
+    eyebrow,
+    title,
+    text,
+    light,
+}: {
+    eyebrow: string;
+    title: string;
+    text?: string;
+    light?: boolean;
+}) {
+    return (
+        <div className="max-w-2xl">
+            <Eyebrow>{eyebrow}</Eyebrow>
+            <h2
+                className={cn(
+                    'mt-4 text-4xl font-bold tracking-tight text-balance sm:text-[42px] sm:leading-[1.2]',
+                    !light && 'text-brand',
+                )}
+            >
+                {title}
+            </h2>
+            {text && (
+                <p
+                    className={cn(
+                        'mt-5 text-lg leading-relaxed',
+                        light ? 'text-white/70' : 'text-body',
+                    )}
+                >
+                    {text}
+                </p>
+            )}
+        </div>
+    );
+}
+
 function Domains() {
     return (
         <section className="bg-white py-20 lg:py-28">
             <Container>
-                <SectionTitle eyebrow="Industries">
-                    Technology that fits <br />
-                    the work you do
-                </SectionTitle>
+                <SectionHeading
+                    eyebrow="Industries"
+                    title="Technology that fits the work you do"
+                />
                 <div className="mt-12">
-                    <DomainGrid />
+                    <IndustryExplorer />
+                </div>
+            </Container>
+        </section>
+    );
+}
+
+function Process() {
+    return (
+        <section className="mt-20 bg-mist py-20 lg:mt-28 lg:py-28">
+            <Container>
+                <SectionHeading
+                    eyebrow="How we work"
+                    title="One continuous loop, from first talk to daily use"
+                    text="Launch is not the end. What we learn from daily use becomes the start of the next improvement."
+                />
+                <div className="mt-10">
+                    <ProcessLoop />
+                </div>
+            </Container>
+        </section>
+    );
+}
+
+/** Appears as soon as the office publishes a project. */
+function Projects({ projects }: { projects: ProjectSummary[] }) {
+    if (projects.length === 0) {
+        return null;
+    }
+
+    return (
+        <section className="bg-white py-20 lg:py-28">
+            <Container>
+                <div className="flex flex-wrap items-end justify-between gap-6">
+                    <SectionHeading
+                        eyebrow="Our projects"
+                        title="Systems we have built"
+                    />
+                    <ButtonLink href="/projects" variant="outline" size="sm">
+                        View all projects <Icon name="ArrowRight" />
+                    </ButtonLink>
+                </div>
+                <div className="mt-14">
+                    <ProjectShowcase projects={projects} />
                 </div>
             </Container>
         </section>
@@ -506,14 +584,18 @@ function Domains() {
 
 function Technologies() {
     return (
-        <section className="bg-[#f7f7f7] py-20 lg:py-28">
-            <Container>
-                <SectionTitle eyebrow="Technologies">
-                    What we build with
-                </SectionTitle>
-                <div className="mt-8">
-                    <TechGrid />
+        <section className="relative bg-navy py-20 text-white lg:py-28">
+            <div className="absolute inset-0 bg-grid [--grid:#ffffff08]" />
+            <Container className="relative grid gap-12 lg:grid-cols-[1fr_1.7fr] lg:gap-16">
+                <div className="lg:sticky lg:top-32 lg:self-start">
+                    <SectionHeading
+                        light
+                        eyebrow="Technologies"
+                        title="Every layer, built with tools that last"
+                        text="From the screen your team touches to the servers underneath, we use established technology with long-term support."
+                    />
                 </div>
+                <TechLayers dark />
             </Container>
         </section>
     );

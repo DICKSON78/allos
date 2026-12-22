@@ -36,7 +36,7 @@ class SiteController extends Controller
         $page = $request->route()->getName();
         [$title, $description] = self::PAGES[$page];
 
-        $props = $page === 'home' ? ['projects' => $this->portfolio()->limit(5)->get()] : [];
+        $props = $page === 'home' ? ['projects' => $this->portfolio()->limit(3)->get()] : [];
 
         return Inertia::render("site/{$page}", $props)->withViewData(['title' => $title, 'description' => $description]);
     }
@@ -87,7 +87,7 @@ class SiteController extends Controller
     /** @return Builder<PortfolioProject> */
     private function portfolio(): Builder
     {
-        return PortfolioProject::published()->select('id', 'title', 'slug', 'client', 'category', 'summary', 'technologies', 'services', 'color', 'image', 'logo')->latest('published_at');
+        return PortfolioProject::published()->select('id', 'title', 'slug', 'client', 'category', 'summary', 'technologies', 'services', 'image', 'logo')->latest('published_at');
     }
 
     public function contact(Request $request): RedirectResponse

@@ -18,13 +18,12 @@ type Project = {
     body: string | null;
     technologies: string[];
     services: string[] | null;
-    color: string;
     url: string | null;
     image_url: string | null;
     published_at: string | null;
 };
 
-const fieldsFor = (colors: Record<string, string>): FieldDef[] => [
+const fields: FieldDef[] = [
     { name: 'title', label: 'Title', required: true },
     {
         name: 'client',
@@ -55,21 +54,10 @@ const fieldsFor = (colors: Record<string, string>): FieldDef[] => [
         hint: 'Separate them with commas.',
     },
     {
-        name: 'color',
-        label: 'Card colour',
-        type: 'select',
-        half: true,
-        options: Object.entries(colors).map(([id, name]) => ({
-            id,
-            name: t(name),
-        })),
-    },
-    {
         name: 'logo',
         label: 'Client logo',
         type: 'file',
-        half: true,
-        hint: 'A white or light logo works best.',
+        hint: 'JPG, PNG or WebP up to 2 MB. Optional.',
     },
     { name: 'url', label: 'Link', type: 'url', placeholder: 'https://' },
     {
@@ -81,15 +69,7 @@ const fieldsFor = (colors: Record<string, string>): FieldDef[] => [
     { name: 'published', label: 'Show on the website', type: 'checkbox' },
 ];
 
-export default function Portfolio({
-    projects,
-    colors,
-}: {
-    projects: Project[];
-    colors: Record<string, string>;
-}) {
-    const fields = fieldsFor(colors);
-
+export default function Portfolio({ projects }: { projects: Project[] }) {
     return (
         <>
             <PageHeader
@@ -169,7 +149,6 @@ export default function Portfolio({
                                         body: p.body,
                                         technologies: p.technologies.join(', '),
                                         services: (p.services ?? []).join(', '),
-                                        color: p.color,
                                         url: p.url,
                                         published: !!p.published_at,
                                     }}

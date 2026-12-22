@@ -8,9 +8,6 @@
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 
 
-/* Stacked sections only hold their place when a whole card fits on the screen */
-@custom-variant tall (@media (min-height: 700px));
-
 @theme {
     --font-sans:
         'Outfit Variable', ui-sans-serif, system-ui, sans-serif,
@@ -108,28 +105,4 @@
         linear-gradient(var(--grid, #2c38920d) 1px, transparent 1px),
         linear-gradient(90deg, var(--grid, #2c38920d) 1px, transparent 1px);
     background-size: 44px 44px;
-}
-
-/* Process steps: the icon and the step number take turns */
-.step-icon {
-    opacity: 0;
-    animation: step-swap 6s ease-in-out infinite;
-}
-
-.step-number {
-    animation: step-swap 6s ease-in-out -3s infinite;
-}
-
-@keyframes step-swap {
-    0%,
-    42% {
-        opacity: 1;
-    }
-    50%,
-    92% {
-        opacity: 0;
-    }
-    100% {
-        opacity: 1;
-    }
 }

@@ -76,7 +76,6 @@ class SiteTest extends TestCase
         $project = PortfolioProject::sole();
         $first = $project->image;
         $this->assertSame(['Java', 'React'], $project->technologies);
-        $this->post('/office/portfolio', [...$data, 'color' => '#ffffff'])->assertSessionHasErrors('color');
         Storage::disk('public')->assertExists($first);
         $this->get('/')->assertInertia(fn ($page) => $page->has('projects', 1));
         $this->get('/projects/school-wallet')->assertOk();

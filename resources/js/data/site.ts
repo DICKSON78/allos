@@ -236,13 +236,13 @@ export const technologies: {
     items: { name: string; logo: string }[];
 }[] = [
     {
-        group: 'Languages',
-        text: 'Typed, widely supported languages that stay maintainable for years.',
+        group: 'Frontend',
+        text: 'Fast, responsive interfaces for desktop, tablet and phone.',
         items: [
-            { name: 'PHP', logo: 'php' },
-            { name: 'Java', logo: 'openjdk' },
-            { name: 'TypeScript', logo: 'typescript' },
-            { name: 'JavaScript', logo: 'javascript' },
+            { name: 'React', logo: 'react' },
+            { name: 'Tailwind CSS', logo: 'tailwindcss' },
+            { name: 'Inertia', logo: 'inertia' },
+            { name: 'Vite', logo: 'vite' },
         ],
     },
     {
@@ -254,13 +254,13 @@ export const technologies: {
         ],
     },
     {
-        group: 'Frontend',
-        text: 'Fast, responsive interfaces for desktop, tablet and phone.',
+        group: 'Languages',
+        text: 'Typed, widely supported languages that stay maintainable for years.',
         items: [
-            { name: 'React', logo: 'react' },
-            { name: 'Tailwind CSS', logo: 'tailwindcss' },
-            { name: 'Inertia', logo: 'inertia' },
-            { name: 'Vite', logo: 'vite' },
+            { name: 'PHP', logo: 'php' },
+            { name: 'Java', logo: 'openjdk' },
+            { name: 'TypeScript', logo: 'typescript' },
+            { name: 'JavaScript', logo: 'javascript' },
         ],
     },
     {
@@ -289,7 +289,6 @@ export type Step = {
     title: string;
     text: string;
     points: { title: string; text: string }[];
-    result: string;
     outputs: string[];
 };
 
@@ -312,11 +311,10 @@ export const steps: Step[] = [
                 text: 'We compare the options and recommend one that fits your budget and existing systems.',
             },
         ],
-        result: 'A shared picture of the problem, written in plain language, that everyone can agree on.',
         outputs: ['Requirements', 'Scope', 'Recommendation'],
     },
     {
-        icon: 'MapPin',
+        icon: 'CalendarCheck',
         title: 'Planning',
         text: 'Next we turn the goal into a plan, so you know what will be delivered, when, and who is responsible.',
         points: [
@@ -333,7 +331,6 @@ export const steps: Step[] = [
                 text: 'Data, integrations and deadlines that could cause trouble are dealt with early.',
             },
         ],
-        result: 'A schedule you can follow, with clear milestones and one point of contact.',
         outputs: ['Timeline', 'Milestones', 'Risk list'],
     },
     {
@@ -354,7 +351,6 @@ export const steps: Step[] = [
                 text: 'We design the data model, access rules and integrations alongside the screens.',
             },
         ],
-        result: 'Screens your team has tried and approved, and a technical design to build from.',
         outputs: ['Prototype', 'Screen designs', 'Data model'],
     },
     {
@@ -375,12 +371,11 @@ export const steps: Step[] = [
                 text: 'Access control and data protection are part of the code from the first day.',
             },
         ],
-        result: 'A tested system on a staging server, ready for your team to try with real work.',
         outputs: ['Working software', 'Automated tests', 'Staging access'],
     },
     {
         icon: 'RocketLaunch',
-        title: 'Launch and support',
+        title: 'Launch & support',
         text: 'Going live is the start of daily use. We prepare your people, move the data and stay close afterwards.',
         points: [
             {
@@ -396,7 +391,6 @@ export const steps: Step[] = [
                 text: 'We monitor the system, fix problems and add what your organization needs next.',
             },
         ],
-        result: 'A live system, people who know how to use it, and a team to call.',
         outputs: ['Live system', 'Training', 'Documentation', 'Support'],
     },
 ];

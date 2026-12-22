@@ -1,5 +1,5 @@
 import { Head } from '@inertiajs/react';
-import { TechGrid } from '@/components/site/tech-grid';
+import { TechLayers } from '@/components/site/tech-layers';
 import { CallToAction, Container, PageHero } from '@/components/site/ui';
 
 export default function Technologies() {
@@ -8,14 +8,12 @@ export default function Technologies() {
             <Head title="Technologies" />
             <PageHero
                 eyebrow="Technologies"
-                title="What we build with"
+                title="Every layer, built with tools that last"
                 text="We choose established tools with long-term support, so your system can be maintained and extended for years."
             />
-            <section className="bg-[#f7f7f7] py-16 lg:py-20">
-                <Container>
-                    <TechGrid />
-                </Container>
-            </section>
+            <Container className="pt-4">
+                <TechLayers />
+            </Container>
             <CallToAction />
         </>
     );

@@ -7,7 +7,6 @@ use App\Models\PortfolioProject;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -16,7 +15,7 @@ class PortfolioController extends Controller
 {
     public function index(): Response
     {
-        return Inertia::render('office/portfolio', ['projects' => PortfolioProject::latest('id')->get(), 'colors' => PortfolioProject::COLORS]);
+        return Inertia::render('office/portfolio', ['projects' => PortfolioProject::latest('id')->get()]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -48,7 +47,7 @@ class PortfolioController extends Controller
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'], 'client' => ['nullable', 'string', 'max:255'], 'category' => ['nullable', 'string', 'max:255'],
             'summary' => ['required', 'string', 'max:300'], 'body' => ['nullable', 'string', 'max:50000'], 'technologies' => ['nullable', 'string', 'max:500'],
-            'services' => ['nullable', 'string', 'max:500'], 'color' => ['sometimes', Rule::in(array_keys(PortfolioProject::COLORS))],
+            'services' => ['nullable', 'string', 'max:500'],
             'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'url' => ['nullable', 'url:http,https', 'max:255'], 'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'], 'published' => ['boolean'],
         ]);

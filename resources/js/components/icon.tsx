@@ -113,7 +113,6 @@ import { XIcon } from '@phosphor-icons/react/dist/csr/X';
 import { XCircleIcon } from '@phosphor-icons/react/dist/csr/XCircle';
 import { YoutubeLogoIcon } from '@phosphor-icons/react/dist/csr/YoutubeLogo';
 
-import { ChecksIcon } from '@phosphor-icons/react/dist/csr/Checks';
 import { HeartbeatIcon } from '@phosphor-icons/react/dist/csr/Heartbeat';
 import { PenNibIcon } from '@phosphor-icons/react/dist/csr/PenNib';
 import { RocketLaunchIcon } from '@phosphor-icons/react/dist/csr/RocketLaunch';
@@ -125,7 +124,6 @@ const registry = {
     RocketLaunch: RocketLaunchIcon,
     PenNib: PenNibIcon,
     Heartbeat: HeartbeatIcon,
-    Checks: ChecksIcon,
     AddressBook: AddressBookIcon,
     Archive: ArchiveIcon,
     ArrowClockwise: ArrowClockwiseIcon,
@@ -244,7 +242,7 @@ const registry = {
 export type IconName = keyof typeof registry;
 
 /** Line-only shapes. Their duotone version is a shaded square that hides the sign. */
-const signs = /^(Plus|Minus|X|Checks?|Caret\w+|Arrow\w+)$/;
+const signs = /^(Plus|Minus|X|Check|Caret\w+|Arrow\w+)$/;
 
 export function Icon({
     name,

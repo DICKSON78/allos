@@ -25,37 +25,6 @@ export function Eyebrow({ children }: { children: ReactNode }) {
     );
 }
 
-export function SectionTitle({
-    eyebrow,
-    children,
-    light,
-}: {
-    eyebrow: string;
-    children: ReactNode;
-    light?: boolean;
-}) {
-    return (
-        <div className="text-center">
-            <p
-                className={cn(
-                    'text-sm font-semibold tracking-[0.12em] uppercase',
-                    light ? 'text-white/75' : 'text-cyan-brand',
-                )}
-            >
-                {eyebrow}
-            </p>
-            <h2
-                className={cn(
-                    'mt-2 text-[32px] leading-[1.2] font-semibold sm:text-[38px]',
-                    light ? 'text-white' : 'text-ink',
-                )}
-            >
-                {children}
-            </h2>
-        </div>
-    );
-}
-
 const buttonStyles = {
     primary:
         'bg-brand text-white hover:bg-[#232d78]',
@@ -138,7 +107,7 @@ export function Infinity({
             stroke="currentColor"
             strokeWidth={width}
             aria-hidden="true"
-            className={className}
+            className={cn('overflow-visible', className)}
         >
             <path d="M100 50C80 20 65 6 45 6a44 44 0 0 0 0 88c20 0 35-14 55-44s35-44 55-44a44 44 0 0 1 0 88c-20 0-35-14-55-44Z" />
         </svg>
@@ -184,7 +153,7 @@ export function CallToAction() {
                         <h2 className="text-4xl font-bold tracking-tight sm:text-5xl sm:leading-none">
                             Let’s Build Something That Matters.
                         </h2>
-                        <p className="mt-6 text-lg leading-relaxed text-white/85">
+                        <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/85">
                             Share your vision or operational challenge — our
                             engineers will help you shape the right technology
                             solution.

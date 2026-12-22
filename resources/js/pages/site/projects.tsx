@@ -1,6 +1,6 @@
 import { Head } from '@inertiajs/react';
-import { ProjectCards } from '@/components/site/project-cards';
-import type { ProjectSummary } from '@/components/site/project-cards';
+import { ProjectShowcase } from '@/components/site/project-showcase';
+import type { ProjectSummary } from '@/components/site/project-showcase';
 import { CallToAction, Container, PageHero } from '@/components/site/ui';
 
 export default function Projects({ projects }: { projects: ProjectSummary[] }) {
@@ -9,7 +9,7 @@ export default function Projects({ projects }: { projects: ProjectSummary[] }) {
             <Head title="Our Projects" />
             <PageHero
                 eyebrow="Our projects"
-                title="Work we have delivered"
+                title="Systems we have built"
                 text="Software and systems designed, built and supported by the Allos team."
             />
             <Container className="pt-4">
@@ -19,7 +19,7 @@ export default function Projects({ projects }: { projects: ProjectSummary[] }) {
                         soon.
                     </p>
                 )}
-                <ProjectCards projects={projects} />
+                <ProjectShowcase projects={projects} />
             </Container>
             <CallToAction />
         </>
