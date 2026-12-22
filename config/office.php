@@ -15,6 +15,18 @@ return [
     'currencies' => ['TZS', 'USD'],
     'max_upload_kb' => 20480,
 
+    // Usual leave in mainland Tanzania, from the Employment and Labour Relations Act as amended in 2025.
+    // Only the starting values: HR changes them on the Leave page.
+    'leave' => [
+        ['name' => 'Annual leave', 'days' => 28, 'calendar_days' => true, 'accrues' => true, 'note' => 'Calendar days, so weekends and holidays count.'],
+        ['name' => 'Sick leave, full pay', 'days' => 63, 'calendar_days' => true, 'cycle_years' => 3, 'note' => 'The first 63 days in 3 years. Attach the medical certificate.'],
+        ['name' => 'Sick leave, half pay', 'days' => 63, 'calendar_days' => true, 'cycle_years' => 3, 'pay_percent' => 50, 'note' => 'The next 63 days, after the days with full pay are used. Attach the medical certificate.'],
+        ['name' => 'Maternity leave', 'days' => 84, 'calendar_days' => true, 'cycle_years' => 3, 'note' => 'HR adds 16 days for twins or more, and the missing weeks up to week 40 after an early birth.'],
+        ['name' => 'Paternity leave', 'days' => 3, 'note' => 'Within 7 days of the birth. HR adds 4 days after an early birth.'],
+        ['name' => 'Compassionate leave', 'days' => 4, 'note' => 'Illness or death of a child, or death of a close relative.'],
+        ['name' => 'Unpaid leave', 'days' => 30, 'calendar_days' => true, 'pay_percent' => 0, 'note' => 'Personal emergency, disaster or family crisis.'],
+    ],
+
     // First lines of the list for somebody who joins or leaves. HR can change each list afterwards.
     'joining' => ['Sign the contract', 'Collect ID, TIN and NSSF numbers', 'Add bank and pay details', 'Give access and email', 'Hand over equipment', 'Introduce to the team', 'Explain policies and safety'],
     'leaving' => ['Receive the resignation or end the contract', 'Hand work over to a colleague', 'Return equipment', 'Settle loans and expenses', 'Pay final salary and leave days', 'Exit interview', 'Turn off access', 'Give the certificate of service'],

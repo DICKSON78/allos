@@ -32,7 +32,7 @@ class LeaveController extends Controller
             'adjustments' => $user->can('people.manage') ? LeaveAdjustment::with('user:id,name', 'type:id,name', 'adder:id,name')->latest('id')->limit(100)->get() : [],
             'users' => $user->can('people.manage') ? User::options() : [],
             'types' => LeaveType::orderBy('name')->get(),
-            'requests' => LeaveRequest::with('user:id,name', 'type:id,name', 'approvals.decider:id,name')
+            'requests' => LeaveRequest::with('user:id,name', 'type:id,name', 'attachments', 'approvals.decider:id,name')
                 ->when(! $all, fn ($q) => $q->where('user_id', $user->id))->latest('id')->paginate(30),
         ]);
     }
@@ -40,6 +40,7 @@ class LeaveController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $leave = $this->leave->request($request->user(), $this->dates($request));
+        $this->proof($request, $leave);
         $this->approvals->submitted($leave->load('user'));
 
         return $this->done('Leave request submitted.');
@@ -49,6 +50,7 @@ class LeaveController extends Controller
     {
         abort_unless($leave->user_id === $request->user()->id, 403);
         $this->leave->request($request->user(), $this->dates($request), $leave);
+        $this->proof($request, $leave);
 
         return $this->done('Leave request changed.');
     }
@@ -104,14 +106,25 @@ class LeaveController extends Controller
         }
     }
 
+    private function proof(Request $request, LeaveRequest $leave): void
+    {
+        if ($request->hasFile('proof')) {
+            $leave->attach($request->file('proof'), $request->user()->id);
+        }
+    }
+
     private function dates(Request $request): array
     {
-        return $request->validate([
+        $data = $request->validate([
+            'proof' => ['nullable', 'file', 'max:'.config('office.max_upload_kb')],
             'leave_type_id' => ['required', 'exists:leave_types,id'],
             'starts_on' => ['required', 'date'],
             'ends_on' => ['required', 'date', 'after_or_equal:starts_on'],
             'reason' => ['nullable', 'string', 'max:2000'],
         ]);
+        unset($data['proof']);
+
+        return $data;
     }
 
     public function decide(Request $request, LeaveRequest $leave): RedirectResponse
@@ -147,8 +160,12 @@ class LeaveController extends Controller
     {
         return $request->validate([
             'name' => ['required', 'string', 'max:255', Rule::unique('leave_types')->ignore($type)],
-            'days_per_year' => ['required', 'integer', 'min:0', 'max:366'],
-            'paid' => ['required', 'boolean'],
+            'days' => ['required', 'integer', 'min:0', 'max:366'],
+            'pay_percent' => ['required', 'integer', 'between:0,100'],
+            'cycle_years' => ['required', 'integer', 'between:1,5'],
+            'calendar_days' => ['required', 'boolean'],
+            'accrues' => ['required', 'boolean'],
+            'note' => ['nullable', 'string', 'max:255'],
         ]);
     }
 }

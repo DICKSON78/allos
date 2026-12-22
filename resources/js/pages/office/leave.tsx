@@ -7,6 +7,7 @@ import {
     DataTable,
     DecideButtons,
     Decision,
+    FileLinks,
     PageHeader,
     Pagination,
     Panel,
@@ -15,19 +16,24 @@ import {
 } from '@/components/office/ui';
 import { formatDate, isoDate } from '@/lib/format';
 import { t } from '@/lib/i18n';
-import type { Approval, Option, Paginated, Person } from '@/types/office';
+import type { Approval, Attachment, Option, Paginated, Person } from '@/types/office';
 
 type Props = {
     balances: {
         id: number;
         name: string;
-        paid: boolean;
+        days: number;
+        pay_percent: number;
+        cycle_years: number;
+        calendar_days: boolean;
+        accrues: boolean;
+        note: string | null;
         allowance: number;
         approved: number;
         pending: number;
         remaining: number;
     }[];
-    types: (Option & { days_per_year: number })[];
+    types: Option[];
     team: { id: number; name: string; left: Record<string, number> }[];
     adjustments: {
         id: number;
@@ -50,6 +56,7 @@ type Props = {
         days: number;
         reason: string | null;
         status: string;
+        attachments: Attachment[];
         approvals: Approval[];
     }>;
 };
@@ -70,17 +77,43 @@ export default function Leave({
     const typeFields: FieldDef[] = [
         { name: 'name', label: 'Name', required: true },
         {
-            name: 'days_per_year',
-            label: 'Working days per year',
+            name: 'days',
+            label: 'Days',
             type: 'number',
             min: '0',
             required: true,
+            half: true,
         },
         {
-            name: 'paid',
-            label: 'The salary continues during this leave',
+            name: 'cycle_years',
+            label: 'Given every … years',
+            type: 'number',
+            min: '1',
+            max: '5',
+            required: true,
+            half: true,
+        },
+        {
+            name: 'pay_percent',
+            label: 'Pay during this leave (%)',
+            type: 'number',
+            min: '0',
+            max: '100',
+            required: true,
+            half: true,
+            hint: 'Payroll takes the rest off the salary.',
+        },
+        {
+            name: 'calendar_days',
+            label: 'Weekends and public holidays count too',
             type: 'checkbox',
         },
+        {
+            name: 'accrues',
+            label: 'New employees get only a share in their first year',
+            type: 'checkbox',
+        },
+        { name: 'note', label: 'Explanation for employees' },
     ];
 
     const requestFields: FieldDef[] = [
@@ -110,6 +143,12 @@ export default function Leave({
                             type: 'textarea',
                             rows: 3,
                         },
+                        {
+                            name: 'proof',
+                            label: 'Medical certificate or other proof',
+                            type: 'file',
+                            hint: 'You can also add it later while the request waits.',
+                        },
                     ];
 
     return (
@@ -126,7 +165,7 @@ export default function Leave({
                         variant="outline"
                         title={t('Add leave type')}
                         fields={typeFields}
-                        initial={{ paid: true }}
+                        initial={{ pay_percent: 100, cycle_years: 1 }}
                         action="/office/leave-types"
                     />
                 )}
@@ -135,7 +174,7 @@ export default function Leave({
                     icon="CalendarCheck"
                     title={t('Request leave')}
                     subtitle={t(
-                        'Weekends and public holidays are not counted.',
+                        'Each kind of leave shows whether weekends and holidays count.',
                     )}
                     fields={requestFields}
                     action="/office/leave"
@@ -160,10 +199,12 @@ export default function Leave({
                                     fields={typeFields}
                                     initial={{
                                         name: b.name,
-                                        days_per_year:
-                                            types.find((x) => x.id === b.id)
-                                                ?.days_per_year ?? b.allowance,
-                                        paid: b.paid,
+                                        days: b.days,
+                                        cycle_years: b.cycle_years,
+                                        pay_percent: b.pay_percent,
+                                        calendar_days: b.calendar_days,
+                                        accrues: b.accrues,
+                                        note: b.note,
                                     }}
                                     action={`/office/leave-types/${b.id}`}
                                     method="put"
@@ -185,9 +226,17 @@ export default function Leave({
                                 {t('of :n days left', { n: b.allowance })}
                             </span>
                         </p>
-                        {!b.paid && (
+                        {b.note && <p className="mt-1 text-xs text-(--o-muted)">{t(b.note)}</p>}
+                        {b.pay_percent < 100 && (
                             <p className="mt-1 text-xs text-(--o-muted)">
-                                {t('Unpaid: taken off the salary')}
+                                {b.pay_percent === 0
+                                    ? t('Unpaid: taken off the salary')
+                                    : t(':n% of the salary is paid', { n: b.pay_percent })}
+                            </p>
+                        )}
+                        {b.cycle_years > 1 && (
+                            <p className="mt-1 text-xs text-(--o-muted)">
+                                {t('For a period of :n years', { n: b.cycle_years })}
                             </p>
                         )}
                         {b.pending > 0 && (
@@ -242,6 +291,7 @@ export default function Leave({
                         ),
                     },
                     { label: 'Days', cell: (r) => r.days },
+                    { label: 'Proof', cell: (r) => <FileLinks files={r.attachments} /> },
                     {
                         label: 'Status',
                         cell: (r) => (

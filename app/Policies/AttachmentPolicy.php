@@ -9,6 +9,7 @@ use App\Models\EmployeeFile;
 use App\Models\Expense;
 use App\Models\Folder;
 use App\Models\JobApplication;
+use App\Models\LeaveRequest;
 use App\Models\Message;
 use App\Models\Project;
 use App\Models\PurchaseRequest;
@@ -29,6 +30,7 @@ class AttachmentPolicy
             $parent instanceof Document => Folder::visibleTo($user)->whereKey($parent->folder_id)->exists(),
             $parent instanceof Expense, $parent instanceof PurchaseRequest => $parent->user_id === $user->id
                 || $user->can('spending.approve') || $user->can('finance.manage'),
+            $parent instanceof LeaveRequest => $parent->user_id === $user->id || $user->can('leave.approve') || $user->can('people.manage'),
             $parent instanceof JobApplication => $user->can('careers.manage'),
             $parent instanceof EmployeeFile => $parent->user_id === $user->id ? $parent->visible : $user->can('people.manage'),
             $parent instanceof Asset => $user->can('assets.manage'),

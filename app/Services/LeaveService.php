@@ -8,6 +8,7 @@ use App\Models\LeaveRequest;
 use App\Models\LeaveType;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -28,42 +29,68 @@ class LeaveService
         return (int) $from->diffInWeekdays($to->addDay());
     }
 
+    /** What a request of this type uses up. */
+    public function daysOf(LeaveType $type, CarbonImmutable $from, CarbonImmutable $to): int
+    {
+        return $type->calendar_days ? (int) $from->diffInDays($to) + 1 : $this->leaveDays($from, $to);
+    }
+
     /** @return Collection<int, array<string, mixed>> */
     public function balances(User $user, int $year): Collection
     {
-        $used = LeaveRequest::where('user_id', $user->id)->whereYear('starts_on', $year)->whereIn('status', ['approved', 'pending'])
-            ->selectRaw('leave_type_id, status, sum(days) as days')->groupBy('leave_type_id', 'status')->get();
-
-        $extra = LeaveAdjustment::where('user_id', $user->id)->where('year', $year)->selectRaw('leave_type_id, sum(days) as days')->groupBy('leave_type_id')->pluck('days', 'leave_type_id');
-
-        return LeaveType::orderBy('name')->get()->map(function (LeaveType $type) use ($used, $extra) {
-            $of = fn (string $status) => (int) $used->where('leave_type_id', $type->id)->where('status', $status)->sum('days');
-
-            return [
-                'id' => $type->id, 'name' => $type->name, 'paid' => $type->paid, 'allowance' => $type->days_per_year + (int) ($extra[$type->id] ?? 0),
-                'approved' => $of('approved'), 'pending' => $of('pending'),
-                'remaining' => $type->days_per_year + (int) ($extra[$type->id] ?? 0) - $of('approved'),
-            ];
-        });
+        return $this->balancesOf(collect([$user]), $year)[$user->id];
     }
 
     /**
      * Days left of every type for each active employee.
      *
-     * @return Collection<int, array{id: int, name: string, left: array<int, int>}>
+     * @return Collection<int, array{id: int, name: string, left: Collection<int, int>}>
      */
     public function team(int $year): Collection
     {
-        $key = fn ($r) => "{$r->user_id}-{$r->leave_type_id}";
-        $sum = fn ($query) => $query->selectRaw('user_id, leave_type_id, sum(days) as days')->groupBy('user_id', 'leave_type_id')->get()->keyBy($key)->map(fn ($r) => (int) $r->days);
-        $used = $sum(LeaveRequest::whereYear('starts_on', $year)->where('status', 'approved'));
-        $extra = $sum(LeaveAdjustment::where('year', $year));
-        $types = LeaveType::all();
+        $people = User::active()->orderBy('name')->get(['id', 'name', 'started_on', 'created_at']);
+        $balances = $this->balancesOf($people, $year);
 
-        return User::active()->orderBy('name')->get(['id', 'name'])->map(fn (User $u) => [
-            'id' => $u->id, 'name' => $u->name,
-            'left' => $types->mapWithKeys(fn ($t) => [$t->id => $t->days_per_year + ($extra["{$u->id}-{$t->id}"] ?? 0) - ($used["{$u->id}-{$t->id}"] ?? 0)])->all(),
-        ]);
+        return $people->map(fn (User $u) => ['id' => $u->id, 'name' => $u->name, 'left' => $balances[$u->id]->pluck('remaining', 'id')]);
+    }
+
+    /**
+     * @param  Collection<int, User>  $people
+     * @return array<int, Collection<int, array<string, mixed>>> keyed by user
+     */
+    private function balancesOf(Collection $people, int $year): array
+    {
+        $types = LeaveType::orderBy('name')->get();
+        $since = $year - max(1, (int) $types->max('cycle_years')) + 1;
+        $ids = $people->pluck('id');
+        $requests = LeaveRequest::whereIn('user_id', $ids)->whereIn('status', ['approved', 'pending'])->whereYear('starts_on', '>=', $since)->whereYear('starts_on', '<=', $year)
+            ->get(['user_id', 'leave_type_id', 'status', 'starts_on', 'days'])->groupBy(fn ($r) => "{$r->user_id}-{$r->leave_type_id}");
+        $changes = LeaveAdjustment::whereIn('user_id', $ids)->whereBetween('year', [$since, $year])->get()->groupBy(fn ($r) => "{$r->user_id}-{$r->leave_type_id}");
+        $result = [];
+
+        foreach ($people as $user) {
+            $started = $user->started_on ?? $user->created_at;
+            $result[$user->id] = $types->map(function (LeaveType $type) use ($user, $started, $year, $requests, $changes) {
+                // Cycles longer than a year follow each other from the year somebody started.
+                $first = $year - max(0, $year - $started->year) % $type->cycle_years;
+                $used = $requests->get("{$user->id}-{$type->id}", collect())->filter(fn ($r) => $r->starts_on->year >= $first);
+                $approved = (int) $used->where('status', 'approved')->sum('days');
+                $allowance = $this->allowance($type, $started, $year) + (int) $changes->get("{$user->id}-{$type->id}", collect())->where('year', '>=', $first)->sum('days');
+
+                return [
+                    ...$type->only('id', 'name', 'days', 'pay_percent', 'cycle_years', 'calendar_days', 'accrues', 'note'),
+                    'cycle_from' => $first, 'allowance' => $allowance, 'approved' => $approved, 'pending' => (int) $used->where('status', 'pending')->sum('days'), 'remaining' => $allowance - $approved,
+                ];
+            });
+        }
+
+        return $result;
+    }
+
+    /** In the year somebody starts, leave that accrues is given for the months that remain. */
+    private function allowance(LeaveType $type, CarbonInterface $started, int $year): int
+    {
+        return $type->accrues && $started->year === $year ? (int) round($type->days * (13 - $started->month) / 12) : $type->days;
     }
 
     /**
@@ -75,7 +102,7 @@ class LeaveService
     {
         $from = CarbonImmutable::parse($data['starts_on'])->startOfDay();
         $to = CarbonImmutable::parse($data['ends_on'])->startOfDay();
-        $days = $this->leaveDays($from, $to);
+        $days = $this->daysOf(LeaveType::findOrFail($data['leave_type_id']), $from, $to);
         $fail = fn (string $field, string $message) => throw ValidationException::withMessages([$field => $message]);
 
         if ($from->year !== $to->year) {
@@ -101,7 +128,7 @@ class LeaveService
             $balance = $this->balances($user, $from->year)->firstWhere('id', (int) $data['leave_type_id']);
 
             // The days this request already reserved are free again.
-            $own = $current && $current->leave_type_id === (int) $data['leave_type_id'] && $current->starts_on->year === $from->year ? $current->days : 0;
+            $own = $current && $current->leave_type_id === (int) $data['leave_type_id'] && $current->starts_on->year >= $balance['cycle_from'] && $current->starts_on->year <= $from->year ? $current->days : 0;
             $available = $balance['remaining'] - $balance['pending'] + $own;
 
             if ($days > $available) {

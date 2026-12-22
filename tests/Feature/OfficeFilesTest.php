@@ -22,6 +22,7 @@ use App\Models\SalaryRevision;
 use App\Models\Supplier;
 use App\Models\User;
 use App\Models\Visitor;
+use App\Services\LeaveService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -178,7 +179,7 @@ class OfficeFilesTest extends TestCase
 
     public function test_leave_can_be_changed_adjusted_and_taken_back(): void
     {
-        $type = LeaveType::create(['name' => 'Test', 'days_per_year' => 5, 'paid' => true]);
+        $type = LeaveType::create(['name' => 'Test', 'days' => 5]);
         $from = today()->addYear()->startOfYear()->next('Monday')->addWeeks(2);
         $year = $from->year;
         $ask = fn (int $days) => ['leave_type_id' => $type->id, 'starts_on' => $from->toDateString(), 'ends_on' => $from->copy()->addDays($days)->toDateString()];
@@ -205,6 +206,31 @@ class OfficeFilesTest extends TestCase
         $this->delete('/office/leave-adjustments/'.LeaveAdjustment::sole()->id)->assertSessionHasNoErrors();
         $this->get('/office/leave')->assertInertia(fn (Page $p) => $p->has('team')->has('adjustments', 0));
         $this->actingAs($this->staff)->get('/office/leave')->assertInertia(fn (Page $p) => $p->has('team', 0));
+    }
+
+    public function test_leave_follows_the_usual_rules(): void
+    {
+        $this->travelTo('2026-03-02 09:00');
+        $old = $this->person('Staff', ['started_on' => '2022-05-01']); // cycles: 2022-24, 2025-27
+        $new = $this->person('Staff', ['started_on' => '2026-07-01']);
+        $type = fn (string $name) => LeaveType::firstWhere('name', $name);
+        $service = app(LeaveService::class);
+        $left = fn (User $u, string $name, int $year) => $service->balances($u, $year)->firstWhere('name', $name)['remaining'];
+        $this->assertSame([28, 14, 28], [$left($old, 'Annual leave', 2026), $left($new, 'Annual leave', 2026), $left($new, 'Annual leave', 2027)]);
+
+        // Friday to Monday is four calendar days.
+        $this->actingAs($old)->post('/office/leave', ['leave_type_id' => $type('Annual leave')->id, 'starts_on' => '2026-03-06', 'ends_on' => '2026-03-09'])->assertSessionHasNoErrors();
+        $this->assertSame(4, LeaveRequest::sole()->days);
+        $sick = $type('Sick leave, full pay');
+        LeaveRequest::create(['user_id' => $old->id, 'leave_type_id' => $sick->id, 'starts_on' => '2025-02-03', 'ends_on' => '2025-02-12', 'days' => 10, 'status' => 'approved']);
+        LeaveRequest::create(['user_id' => $old->id, 'leave_type_id' => $sick->id, 'starts_on' => '2024-02-05', 'ends_on' => '2024-02-09', 'days' => 5, 'status' => 'approved']);
+        $this->assertSame([53, 53, 63], [$left($old, $sick->name, 2026), $left($old, $sick->name, 2027), $left($old, $sick->name, 2028)]);
+
+        $this->post('/office/leave', ['leave_type_id' => $sick->id, 'starts_on' => '2026-04-06', 'ends_on' => '2026-04-07', 'proof' => UploadedFile::fake()->create('sheet.pdf', 5)])->assertSessionHasNoErrors();
+        $id = LeaveRequest::latest('id')->first()->attachments()->value('id');
+        $this->get("/office/attachments/{$id}")->assertOk();
+        $this->actingAs($this->hr)->get("/office/attachments/{$id}")->assertOk();
+        $this->actingAs($new)->get("/office/attachments/{$id}")->assertForbidden();
     }
 
     public function test_expenses_change_until_decided_and_count_in_the_budget(): void

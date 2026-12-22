@@ -96,6 +96,7 @@ class AttendanceTest extends TestCase
         $this->assertSame(['none', 'absent', 'absent', 'holiday', 'leave', 'day_off', 'absent', 'expected'], $days->only(['2026-12-04', '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-12', '2026-12-14', '2026-12-15'])->values()->all());
 
         // Christmas is a Friday in 2026, so this week uses four days of leave.
+        $type->update(['calendar_days' => false]);
         $this->actingAs($user)->post('/office/leave', ['leave_type_id' => $type->id, 'starts_on' => '2026-12-21', 'ends_on' => '2026-12-27'])->assertSessionHasNoErrors();
         $this->assertSame(4, LeaveRequest::latest('id')->value('days'));
     }

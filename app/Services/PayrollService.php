@@ -51,7 +51,7 @@ class PayrollService
             ])->where(fn ($q) => $q->whereNull('deactivated_at')->orWhereDate('deactivated_at', '>=', $month))->orderBy('name')->get();
             $adjustments = PayrollAdjustment::whereDate('month', $month)->get()->groupBy('user_id');
             $overtime = Overtime::where('status', 'approved')->whereNull('payslip_id')->whereDate('worked_on', '<=', $end)->orderBy('worked_on')->get()->groupBy('user_id');
-            $unpaid = LeaveRequest::where('status', 'approved')->whereHas('type', fn ($q) => $q->where('paid', false))
+            $unpaid = LeaveRequest::with('type')->where('status', 'approved')->whereHas('type', fn ($q) => $q->where('pay_percent', '<', 100))
                 ->whereDate('starts_on', '<=', $end)->whereDate('ends_on', '>=', $month)->get()->groupBy('user_id');
 
             $attended = $this->attendance->month($users, $month);
@@ -90,14 +90,18 @@ class PayrollService
                 $basic = PayrollCalculator::prorate($full, $days, $daysInMonth);
                 [$earnings, $deductions] = $this->components($user, $basic, $month, $end, $days, $daysInMonth);
 
-                $absent = (int) $unpaid->get($user->id, collect())->sum(function (LeaveRequest $l) use ($from, $last) {
-                    [$first, $until] = [max($l->starts_on, $from), min($l->ends_on, $last)];
+                foreach ($unpaid->get($user->id, collect())->groupBy(fn (LeaveRequest $l) => $l->type->pay_percent) as $percent => $requests) {
+                    // The salary is divided over working days, so only those are taken off, also for leave counted in calendar days.
+                    $absent = (int) $requests->sum(function (LeaveRequest $l) use ($from, $last) {
+                        [$first, $until] = [max($l->starts_on, $from), min($l->ends_on, $last)];
 
-                    return $first > $until ? 0 : $this->leave->leaveDays($first, $until);
-                });
+                        return $first > $until ? 0 : ($l->type->calendar_days ? $this->leave->workingDays($first, $until) : $this->leave->leaveDays($first, $until));
+                    });
 
-                if ($absent > 0) {
-                    $earnings[] = ['name' => "Unpaid leave ({$absent} days)", 'amount' => -min($basic, PayrollCalculator::prorate($full, $absent, $daysInMonth)), 'taxable' => true, 'pensionable' => true];
+                    if ($absent > 0) {
+                        $cut = PayrollCalculator::share(min($basic, PayrollCalculator::prorate($full, $absent, $daysInMonth)), (100 - $percent) * 100);
+                        $earnings[] = ['name' => $percent ? "Leave at {$percent}% pay ({$absent} days)" : "Unpaid leave ({$absent} days)", 'amount' => -$cut, 'taxable' => true, 'pensionable' => true];
+                    }
                 }
 
                 $extra = $overtime->get($user->id, collect());

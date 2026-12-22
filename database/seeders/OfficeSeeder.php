@@ -27,9 +27,9 @@ class OfficeSeeder extends Seeder
         }
 
         if (LeaveType::doesntExist()) {
-            // Starting values. HR can change them on the Leave page.
-            LeaveType::create(['name' => 'Annual leave', 'days_per_year' => 28]);
-            LeaveType::create(['name' => 'Sick leave', 'days_per_year' => 63]);
+            foreach (config('office.leave') as $type) {
+                LeaveType::create($type);
+            }
         }
 
         if (Shift::doesntExist()) {

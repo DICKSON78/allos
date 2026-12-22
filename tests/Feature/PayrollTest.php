@@ -130,16 +130,20 @@ class PayrollTest extends TestCase
         $overtime = Overtime::sole();
         $this->post("/office/overtime/{$overtime->id}/decide", ['approve' => true])->assertForbidden();
         $this->actingAs($this->director)->post("/office/overtime/{$overtime->id}/decide", ['approve' => true])->assertSessionHasNoErrors();
-        $type = LeaveType::create(['name' => 'Unpaid leave', 'days_per_year' => 30, 'paid' => false]);
+        $type = LeaveType::firstWhere('name', 'Unpaid leave');
         // 30 Nov 2026 is a Monday: one of the three days falls in November, which has 21 working days.
         LeaveRequest::create(['user_id' => $user->id, 'leave_type_id' => $type->id, 'starts_on' => '2026-11-30', 'ends_on' => '2026-12-02', 'days' => 3, 'status' => 'approved']);
+
+        // Sunday 8 to Tuesday 10 November at half pay: two working days, one day of salary.
+        LeaveRequest::create(['user_id' => $user->id, 'leave_type_id' => LeaveType::firstWhere('pay_percent', 50)->id, 'starts_on' => '2026-11-08', 'ends_on' => '2026-11-10', 'days' => 3, 'status' => 'approved']);
 
         $run = $this->start();
         $this->post("/office/payroll/runs/{$run->id}/adjustments", ['user_ids' => [$user->id], 'kind' => 'earning', 'name' => 'Bonus', 'amount' => '100,000', 'taxable' => true, 'pensionable' => false])->assertSessionHasNoErrors();
         $slip = $this->slip($user);
         $lines = collect($slip->lines)->pluck('amount', 'name');
         $this->assertSame([195000, 70000, -46429, 15000, 100000, 10000], [$lines['Housing'], $lines['Transport'], $lines['Unpaid leave (1 days)'], $lines['Overtime, normal (2 h)'], $lines['Bonus'], $lines['Union']]);
-        $this->assertSame(975000 + 195000 - 46429 + 15000, $slip->pensionable);
+        $this->assertSame(-46429, $lines['Leave at 50% pay (2 days)']);
+        $this->assertSame(975000 + 195000 - 46429 * 2 + 15000, $slip->pensionable);
         $this->assertSame($slip->pensionable + 100000 - $slip->nssf_employee, $slip->taxable);
         $this->assertSame($slip->id, $overtime->refresh()->payslip_id);
 

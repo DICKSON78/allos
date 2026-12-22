@@ -3,12 +3,13 @@
 namespace App\Models;
 
 use App\Models\Concerns\Approvable;
+use App\Models\Concerns\HasAttachments;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class LeaveRequest extends Model
 {
-    use Approvable;
+    use Approvable, HasAttachments;
 
     protected function casts(): array
     {

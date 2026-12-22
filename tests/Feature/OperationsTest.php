@@ -26,9 +26,9 @@ class OperationsTest extends TestCase
     public function test_leave_balance_follows_approval(): void
     {
         $this->travelTo('2026-03-02 09:00');
-        [$staff, $hr] = [$this->person(), $this->person('HR')];
+        [$staff, $hr] = [$this->person('Staff', ['started_on' => '2024-01-01']), $this->person('HR')];
         $type = LeaveType::firstWhere('name', 'Annual leave');
-        $type->update(['days_per_year' => 6]);
+        $type->update(['days' => 6, 'calendar_days' => false]);
         $ask = fn ($from, $to) => $this->actingAs($staff)->post('/office/leave', ['leave_type_id' => $type->id, 'starts_on' => $from, 'ends_on' => $to]);
 
         $ask('2026-03-06', '2026-03-10')->assertSessionHasNoErrors(); // Friday to Tuesday

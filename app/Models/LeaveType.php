@@ -9,7 +9,7 @@ class LeaveType extends Model
 {
     protected function casts(): array
     {
-        return ['paid' => 'boolean'];
+        return ['calendar_days' => 'boolean', 'accrues' => 'boolean'];
     }
 
     public function requests(): HasMany
