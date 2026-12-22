@@ -122,3 +122,31 @@
         stroke-dashoffset: var(--dash, -12);
     }
 }
+
+/* The page scrollbar in the Allos colours: a floating pill on a pale track */
+html::-webkit-scrollbar {
+    width: 14px;
+}
+
+html::-webkit-scrollbar-track {
+    background: #eaf3fb;
+}
+
+html::-webkit-scrollbar-thumb {
+    min-height: 64px;
+    border: 3px solid #eaf3fb;
+    border-radius: 999px;
+    background: var(--color-brand);
+}
+
+html::-webkit-scrollbar-thumb:hover,
+html::-webkit-scrollbar-thumb:active {
+    background: var(--color-cyan-brand);
+}
+
+/* Firefox. Chrome would drop the styles above if it saw these. */
+@supports not selector(::-webkit-scrollbar) {
+    html {
+        scrollbar-color: var(--color-brand) #eaf3fb;
+    }
+}
