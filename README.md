@@ -46,6 +46,7 @@ All use the password `password`. They are created only when `APP_ENV=local`.
 | Payroll | Grades, allowances and deductions, salary planning, loans, monthly runs with approval, payslips, PAYE, NSSF, HESLB, SDL and WCF |
 | Sales | Leads with a board and follow-ups, quotations that clients accept online, price list, targets, sales report, clients |
 | Finance | Bank, cash and mobile money accounts with a bank check, expenses, purchases, supplier bills with approval, invoices, credit notes and refunds, recurring invoices and bills, client statements, who owes by age, budgets, income and spending with VAT and withholding tax, closing the books |
+| Recruitment | Vacancies on the website, candidates on a board, interviews with rooms and calendars, scorecards that stay hidden until everybody has given theirs, job offers with approval and online signature, hiring into the employee file and payroll, report |
 | Clients | Leads with value and next contact, clients, contacts |
 | Office | Documents with versions and signatures, assets, stock, maintenance, audits, calendar, meetings, visitors, reports |
 

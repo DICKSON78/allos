@@ -125,11 +125,11 @@ export function StatTile({
 }
 
 const tones: Record<string, string> = {
-    warning: 'paused to_pay pending submitted planning on_hold review partial contacted qualified repair high proposal draft medium at_risk late no_check_out shared expected reported poor damaged',
-    danger: 'declined off_track bug rejected overdue lost urgent retired expired absent returned missing broken',
-    gray: 'credited replaced cancelled archived todo low inactive day_off none disposed closed viewer',
+    warning: 'paused to_pay pending submitted planning on_hold review partial contacted qualified repair high proposal draft medium at_risk late no_check_out shared expected reported poor damaged choosing shortlisted',
+    danger: 'declined off_track bug rejected overdue lost urgent retired expired absent returned missing broken no_show no strong_no',
+    gray: 'credited replaced cancelled archived todo low inactive day_off none disposed closed viewer withdrawn',
     success:
-        'approved paid done completed won received available active sent accepted assigned present working fulfilled found new good on_track signed',
+        'approved paid done completed won received available active sent accepted assigned present working fulfilled found new good on_track signed published hired held yes strong_yes',
 };
 
 export function Status({ value }: { value: string }) {

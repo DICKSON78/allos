@@ -17,6 +17,11 @@ class Invitation extends Model
         return $this->belongsTo(User::class, 'invited_by');
     }
 
+    public function application(): BelongsTo
+    {
+        return $this->belongsTo(JobApplication::class, 'job_application_id');
+    }
+
     public function department(): BelongsTo
     {
         return $this->belongsTo(Department::class);

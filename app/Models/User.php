@@ -63,6 +63,11 @@ class User extends Authenticatable
         return $this->belongsToMany(Project::class);
     }
 
+    public function meetings(): BelongsToMany
+    {
+        return $this->belongsToMany(Meeting::class);
+    }
+
     public function employeeProfile(): HasOne
     {
         return $this->hasOne(EmployeeProfile::class);

@@ -1,4 +1,4 @@
-import { useForm, usePage } from '@inertiajs/react';
+import { Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { FormDialog } from '@/components/office/form';
 import { meetingFields } from '@/components/office/meeting-fields';
@@ -24,7 +24,8 @@ export default function MeetingPage({
     const { user, can } = usePage().props.auth;
     const url = `/office/meetings/${meeting.id}`;
     const owns =
-        meeting.organizer_id === user.id || can.includes('office.manage');
+        !meeting.interview &&
+        (meeting.organizer_id === user.id || can.includes('office.manage'));
     const form = useForm({ minutes: meeting.minutes ?? '' });
     const save = (e: FormEvent) => {
         e.preventDefault();
@@ -39,6 +40,14 @@ export default function MeetingPage({
                 icon="CalendarBlank"
                 back="/office/calendar"
             >
+                {meeting.interview && (
+                    <Link
+                        href={`/office/interviews/${meeting.interview.id}`}
+                        className="btn-primary btn-xs"
+                    >
+                        {t('Open interview')}
+                    </Link>
+                )}
                 {owns && (
                     <>
                         <FormDialog

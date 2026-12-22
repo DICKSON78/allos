@@ -10,6 +10,7 @@ use App\Models\Document;
 use App\Models\EmployeeFile;
 use App\Models\Expense;
 use App\Models\Folder;
+use App\Models\Interview;
 use App\Models\JobApplication;
 use App\Models\Lead;
 use App\Models\LeaveRequest;
@@ -36,7 +37,9 @@ class AttachmentPolicy
             $parent instanceof Bill => $user->can('spending.approve') || $user->can('finance.manage'),
             $parent instanceof LeaveRequest => $parent->user_id === $user->id || $user->can('leave.approve') || $user->can('people.manage'),
             $parent instanceof Lead, $parent instanceof Client => $user->can('crm.manage'),
-            $parent instanceof JobApplication => $user->can('careers.manage'),
+            // Interviewers may read the CV, not the other papers of a candidate.
+            $parent instanceof JobApplication => $user->can('careers.manage')
+                || ($parent->cv_id === $attachment->id && Interview::visibleTo($user)->where('job_application_id', $parent->id)->exists()),
             $parent instanceof EmployeeFile => $parent->user_id === $user->id ? $parent->visible : $user->can('people.manage'),
             $parent instanceof Asset => $user->can('assets.manage'),
             default => false,

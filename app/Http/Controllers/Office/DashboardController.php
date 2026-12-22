@@ -7,7 +7,10 @@ use App\Models\Announcement;
 use App\Models\Attendance;
 use App\Models\Bill;
 use App\Models\Expense;
+use App\Models\Interview;
 use App\Models\Invoice;
+use App\Models\JobApplication;
+use App\Models\JobOffer;
 use App\Models\Lead;
 use App\Models\LeaveRequest;
 use App\Models\Meeting;
@@ -47,6 +50,9 @@ class DashboardController extends Controller
                 'New leads' => $user->can('crm.manage') ? Lead::where('status', 'new')->count() : null,
                 'Overdue invoices' => $user->can('finance.manage') ? Invoice::where('status', 'sent')->whereDate('due_on', '<', today())->get()->filter(fn ($i) => $i->balance() > 0)->count() : null,
                 'Bills to approve' => $spending ? Bill::where('status', 'pending')->where('user_id', '!=', $user->id)->count() : null,
+                'New applications' => $user->can('careers.manage') ? JobApplication::where('status', 'received')->count() : null,
+                'Offers to approve' => $user->can('payroll.approve') ? JobOffer::where('status', 'pending')->where('user_id', '!=', $user->id)->count() : null,
+                'Scorecards to fill in' => Interview::waitingFor($user)->count() ?: null,
                 'Visitors in office' => $user->can('office.manage') ? Visitor::whereNotNull('checked_in_at')->whereNull('checked_out_at')->count() : null,
             ], fn ($v) => $v !== null),
         ]);

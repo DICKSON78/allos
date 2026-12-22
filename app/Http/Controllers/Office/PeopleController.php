@@ -5,14 +5,12 @@ namespace App\Http\Controllers\Office;
 use App\Http\Controllers\Controller;
 use App\Models\Department;
 use App\Models\Invitation;
-use App\Models\Setting;
 use App\Models\User;
-use App\Notifications\InvitationNotification;
+use App\Services\InvitationService;
 use App\Support\Csv;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -20,7 +18,6 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
-use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class PeopleController extends Controller
 {
@@ -79,7 +76,7 @@ class PeopleController extends Controller
             'department_id' => ['nullable', 'exists:departments,id'],
             'job_title' => ['nullable', 'string', 'max:255'],
         ]);
-        $made = $this->makeInvitation($request->user(), $data);
+        $made = app(InvitationService::class)->make($request->user(), $data);
 
         // Only a hash is stored, so this is the one time the link can be shown.
         Inertia::flash('invitation', $made);
@@ -116,7 +113,7 @@ class PeopleController extends Controller
             $people[$email] = ['email' => $email, 'role' => $role, 'department_id' => $department, 'job_title' => mb_substr((string) ($row['job_title'] ?? ''), 0, 255) ?: null];
         }
 
-        Inertia::flash('invitations', array_values(array_map(fn ($p) => $this->makeInvitation($request->user(), $p), $people)));
+        Inertia::flash('invitations', array_values(array_map(fn ($p) => app(InvitationService::class)->make($request->user(), $p), $people)));
 
         return $this->done(count($people).' invitations created.');
     }
@@ -124,27 +121,6 @@ class PeopleController extends Controller
     public function importTemplate(): StreamedResponse
     {
         return Csv::download('new-employees', ['email', 'role', 'department', 'job_title'], [['name@example.com', 'Staff', Department::orderBy('name')->value('name'), 'Accountant']]);
-    }
-
-    /** @return array{url: string, email: string, sent: bool} */
-    private function makeInvitation(User $by, array $data): array
-    {
-        $token = Str::random(48);
-        $email = Str::lower($data['email']);
-        Invitation::updateOrCreate(['email' => $email], [
-            ...$data, 'email' => $email, 'token' => hash('sha256', $token), 'invited_by' => $by->id, 'expires_at' => now()->addDays(7),
-        ]);
-        $url = url("/invitation/{$token}");
-        $sent = Setting::canSendMail();
-
-        try {
-            Notification::route('mail', $email)->notify(new InvitationNotification($url, $by->name));
-        } catch (TransportExceptionInterface $e) {
-            report($e);
-            $sent = false;
-        }
-
-        return ['url' => $url, 'email' => $email, 'sent' => $sent];
     }
 
     public function revoke(Invitation $invitation): RedirectResponse

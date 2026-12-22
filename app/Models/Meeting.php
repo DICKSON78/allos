@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Meeting extends Model
 {
@@ -27,6 +28,19 @@ class Meeting extends Model
     public function attendees(): BelongsToMany
     {
         return $this->belongsToMany(User::class);
+    }
+
+    public function interview(): HasOne
+    {
+        return $this->hasOne(Interview::class);
+    }
+
+    /** Interviews have their own page, where they are changed too. */
+    public function url(): string
+    {
+        $interview = $this->interview()->value('id');
+
+        return $interview ? "/office/interviews/{$interview}" : "/office/meetings/{$this->id}";
     }
 
     /** Meetings are private to the people in them. */

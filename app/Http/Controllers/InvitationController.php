@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Channel;
 use App\Models\Invitation;
 use App\Models\User;
+use App\Services\RecruitmentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -37,6 +38,10 @@ class InvitationController extends Controller
             $user->assignRole($invitation->role);
             Channel::where('name', 'general')->where('type', 'public')->first()?->members()->attach($user);
             $invitation->delete();
+
+            if ($invitation->application) {
+                app(RecruitmentService::class)->join($invitation->application, $user);
+            }
 
             return $user;
         });

@@ -50,6 +50,9 @@ const tiles: Record<string, [IconName, string]> = {
     'New leads': ['Funnel', '/office/leads'],
     'Overdue invoices': ['Invoice', '/office/invoices'],
     'Bills to approve': ['Receipt', '/office/bills?status=pending'],
+    'New applications': ['Tray', '/office/candidates?status=received'],
+    'Offers to approve': ['FileText', '/office/offers?status=pending'],
+    'Scorecards to fill in': ['ClipboardText', '/office/interviews'],
     'Visitors in office': ['IdentificationCard', '/office/visitors'],
 };
 

@@ -130,7 +130,7 @@ const groups: { label: string; items: Item[] }[] = [
             },
             {
                 path: '/office/vacancies',
-                label: 'Careers',
+                label: 'Recruitment',
                 icon: 'Briefcase',
                 can: 'careers.manage',
             },
@@ -224,6 +224,8 @@ export default function OfficeLayout({ children }: { children: ReactNode }) {
               (p === '/office/invoices' && path.startsWith('/office/recurring-invoices')) ||
               (p === '/office/leads' &&
                   /^\/office\/(follow-ups|price-list|sales-report)/.test(path)) ||
+              (p === '/office/vacancies' &&
+                  /^\/office\/(candidates|interviews|offers|recruitment-report)/.test(path)) ||
               (p === '/office/calendar' && path.startsWith('/office/meetings/'));
 
     const sidebar = (

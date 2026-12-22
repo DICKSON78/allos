@@ -2,11 +2,12 @@ import { useForm } from '@inertiajs/react';
 import { useId, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Icon } from '@/components/icon';
+import { label } from '@/lib/i18n';
 
 const box =
     'mt-2 w-full rounded-xl border border-[#d5dde8] bg-white px-4 py-3 outline-none focus:border-cyan-brand focus:ring-2 focus:ring-cyan-brand/20';
 
-export function ApplyForm({ slug }: { slug: string }) {
+export function ApplyForm({ slug, sources }: { slug: string; sources: string[] }) {
     const id = useId();
     const [sent, setSent] = useState(false);
     const form = useForm<{
@@ -15,8 +16,9 @@ export function ApplyForm({ slug }: { slug: string }) {
         phone: string;
         message: string;
         cv: File | null;
+        source: string;
         website: string;
-    }>({ name: '', email: '', phone: '', message: '', cv: null, website: '' });
+    }>({ name: '', email: '', phone: '', message: '', cv: null, source: 'website', website: '' });
 
     const submit = (e: FormEvent) => {
         e.preventDefault();
@@ -95,6 +97,21 @@ export function ApplyForm({ slug }: { slug: string }) {
                     onChange={(e) => form.setData('message', e.target.value)}
                 />
                 {error('message')}
+            </label>
+            <label className="font-medium sm:col-span-2">
+                How did you hear about this position?
+                <select
+                    className={box}
+                    value={form.data.source}
+                    onChange={(e) => form.setData('source', e.target.value)}
+                >
+                    {sources.map((s) => (
+                        <option key={s} value={s}>
+                            {s === 'website' ? 'This website' : label(s)}
+                        </option>
+                    ))}
+                </select>
+                {error('source')}
             </label>
             <div className="sm:col-span-2">
                 <label htmlFor={`${id}-cv`} className="font-medium">

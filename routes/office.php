@@ -8,6 +8,7 @@ use App\Http\Controllers\Office\AttendanceController;
 use App\Http\Controllers\Office\BillController;
 use App\Http\Controllers\Office\BudgetController;
 use App\Http\Controllers\Office\CalendarController;
+use App\Http\Controllers\Office\CandidateController;
 use App\Http\Controllers\Office\ChatController;
 use App\Http\Controllers\Office\ClientController;
 use App\Http\Controllers\Office\CreditNoteController;
@@ -16,11 +17,12 @@ use App\Http\Controllers\Office\DocumentController;
 use App\Http\Controllers\Office\EmployeeController;
 use App\Http\Controllers\Office\ExpenseController;
 use App\Http\Controllers\Office\FinanceController;
+use App\Http\Controllers\Office\InterviewController;
 use App\Http\Controllers\Office\InvoiceController;
-use App\Http\Controllers\Office\JobApplicationController;
 use App\Http\Controllers\Office\LeadController;
 use App\Http\Controllers\Office\LeaveController;
 use App\Http\Controllers\Office\LoanController;
+use App\Http\Controllers\Office\OfferController;
 use App\Http\Controllers\Office\OfficeController;
 use App\Http\Controllers\Office\OvertimeController;
 use App\Http\Controllers\Office\PayEmployeeController;
@@ -33,6 +35,7 @@ use App\Http\Controllers\Office\ProjectController;
 use App\Http\Controllers\Office\ProjectPlanController;
 use App\Http\Controllers\Office\PurchaseController;
 use App\Http\Controllers\Office\QuotationController;
+use App\Http\Controllers\Office\RecruitmentReportController;
 use App\Http\Controllers\Office\RecurringInvoiceController;
 use App\Http\Controllers\Office\ReportController;
 use App\Http\Controllers\Office\SalesActivityController;
@@ -575,11 +578,67 @@ Route::controller(OfficeController::class)->group(function () {
 });
 Route::resource('posts', PostController::class)->only('index', 'store', 'update', 'destroy')->middleware('can:content.manage');
 Route::resource('portfolio', PortfolioController::class)->only('index', 'store', 'update', 'destroy')->middleware('can:content.manage');
-Route::resource('vacancies', VacancyController::class)->only('index', 'store', 'update', 'destroy')->middleware('can:careers.manage');
-Route::controller(JobApplicationController::class)->middleware('can:careers.manage')->group(function () {
-    Route::get('vacancies/{vacancy}/applications', 'index');
-    Route::put('applications/{application}', 'update');
-    Route::delete('applications/{application}', 'destroy');
+// Recruitment. Interviewers may be anybody, so InterviewController decides who sees what.
+Route::middleware('can:careers.manage')->group(function () {
+    Route::controller(VacancyController::class)->prefix('vacancies')->group(function () {
+        Route::get('/', 'index');
+        Route::post('/', 'store');
+        Route::get('{vacancy}', 'show');
+        Route::put('{vacancy}', 'update');
+        Route::delete('{vacancy}', 'destroy');
+        Route::post('{vacancy}/toggle', 'toggle');
+        Route::post('{vacancy}/reject-rest', 'rejectRest');
+    });
+    Route::redirect('vacancies/{vacancy}/applications', '/office/vacancies/{vacancy}'); // links in older notifications
+    Route::controller(CandidateController::class)->prefix('candidates')->group(function () {
+        Route::get('/', 'index');
+        Route::post('/', 'store');
+        Route::get('export', 'export');
+        Route::put('notes/{note}', 'updateNote');
+        Route::delete('notes/{note}', 'destroyNote');
+        Route::get('{candidate}', 'show');
+        Route::put('{candidate}', 'update');
+        Route::delete('{candidate}', 'destroy');
+        Route::post('{candidate}/move', 'move');
+        Route::post('{candidate}/reject', 'reject');
+        Route::post('{candidate}/withdraw', 'withdraw');
+        Route::post('{candidate}/hire', 'hire');
+        Route::post('{candidate}/invite', 'invite')->middleware('can:users.manage');
+        Route::post('{candidate}/email', 'email')->middleware('throttle:20,1');
+        Route::post('{candidate}/notes', 'storeNote');
+        Route::post('{candidate}/files', 'attach');
+        Route::delete('{candidate}/files/{file}', 'detach');
+    });
+    Route::controller(InterviewController::class)->group(function () {
+        Route::post('candidates/{candidate}/interviews', 'store');
+        Route::put('interviews/{interview}', 'update');
+        Route::post('interviews/{interview}/mark', 'mark');
+        Route::delete('interviews/{interview}', 'destroy');
+    });
+    Route::get('recruitment-report', [RecruitmentReportController::class, 'index']);
+});
+Route::controller(InterviewController::class)->prefix('interviews')->group(function () {
+    Route::get('/', 'index');
+    Route::get('{interview}', 'show');
+    Route::post('{interview}/score', 'score');
+});
+// Offers show pay, so only those who see salaries open them.
+Route::controller(OfferController::class)->middleware('can:payroll.view')->group(function () {
+    Route::get('offers', 'index');
+    Route::get('offers/{offer}', 'show');
+    Route::get('offers/{offer}/pdf', 'pdf');
+    Route::post('offers/{offer}/decide', 'decide')->middleware('can:payroll.approve');
+    Route::middleware('can:careers.manage')->group(function () {
+        Route::post('candidates/{candidate}/offers', 'store');
+        Route::put('offers/{offer}', 'update');
+        Route::delete('offers/{offer}', 'destroy');
+        Route::post('offers/{offer}/submit', 'submit');
+        Route::post('offers/{offer}/send', 'send');
+        Route::post('offers/{offer}/email', 'email')->middleware('throttle:20,1');
+        Route::post('offers/{offer}/answer', 'answer');
+        Route::post('offers/{offer}/extend', 'extend');
+        Route::post('offers/{offer}/withdraw', 'withdraw');
+    });
 });
 Route::controller(SettingController::class)->middleware('can:settings.manage')->prefix('settings')->group(function () {
     Route::get('/', 'index');

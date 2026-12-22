@@ -16,9 +16,10 @@ type Props = {
         closes_on: string | null;
         open: boolean;
     };
+    sources: string[];
 };
 
-export default function VacancyPage({ vacancy: v }: Props) {
+export default function VacancyPage({ vacancy: v, sources }: Props) {
     return (
         <>
             <Head title={v.title} />
@@ -50,7 +51,7 @@ export default function VacancyPage({ vacancy: v }: Props) {
                                     Apply by {formatDate(v.closes_on)}.
                                 </p>
                             )}
-                            <ApplyForm slug={v.slug} />
+                            <ApplyForm slug={v.slug} sources={sources} />
                         </>
                     ) : (
                         <p className="font-medium">

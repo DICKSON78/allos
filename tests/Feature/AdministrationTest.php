@@ -56,7 +56,7 @@ class AdministrationTest extends TestCase
         $this->actingAs($staff)->get("/office/attachments/{$file->id}")->assertForbidden();
         $this->get("/office/vacancies/{$vacancy->id}/applications")->assertForbidden();
         $this->actingAs($hr)->get("/office/attachments/{$file->id}")->assertOk();
-        $this->put("/office/applications/{$application->id}", ['status' => 'interview'])->assertSessionHasNoErrors();
+        $this->post("/office/candidates/{$application->id}/move", ['status' => 'interview'])->assertSessionHasNoErrors();
         $this->delete("/office/vacancies/{$vacancy->id}");
         Storage::disk('local')->assertMissing($file->path);
         $this->assertDatabaseCount('job_applications', 0);

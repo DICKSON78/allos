@@ -6,7 +6,9 @@ use App\Models\AssetAssignment;
 use App\Models\AssetMaintenance;
 use App\Models\Bill;
 use App\Models\EmployeeFile;
+use App\Models\Interview;
 use App\Models\Invoice;
+use App\Models\JobOffer;
 use App\Models\Meeting;
 use App\Models\PayProfile;
 use App\Models\Quotation;
@@ -36,7 +38,7 @@ class SendReminders extends Command
 
         foreach ($soon as $meeting) {
             $meeting->update(['reminded_at' => now()]);
-            Notification::send($meeting->attendees->whereNull('deactivated_at'), new OfficeNotification('Meeting starts soon', "{$meeting->title}, {$meeting->starts_at->format('H:i')}", "/office/meetings/{$meeting->id}"));
+            Notification::send($meeting->attendees->whereNull('deactivated_at'), new OfficeNotification('Meeting starts soon', "{$meeting->title}, {$meeting->starts_at->format('H:i')}", $meeting->url()));
         }
     }
 
@@ -87,6 +89,16 @@ class SendReminders extends Command
 
         foreach (Quotation::where('status', 'sent')->whereDate('valid_until', today()->addDays(3))->get() as $quotation) {
             User::active()->find($quotation->created_by)?->notify(new OfficeNotification('A quotation ends in 3 days', "{$quotation->number}, {$quotation->to_name}", "/office/quotations/{$quotation->id}", mail: true));
+        }
+
+        $cards = User::active()->whereHas('meetings', fn ($q) => $q->has('interview'))->get()->mapWithKeys(fn ($u) => [$u->id => Interview::waitingFor($u)->count()])->filter();
+
+        foreach ($cards as $id => $count) {
+            User::find($id)->notify(new OfficeNotification('Interview scorecards to fill in', "Waiting for your points: {$count}.", '/office/interviews', mail: true));
+        }
+
+        foreach (JobOffer::with('user', 'application:id,name')->where('status', 'sent')->whereDate('valid_until', today()->addDays(2))->get() as $offer) {
+            $offer->user->notify(new OfficeNotification('A job offer ends in 2 days', "{$offer->number}, {$offer->application->name}", "/office/offers/{$offer->id}", mail: true));
         }
 
         $planned = AssetMaintenance::with('asset:id,tag,name')->where('status', 'planned')->whereDate('planned_on', today())->get();

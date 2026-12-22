@@ -87,6 +87,7 @@ export type Meeting = {
     room: { id: number; name: string } | null;
     organizer: Person;
     attendees: Person[];
+    interview?: { id: number } | null;
 };
 
 /** Sums over the payslips. They are null while a payroll has no payslips. */

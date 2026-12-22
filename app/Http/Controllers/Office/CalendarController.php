@@ -8,14 +8,11 @@ use App\Models\Meeting;
 use App\Models\Room;
 use App\Models\Task;
 use App\Models\User;
-use App\Notifications\OfficeNotification;
+use App\Services\MeetingService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -44,7 +41,7 @@ class CalendarController extends Controller
     public function show(Request $request, int $meeting): Response
     {
         return Inertia::render('office/meeting', [
-            'meeting' => Meeting::visibleTo($request->user())->with('room:id,name', 'organizer:id,name', 'attendees:id,name')->findOrFail($meeting),
+            'meeting' => Meeting::visibleTo($request->user())->with('room:id,name', 'organizer:id,name', 'attendees:id,name', 'interview:id,meeting_id')->findOrFail($meeting),
             'rooms' => Room::orderBy('name')->get(['id', 'name']), 'users' => User::options(),
         ]);
     }
@@ -75,8 +72,7 @@ class CalendarController extends Controller
     public function destroy(Request $request, Meeting $meeting): RedirectResponse
     {
         $this->owns($request, $meeting);
-        Notification::send($meeting->attendees()->whereKeyNot($request->user()->id)->get(), new OfficeNotification('Meeting cancelled', $meeting->title, '/office/calendar', mail: true));
-        $meeting->delete();
+        app(MeetingService::class)->cancel($meeting, $request->user());
 
         return $this->done('Meeting cancelled.', '/office/calendar');
     }
@@ -112,35 +108,13 @@ class CalendarController extends Controller
         $ids = array_unique([...array_map('intval', $data['attendee_ids'] ?? []), $meeting->organizer_id]);
         unset($data['attendee_ids']);
 
-        $changes = DB::transaction(function () use ($data, $meeting, $ids) {
-            if (! empty($data['room_id'])) {
-                // Locking the room makes two simultaneous bookings queue up behind each other.
-                Room::lockForUpdate()->find($data['room_id']);
-                $taken = Meeting::where('room_id', $data['room_id'])->whereKeyNot($meeting->id)
-                    ->where('starts_at', '<', CarbonImmutable::parse($data['ends_at']))->where('ends_at', '>', CarbonImmutable::parse($data['starts_at']))->exists();
-
-                if ($taken) {
-                    throw ValidationException::withMessages(['room_id' => 'The room is already booked at this time.']);
-                }
-            }
-
-            $meeting->fill($data);
-            $meeting->reminded_at = $meeting->isDirty('starts_at') ? null : $meeting->reminded_at;
-            $meeting->save();
-
-            return $meeting->attendees()->sync($ids);
-        });
-
-        Notification::send(User::whereIn('id', $changes['attached'])->whereKeyNot($request->user()->id)->get(), new OfficeNotification(
-            'Meeting invitation', "{$meeting->title}, {$meeting->starts_at->format('j M Y H:i')}", "/office/meetings/{$meeting->id}", mail: true,
-        ));
-
-        return $meeting;
+        return app(MeetingService::class)->save($meeting, $data, $ids, $request->user());
     }
 
     private function owns(Request $request, Meeting $meeting): void
     {
         abort_unless($meeting->organizer_id === $request->user()->id || $request->user()->can('office.manage'), 403);
+        abort_if($meeting->interview()->exists(), 403, 'Change interviews on the page of the interview.');
     }
 
     private function room(Request $request, ?Room $room = null): array

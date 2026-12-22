@@ -31,6 +31,17 @@ return [
     'joining' => ['Sign the contract', 'Collect ID, TIN and NSSF numbers', 'Add bank and pay details', 'Give access and email', 'Hand over equipment', 'Introduce to the team', 'Explain policies and safety'],
     'leaving' => ['Receive the resignation or end the contract', 'Hand work over to a colleague', 'Return equipment', 'Settle loans and expenses', 'Pay final salary and leave days', 'Exit interview', 'Turn off access', 'Give the certificate of service'],
 
+    // Hiring. Each vacancy can have its own list of what interviewers give points for.
+    'recruitment' => [
+        'criteria' => ['Skills for the job', 'Experience', 'Communication', 'Problem solving', 'Working with others'],
+        'emails' => [
+            'received' => ['subject' => 'We received your application: :job', 'body' => "Dear :name,\n\nThank you for applying for the position of :job at :company. We have received your application and CV. We will contact you if we would like to talk with you."],
+            'interview' => ['subject' => 'Interview for the position of :job', 'body' => "Dear :name,\n\nWe would like to meet you for an interview for the position of :job at :company. The details are below. Please answer this email to confirm, or if you need another time."],
+            'more' => ['subject' => 'Your application: :job', 'body' => "Dear :name,\n\nThank you for your application for the position of :job. Before we continue, please send us:\n\n- "],
+            'rejected' => ['subject' => 'Your application: :job', 'body' => "Dear :name,\n\nThank you for your interest in the position of :job and for the time you gave us. We have decided not to continue with your application this time. We wish you all the best, and you are welcome to apply again for other positions at :company."],
+        ],
+    ],
+
     'permissions' => [
         'users.manage', 'people.manage', 'leave.approve',
         'finance.view', 'finance.manage', 'spending.approve',

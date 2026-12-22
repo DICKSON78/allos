@@ -20,7 +20,7 @@ use Illuminate\Validation\Rules\Password;
 class GoLive extends Command
 {
     /** Set-up and website content. Everything else belongs to the sample accounts. */
-    private const KEEP = ['migrations', 'permissions', 'roles', 'role_has_permissions', 'leave_types', 'settings', 'portfolio_projects', 'vacancies', 'job_applications', 'pay_grades', 'pay_components', 'pay_component_pay_grade', 'shifts', 'holidays', 'asset_categories', 'locations', 'price_items'];
+    private const KEEP = ['migrations', 'permissions', 'roles', 'role_has_permissions', 'leave_types', 'settings', 'portfolio_projects', 'vacancies', 'job_applications', 'application_notes', 'pay_grades', 'pay_components', 'pay_component_pay_grade', 'shifts', 'holidays', 'asset_categories', 'locations', 'price_items'];
 
     protected $signature = 'office:go-live {name} {email}';
 
@@ -62,6 +62,11 @@ class GoLive extends Command
             $files = Attachment::where('attachable_type', '!=', JobApplication::class);
             $paths = $files->pluck('path')->all();
             $files->delete();
+            // Real applications stay, without the sample people who handled them.
+            Attachment::query()->update(['user_id' => null]);
+            DB::table('application_notes')->update(['user_id' => null]);
+            DB::table('job_applications')->update(['user_id' => null]);
+            DB::table('vacancies')->update(['owner_id' => null]);
             DB::statement('SET FOREIGN_KEY_CHECKS=0');
 
             try {

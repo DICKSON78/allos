@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Site;
 
 use App\Http\Controllers\Controller;
+use App\Models\JobApplication;
 use App\Models\Lead;
 use App\Models\PortfolioProject;
 use App\Models\Post;
@@ -11,6 +12,7 @@ use App\Models\User;
 use App\Models\Vacancy;
 use App\Notifications\LeadNotification;
 use App\Notifications\OfficeNotification;
+use App\Services\RecruitmentService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -84,7 +86,7 @@ class SiteController extends Controller
         // A closed advert keeps its page, so shared links explain what happened.
         $vacancy = Vacancy::published()->where('slug', $slug)->firstOrFail();
 
-        return Inertia::render('site/vacancy', ['vacancy' => [...$vacancy->toArray(), 'open' => $vacancy->isOpen()]])
+        return Inertia::render('site/vacancy', ['vacancy' => [...$vacancy->only('title', 'slug', 'department', 'location', 'type', 'summary', 'body'), 'closes_on' => $vacancy->closes_on?->toDateString(), 'open' => $vacancy->isOpen()], 'sources' => JobApplication::SOURCES])
             ->withViewData(['title' => $vacancy->title, 'description' => $vacancy->summary ?: mb_strimwidth($vacancy->body, 0, 160, '…')]);
     }
 
@@ -95,7 +97,7 @@ class SiteController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('job_applications')->where('vacancy_id', $vacancy->id)],
             'phone' => ['required', 'string', 'max:40'], 'message' => ['nullable', 'string', 'max:5000'],
-            'cv' => ['required', 'file', 'mimes:pdf,doc,docx', 'max:5120'],
+            'cv' => ['required', 'file', 'mimes:pdf,doc,docx', 'max:5120'], 'source' => ['nullable', Rule::in(JobApplication::SOURCES)],
         ], ['email.unique' => 'You have already applied for this position with this email address.']);
 
         if (! $vacancy->isOpen()) {
@@ -106,12 +108,15 @@ class SiteController extends Controller
         if (! $request->filled('website')) {
             unset($data['cv']);
             $application = DB::transaction(function () use ($vacancy, $data, $request) {
-                $application = $vacancy->applications()->create($data);
-                $application->attach($request->file('cv'), null);
+                $application = $vacancy->applications()->create([...$data, 'source' => $data['source'] ?? 'website', 'status' => 'received', 'stage_at' => now()]);
+                $application->update(['cv_id' => $application->attach($request->file('cv'), null)->id]);
+                $application->record('received the application from the website');
 
                 return $application;
             });
-            Notification::send(User::active()->permission('careers.manage')->get(), new OfficeNotification('New job application', "{$application->name}, {$vacancy->title}", "/office/vacancies/{$vacancy->id}/applications", mail: true));
+            $recruitment = app(RecruitmentService::class);
+            $recruitment->email($application, 'received');
+            Notification::send($recruitment->team($vacancy), new OfficeNotification('New job application', "{$application->name}, {$vacancy->title}", "/office/candidates/{$application->id}", mail: true));
         }
 
         return $this->done('Your application has been sent.');
