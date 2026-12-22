@@ -1,5 +1,7 @@
+import { Donut } from '@/components/donut';
 import { Icon } from '@/components/icon';
 import { Head } from '@inertiajs/react';
+import { DataFlow } from '@/components/site/data-flow';
 import { HeroConsole } from '@/components/site/hero-console';
 import {
     ArrowLink,
@@ -300,7 +302,7 @@ function Featured() {
                     </p>
                 </div>
                 <div className="mt-14 grid gap-5 lg:grid-cols-[1.415fr_1fr]">
-                    <article className="rounded-[1.75rem] border border-[#d3e9f8] bg-ice p-6 sm:p-9">
+                    <article className="flex flex-col items-start rounded-[1.75rem] border border-[#d3e9f8] bg-ice p-6 sm:p-9">
                         <Badge>Enterprise</Badge>
                         <h3 className="mt-4 text-2xl font-bold">
                             Enterprise Management Systems
@@ -312,7 +314,7 @@ function Featured() {
                         </p>
                         <div
                             aria-hidden="true"
-                            className="mt-8 rounded-2xl bg-white pb-12 shadow-[0_24px_40px_-16px_#0b114726]"
+                            className="mt-8 flex w-full flex-1 flex-col rounded-2xl bg-white pb-6 shadow-[0_24px_40px_-16px_#0b114726]"
                         >
                             <div className="flex items-center gap-1.5 border-b border-[#eef2f8] px-5 py-3 text-xs text-[#94a3b8]">
                                 <span className="mr-auto text-sm font-semibold text-ink">
@@ -349,27 +351,43 @@ function Featured() {
                                     </div>
                                 ))}
                             </div>
-                            <div className="space-y-2 px-5 text-xs">
-                                {[
-                                    ['Payroll workflow', 'Approved'],
-                                    ['Purchase request', 'In review'],
-                                ].map(([a, b], i) => (
-                                    <p
-                                        key={a}
-                                        className="flex items-center gap-2 rounded-lg bg-mist px-4 py-2.5"
-                                    >
-                                        <span
-                                            className={cn(
-                                                'size-2 rounded-full',
-                                                i ? 'bg-brand' : 'bg-cyan-brand',
-                                            )}
-                                        />
-                                        <span className="font-medium">{a}</span>
-                                        <span className="ml-auto text-[#94a3b8]">
-                                            {b}
-                                        </span>
-                                    </p>
-                                ))}
+                            <div className="flex flex-1 items-center gap-5 px-5 sm:gap-7">
+                                <Donut
+                                    parts={[
+                                        { name: 'Finance', value: 40, color: '#109fe3' },
+                                        { name: 'HR', value: 34, color: '#2c3892' },
+                                        { name: 'Assets', value: 26, color: '#8fd0f2' },
+                                    ]}
+                                    thickness={16}
+                                    className="w-24 shrink-0 sm:w-36"
+                                >
+                                    <Icon name="Wallet" size={28} className="text-brand" />
+                                </Donut>
+                                <div className="min-w-0 flex-1 space-y-2 text-xs">
+                                    {[
+                                        ['Payroll workflow', 'Approved'],
+                                        ['Purchase request', 'In review'],
+                                        ['Asset handover', 'Approved'],
+                                    ].map(([a, b], i) => (
+                                        <p
+                                            key={a}
+                                            className="flex items-center gap-2 rounded-lg bg-mist px-4 py-2.5"
+                                        >
+                                            <span
+                                                className={cn(
+                                                    'size-2 rounded-full',
+                                                    i === 1
+                                                        ? 'bg-brand'
+                                                        : 'bg-cyan-brand',
+                                                )}
+                                            />
+                                            <span className="font-medium">{a}</span>
+                                            <span className="ml-auto text-[#94a3b8]">
+                                                {b}
+                                            </span>
+                                        </p>
+                                    ))}
+                                </div>
                             </div>
                         </div>
                         <ButtonLink
@@ -395,29 +413,7 @@ function Featured() {
                                 Centralize, govern and visualize organizational
                                 data.
                             </p>
-                            <div
-                                aria-hidden="true"
-                                className="mt-6 flex h-32 items-end gap-2 rounded-2xl bg-white px-4 pt-5 pb-4"
-                            >
-                                {[42, 64, 48, 80, 56, 100, 72, 50].map(
-                                    (h, i) => (
-                                        <span
-                                            key={i}
-                                            style={{ height: `${h}%` }}
-                                            className={cn(
-                                                'flex-1 rounded-t-md',
-                                                i === 5
-                                                    ? 'bg-brand'
-                                                    : i % 2
-                                                      ? 'bg-cyan-brand/50'
-                                                      : i === 6
-                                                        ? 'bg-cyan-brand/50'
-                                                        : 'bg-ice',
-                                            )}
-                                        />
-                                    ),
-                                )}
-                            </div>
+                            <DataFlow />
                         </article>
                         <article className="relative overflow-hidden rounded-[1.75rem] bg-brand p-7 text-white">
                             <CornerLink

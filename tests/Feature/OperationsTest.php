@@ -14,6 +14,7 @@ use App\Models\LeaveType;
 use App\Models\Meeting;
 use App\Models\PurchaseRequest;
 use App\Models\Room;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -42,6 +43,21 @@ class OperationsTest extends TestCase
         $this->actingAs($hr)->post("/office/leave/{$leave->id}/decide", ['approve' => true])->assertSessionHasNoErrors();
         $this->post("/office/leave/{$leave->id}/decide", ['approve' => false])->assertSessionHasErrors('decision');
         $this->actingAs($staff)->get('/office/leave')->assertInertia(fn ($p) => $p->where('balances.0.remaining', 3)->where('balances.0.approved', 3));
+    }
+
+    public function test_dashboard_charts_count_the_right_people_and_tasks(): void
+    {
+        [$manager, $hr, $staff, $away] = [$this->person('Manager'), $this->person('HR'), $this->person(), $this->person()];
+        $this->person('Staff', ['deactivated_at' => now()]);
+        $active = User::active()->count();
+        $project = $this->project($manager, [$staff]);
+        $project->tasks()->create(['title' => 'One', 'number' => 1, 'status' => 'done', 'creator_id' => $manager->id]);
+        LeaveRequest::create(['user_id' => $away->id, 'leave_type_id' => LeaveType::first()->id, 'starts_on' => today(), 'ends_on' => today(), 'days' => 1, 'status' => 'approved']);
+
+        $this->actingAs($staff)->post('/office/attendance/in');
+        $this->get('/office')->assertInertia(fn ($p) => $p->where('taskStatus.done', 1)->where('team', null));
+        $this->actingAs($away)->get('/office')->assertInertia(fn ($p) => $p->count('taskStatus', 0));
+        $this->actingAs($hr)->get('/office')->assertInertia(fn ($p) => $p->where('team', ['present' => 1, 'leave' => 1, 'absent' => $active - 2]));
     }
 
     public function test_nobody_approves_their_own_spending(): void

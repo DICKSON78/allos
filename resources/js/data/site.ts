@@ -285,7 +285,6 @@ export const technologies: {
 ];
 
 export type Step = {
-    icon: IconName;
     title: string;
     text: string;
     points: { title: string; text: string }[];
@@ -294,7 +293,6 @@ export type Step = {
 
 export const steps: Step[] = [
     {
-        icon: 'Lightbulb',
         title: 'Discovery',
         text: 'We start by listening. Before any code is written, we learn how your organization works today and what has to improve.',
         points: [
@@ -314,7 +312,6 @@ export const steps: Step[] = [
         outputs: ['Requirements', 'Scope', 'Recommendation'],
     },
     {
-        icon: 'CalendarCheck',
         title: 'Planning',
         text: 'Next we turn the goal into a plan, so you know what will be delivered, when, and who is responsible.',
         points: [
@@ -334,7 +331,6 @@ export const steps: Step[] = [
         outputs: ['Timeline', 'Milestones', 'Risk list'],
     },
     {
-        icon: 'PenNib',
         title: 'Design',
         text: 'You see the system before it is built. Changing a screen at this stage takes minutes instead of weeks.',
         points: [
@@ -354,7 +350,6 @@ export const steps: Step[] = [
         outputs: ['Prototype', 'Screen designs', 'Data model'],
     },
     {
-        icon: 'Code',
         title: 'Development',
         text: 'Our engineers build in short stages. Every change is reviewed and tested before it reaches you.',
         points: [
@@ -374,7 +369,6 @@ export const steps: Step[] = [
         outputs: ['Working software', 'Automated tests', 'Staging access'],
     },
     {
-        icon: 'RocketLaunch',
         title: 'Launch & support',
         text: 'Going live is the start of daily use. We prepare your people, move the data and stay close afterwards.',
         points: [

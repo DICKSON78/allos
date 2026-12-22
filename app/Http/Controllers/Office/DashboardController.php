@@ -13,6 +13,7 @@ use App\Models\Meeting;
 use App\Models\Project;
 use App\Models\PurchaseRequest;
 use App\Models\Task;
+use App\Models\User;
 use App\Models\Visitor;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -31,6 +32,9 @@ class DashboardController extends Controller
                 ->orderByRaw('due_on IS NULL')->orderBy('due_on')->limit(6)->get(),
             'meetings' => Meeting::with('room:id,name')->visibleTo($user)->where('ends_at', '>=', now())->where('starts_at', '<', now()->addWeek())->orderBy('starts_at')->limit(5)->get(),
             'announcements' => Announcement::with('user:id,name')->orderByDesc('pinned')->latest('id')->limit(3)->get(),
+            'taskStatus' => Task::whereIn('project_id', Project::visibleTo($user)->where('status', '!=', 'archived')->select('id'))
+                ->groupBy('status')->selectRaw('status, count(*) as total')->pluck('total', 'status'),
+            'team' => $user->can('people.manage') ? $this->teamToday() : null,
             'stats' => array_filter([
                 'Active projects' => Project::visibleTo($user)->where('status', 'active')->count(),
                 'Open tasks' => Task::where('assignee_id', $user->id)->where('status', '!=', 'done')->count(),
@@ -42,5 +46,16 @@ class DashboardController extends Controller
                 'Visitors in office' => $user->can('office.manage') ? Visitor::whereNotNull('checked_in_at')->whereNull('checked_out_at')->count() : null,
             ], fn ($v) => $v !== null),
         ]);
+    }
+
+    /** @return array{present: int, leave: int, absent: int} */
+    private function teamToday(): array
+    {
+        $staff = User::active()->pluck('id');
+        $present = Attendance::whereDate('date', today())->whereIn('user_id', $staff)->pluck('user_id');
+        $leave = LeaveRequest::where('status', 'approved')->whereDate('starts_on', '<=', today())->whereDate('ends_on', '>=', today())
+            ->whereIn('user_id', $staff->diff($present))->distinct()->count('user_id');
+
+        return ['present' => $present->count(), 'leave' => $leave, 'absent' => $staff->count() - $present->count() - $leave];
     }
 }

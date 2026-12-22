@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
+import { DonutChart } from '@/components/donut';
 import { Icon } from '@/components/icon';
 import { Empty, PageHeader, Panel } from '@/components/office/ui';
 import { formatMoney } from '@/lib/format';
@@ -91,12 +92,30 @@ export default function Reports({
                         )}
                         {invoiced.map((i) => (
                             <div key={i.currency} className="mb-4 last:mb-0">
-                                <Bar
-                                    name={t('Paid of :total', {
-                                        total: formatMoney(i.total, i.currency),
-                                    })}
-                                    value={formatMoney(i.paid, i.currency)}
-                                    share={i.total ? i.paid / i.total : 0}
+                                <DonutChart
+                                    label={t('Invoiced')}
+                                    parts={[
+                                        {
+                                            name: t('Paid'),
+                                            value: i.paid,
+                                            text: formatMoney(
+                                                i.paid,
+                                                i.currency,
+                                            ),
+                                            color: '#2c3892',
+                                        },
+                                        {
+                                            name: t('Not paid yet'),
+                                            value: Math.max(0, i.total - i.paid),
+                                            text: formatMoney(
+                                                Math.max(0, i.total - i.paid),
+                                                i.currency,
+                                            ),
+                                            color: '#8fd0f2',
+                                        },
+                                    ]}
+                                    total={`${i.total ? Math.floor((i.paid / i.total) * 100) : 0}%`}
+                                    unit={t('paid')}
                                 />
                             </div>
                         ))}

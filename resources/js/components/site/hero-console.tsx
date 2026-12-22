@@ -1,5 +1,36 @@
+import { Donut } from '@/components/donut';
 import { Icon } from '@/components/icon';
+import type { IconName } from '@/components/icon';
 import { cn } from '@/lib/utils';
+
+const work = [
+    { name: 'Finance', value: 38, color: '#2c3892' },
+    { name: 'Projects', value: 27, color: '#109fe3' },
+    { name: 'People', value: 20, color: '#8fd0f2' },
+    { name: 'Assets', value: 15, color: '#d3e4f5' },
+];
+
+const menu: [IconName, string][] = [
+    ['SquaresFour', 'Overview'],
+    ['Wallet', 'Finance'],
+    ['Kanban', 'Projects'],
+    ['Users', 'People'],
+    ['Archive', 'Assets'],
+];
+
+const months = [
+    [46, 30],
+    [58, 38],
+    [52, 44],
+    [74, 50],
+    [68, 58],
+    [92, 66],
+];
+
+const requests: [string, string, string][] = [
+    ['Purchase request', 'Procurement', 'Approved'],
+    ['Leave request', 'People', 'In review'],
+];
 
 /** Illustration only, so it is hidden from assistive technology. */
 export function HeroConsole() {
@@ -8,171 +39,214 @@ export function HeroConsole() {
             aria-hidden="true"
             className="relative mx-auto h-[540px] w-[580px] shrink-0 origin-top-left"
         >
-            <div className="absolute top-8 left-8 h-[492px] w-[516px] overflow-hidden rounded-[2rem] bg-brand">
-                <svg
-                    viewBox="0 0 516 492"
-                    fill="none"
-                    stroke="#fff"
-                    className="size-full opacity-25"
-                >
-                    <path d="M52 40 210 104M168 312l-14 62 142 52 194-64M306 330l-10 96M154 374 20 420" />
-                    <circle cx="154" cy="374" r="5" fill="#fff" />
-                    <circle cx="296" cy="426" r="4" fill="#fff" />
-                </svg>
-            </div>
+            <Donut
+                parts={[
+                    { name: 'a', value: 46, color: '#2c3892' },
+                    { name: 'b', value: 30, color: '#109fe3' },
+                    { name: 'c', value: 24, color: '#c3e3f7' },
+                ]}
+                thickness={13}
+                className="absolute! top-0 right-0 w-[520px]"
+            />
 
-            <div className="absolute top-22 left-0 h-[282px] w-[524px] overflow-hidden rounded-2xl bg-white shadow-[0_24px_50px_-12px_#0b114740]">
-                <div className="flex h-10 items-center gap-2 border-b border-[#eef2f8] bg-mist px-4 text-xs text-body">
-                    {[0, 1, 2].map((i) => (
-                        <span
-                            key={i}
-                            className="size-2.5 rounded-full bg-[#cbd5e1]"
+            <div className="absolute top-[92px] left-0 flex h-[346px] w-[510px] overflow-hidden rounded-2xl bg-white text-ink shadow-[0_28px_60px_-16px_#0b114766]">
+                <div className="flex w-[112px] flex-col gap-1 bg-navy p-3 text-[11px] text-white/60">
+                    <p className="mb-3 flex items-center gap-1.5 px-1 pt-1 text-xs font-bold text-white">
+                        <Icon
+                            name="Infinity"
+                            size={20}
+                            weight="bold"
+                            className="text-cyan-brand"
                         />
+                        Allos
+                    </p>
+                    {menu.map(([icon, name], i) => (
+                        <p
+                            key={name}
+                            className={cn(
+                                'flex items-center gap-2 rounded-lg px-2 py-[7px]',
+                                i === 0 && 'bg-white/10 font-medium text-white',
+                            )}
+                        >
+                            <Icon name={icon} size={14} /> {name}
+                        </p>
                     ))}
-                    <span className="ml-3 font-medium">operations-console</span>
-                    <span className="ml-auto flex items-center gap-1.5 font-semibold text-cyan-brand">
+                    <p className="mt-auto flex items-center gap-1.5 px-2 pb-1 text-[10px]">
                         <span className="size-1.5 animate-pulse rounded-full bg-cyan-brand" />
                         Live
-                    </span>
-                </div>
-                <div className="flex h-[242px]">
-                    <div className="flex w-12 flex-col items-center gap-[21px] border-r border-[#eef2f8] pt-5 text-[15px] text-[#cbd5e1]">
-                        <Icon name="Gauge" className="text-brand" />
-                        <Icon name="Stack" />
-                        <Icon name="Database" />
-                        <Icon name="ShieldCheck" />
-                        <Icon name="GearSix" />
-                    </div>
-                    <div className="flex-1 p-4">
-                        <div className="grid grid-cols-3 gap-2.5">
-                            {[
-                                ['Active modules', 'Finance'],
-                                ['Integrations', 'Synced'],
-                                ['Security', 'Protected'],
-                            ].map(([label, value], i) => (
-                                <div
-                                    key={label}
-                                    className={cn(
-                                        'rounded-xl px-3 py-2.5',
-                                        i === 2
-                                            ? 'bg-brand text-white'
-                                            : 'bg-ice text-brand',
-                                    )}
-                                >
-                                    <p
-                                        className={cn(
-                                            'text-[10.5px]',
-                                            i < 2 && 'text-body',
-                                        )}
-                                    >
-                                        {label}
-                                    </p>
-                                    <p className="mt-1 text-lg leading-6 font-bold">
-                                        {value}
-                                    </p>
-                                </div>
-                            ))}
-                        </div>
-                        <div className="mt-3 rounded-xl border border-[#eef2f8] p-3">
-                            <div className="flex justify-between text-[11px]">
-                                <span className="font-semibold text-ink">
-                                    System throughput
-                                </span>
-                                <span className="text-[#94a3b8]">
-                                    Last 30 days
-                                </span>
-                            </div>
-                            <svg
-                                viewBox="0 0 416 72"
-                                fill="none"
-                                className="mt-2 w-full"
-                            >
-                                <defs>
-                                    <linearGradient
-                                        id="area"
-                                        x1="0"
-                                        y1="0"
-                                        x2="0"
-                                        y2="1"
-                                    >
-                                        <stop
-                                            stopColor="#109fe3"
-                                            stopOpacity=".35"
-                                        />
-                                        <stop
-                                            offset="1"
-                                            stopColor="#109fe3"
-                                            stopOpacity="0"
-                                        />
-                                    </linearGradient>
-                                </defs>
-                                <path
-                                    d="M0 56c40-6 60-2 90-12 40-14 60-22 110-18 40 6 60-8 100-14 50 8 70-14 116-10v70H0Z"
-                                    fill="url(#area)"
-                                />
-                                <path
-                                    d="M0 56c40-6 60-2 90-12 40-14 60-22 110-18 40 6 60-8 100-14 50 8 70-14 116-10"
-                                    stroke="#109fe3"
-                                    strokeWidth="2.5"
-                                />
-                                <path
-                                    d="M0 64c40-4 70 0 110-8 40-10 70-10 130-14 60-8 100-4 176-16"
-                                    stroke="#2c3892"
-                                    strokeOpacity=".6"
-                                    strokeWidth="2"
-                                    strokeDasharray="6 5"
-                                />
-                            </svg>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div className="absolute top-0 right-0 w-56 rounded-2xl bg-white p-4 shadow-[0_16px_36px_-10px_#0b114733]">
-                <div className="flex items-center gap-3">
-                    <span className="grid size-10 place-items-center rounded-xl bg-ice text-brand">
-                        <Icon name="ShieldCheck" />
-                    </span>
-                    <div>
-                        <p className="text-xs font-semibold text-ink">
-                            Data Protection
-                        </p>
-                        <p className="text-[11px] text-body">
-                            Encryption enabled
-                        </p>
-                    </div>
-                </div>
-                <div className="mt-3 h-1.5 rounded-full bg-ice">
-                    <div className="h-full w-[86%] rounded-full bg-cyan-brand" />
-                </div>
-            </div>
-
-            <div className="absolute bottom-3 left-0 w-64 rounded-2xl bg-white p-4 shadow-[0_16px_36px_-10px_#0b114733]">
-                <p className="flex items-center gap-2 text-xs font-semibold">
-                    <Icon name="Plugs" className="text-cyan-brand" /> API Gateway
-                </p>
-                <div className="mt-3 flex items-center gap-1.5 text-[10px] font-bold text-brand">
-                    <span className="rounded-md bg-ice px-2 py-1.5">ERP</span>
-                    <span className="flex-1 border-t-2 border-dashed border-cyan-brand/50" />
-                    <span className="grid size-8 place-items-center rounded-lg bg-brand text-white">
-                        <Icon name="Infinity" className="text-xs" />
-                    </span>
-                    <span className="flex-1 border-t-2 border-dashed border-cyan-brand/50" />
-                    <span className="rounded-md bg-ice px-2 py-1.5">CRM</span>
-                </div>
-            </div>
-
-            <div className="absolute right-4 bottom-0 flex items-center gap-3 rounded-2xl bg-navy py-3 pr-5 pl-3 text-white shadow-[0_16px_36px_-10px_#0b114780]">
-                <span className="grid size-9 place-items-center rounded-lg bg-white/10 text-cyan-brand">
-                    <Icon name="Cloud" />
-                </span>
-                <div>
-                    <p className="text-xs font-semibold">Cloud Deployment</p>
-                    <p className="flex items-center gap-1.5 text-[11px] text-white/60">
-                        <span className="size-1.5 rounded-full bg-cyan-brand" />
-                        Running smoothly
                     </p>
                 </div>
+
+                <div className="flex-1 bg-mist p-3.5">
+                    <div className="flex items-center justify-between">
+                        <p className="text-sm font-bold">Operations overview</p>
+                        <span className="grid size-6 place-items-center rounded-md bg-white text-xs text-brand">
+                            <Icon name="Bell" />
+                        </span>
+                    </div>
+
+                    <div className="mt-3 grid grid-cols-[1.18fr_1fr] gap-2.5">
+                        <div className="rounded-xl bg-white p-3">
+                            <p className="text-[11px] font-semibold">
+                                Work by department
+                            </p>
+                            <div className="mt-2.5 flex items-center gap-3">
+                                <Donut
+                                    parts={work}
+                                    thickness={17}
+                                    className="w-[98px]"
+                                >
+                                    <Icon
+                                        name="Stack"
+                                        size={22}
+                                        className="text-brand"
+                                    />
+                                </Donut>
+                                <ul className="space-y-1.5 text-[10px] text-body">
+                                    {work.map((w) => (
+                                        <li
+                                            key={w.name}
+                                            className="flex items-center gap-1.5"
+                                        >
+                                            <span
+                                                className="size-2 rounded-[3px]"
+                                                style={{ background: w.color }}
+                                            />
+                                            {w.name}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        </div>
+                        <div className="flex flex-col rounded-xl bg-white p-3">
+                            <p className="text-[11px] font-semibold">
+                                Plan and actual
+                            </p>
+                            <div className="mt-3 mr-9 flex flex-1 items-end justify-between border-b border-[#dfe6f0]">
+                                {months.map(([plan, actual], i) => (
+                                    <span
+                                        key={i}
+                                        className="flex h-full items-end gap-0.5"
+                                    >
+                                        <span
+                                            className="w-1.5 rounded-t-[3px] bg-[#c3e3f7]"
+                                            style={{ height: `${plan}%` }}
+                                        />
+                                        <span
+                                            className="w-1.5 rounded-t-[3px] bg-brand"
+                                            style={{ height: `${actual}%` }}
+                                        />
+                                    </span>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="mt-2.5 rounded-xl bg-white p-3">
+                        <p className="text-[11px] font-semibold">
+                            Latest requests
+                        </p>
+                        {requests.map(([name, team, state], i) => (
+                            <div
+                                key={name}
+                                className="mt-2 flex items-center gap-2 border-t border-[#eef2f8] pt-2 text-[10.5px]"
+                            >
+                                <span className="grid size-6 place-items-center rounded-md bg-ice text-cyan-brand">
+                                    <Icon
+                                        name={
+                                            i ? 'CalendarCheck' : 'ShoppingCart'
+                                        }
+                                        size={13}
+                                    />
+                                </span>
+                                <span>
+                                    <span className="block font-medium">
+                                        {name}
+                                    </span>
+                                    <span className="text-[9.5px] text-body">
+                                        {team}
+                                    </span>
+                                </span>
+                                <span
+                                    className={cn(
+                                        'mr-14 ml-auto rounded-full px-2 py-0.5 text-[9.5px] font-semibold',
+                                        i
+                                            ? 'bg-ice text-brand'
+                                            : 'bg-brand text-white',
+                                    )}
+                                >
+                                    {state}
+                                </span>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </div>
+
+            <div className="absolute -right-7 bottom-0 h-[318px] w-[158px] rounded-[28px] bg-navy p-[7px] shadow-[0_28px_50px_-14px_#0b114799]">
+                <div className="flex h-full flex-col rounded-[22px] bg-white px-3 pt-2.5 pb-2 text-ink">
+                    <span className="mx-auto h-1 w-9 rounded-full bg-navy/80" />
+                    <p className="mt-3 text-[13px] font-bold">My day</p>
+                    <Donut
+                        parts={[
+                            { name: 'Done', value: 72, color: '#109fe3' },
+                            { name: 'Left', value: 28, color: '#e1eef9' },
+                        ]}
+                        thickness={12}
+                        className="mx-auto mt-2 w-[92px]"
+                    >
+                        <Icon
+                            name="CheckCircle"
+                            size={26}
+                            className="mx-auto text-brand"
+                        />
+                        <span className="text-[9.5px] font-medium">
+                            On track
+                        </span>
+                    </Donut>
+                    <ul className="mt-3 space-y-1.5 text-[10px]">
+                        {['Site visit', 'Approve invoice', 'Team meeting'].map(
+                            (x, i) => (
+                                <li
+                                    key={x}
+                                    className="flex items-center gap-1.5 rounded-lg bg-mist px-2 py-1.5"
+                                >
+                                    <span
+                                        className={cn(
+                                            'grid size-3.5 place-items-center rounded-full border text-[8px]',
+                                            i < 2
+                                                ? 'border-cyan-brand bg-cyan-brand text-white'
+                                                : 'border-[#b9c7da]',
+                                        )}
+                                    >
+                                        {i < 2 && <Icon name="Check" />}
+                                    </span>
+                                    {x}
+                                </li>
+                            ),
+                        )}
+                    </ul>
+                    <p className="mt-auto flex justify-around border-t border-[#eef2f8] pt-2 text-[15px] text-[#a9b8cc]">
+                        <Icon name="SquaresFour" className="text-brand" />
+                        <Icon name="ChatsCircle" />
+                        <Icon name="Bell" />
+                        <Icon name="Users" />
+                    </p>
+                </div>
+            </div>
+
+            <div className="absolute bottom-[34px] left-9 flex items-center gap-3 rounded-2xl bg-brand py-3 pr-5 pl-3 text-white shadow-[0_18px_36px_-12px_#0b114780]">
+                <span className="grid size-10 place-items-center rounded-xl bg-white/15 text-xl">
+                    <Icon name="ShieldCheck" />
+                </span>
+                <span>
+                    <span className="block text-xs font-semibold">
+                        Data protected
+                    </span>
+                    <span className="text-[11px] text-white/75">
+                        Encrypted and backed up
+                    </span>
+                </span>
             </div>
         </div>
     );

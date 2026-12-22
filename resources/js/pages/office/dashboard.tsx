@@ -1,4 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
+import { DonutChart } from '@/components/donut';
 import type { IconName } from '@/components/icon';
 import {
     ActionButton,
@@ -9,7 +10,7 @@ import {
     Status,
 } from '@/components/office/ui';
 import { formatDate, formatDateTime, formatTime, isoDate } from '@/lib/format';
-import { t } from '@/lib/i18n';
+import { label, t } from '@/lib/i18n';
 import type { Meeting, Person, Task } from '@/types/office';
 
 type Props = {
@@ -26,7 +27,17 @@ type Props = {
         user: Person;
         created_at: string;
     }[];
+    taskStatus: Record<string, number>;
+    team: { present: number; leave: number; absent: number } | null;
     stats: Record<string, number>;
+};
+
+/** Work gets darker as it moves towards done. */
+const stages = {
+    todo: '#d3e0ee',
+    in_progress: '#8fd0f2',
+    review: '#109fe3',
+    done: '#2c3892',
 };
 
 const tiles: Record<string, [IconName, string]> = {
@@ -45,9 +56,17 @@ export default function Dashboard({
     tasks,
     meetings,
     announcements,
+    taskStatus,
+    team,
     stats,
 }: Props) {
     const { user } = usePage().props.auth;
+    const taskParts = Object.entries(stages).map(([status, color]) => ({
+        name: label(status),
+        value: taskStatus[status] ?? 0,
+        color,
+    }));
+    const taskTotal = taskParts.reduce((sum, p) => sum + p.value, 0);
 
     return (
         <>
@@ -96,52 +115,92 @@ export default function Dashboard({
             </div>
 
             <div className="mt-5 grid items-start gap-5 xl:grid-cols-2">
-                <Panel
-                    title={t('My next tasks')}
-                    icon="ListChecks"
-                    actions={
-                        <Link
-                            href="/office/my-tasks"
-                            className="text-xs font-semibold text-(--o-primary-dark)"
-                        >
-                            {t('View all')}
-                        </Link>
-                    }
-                >
-                    {tasks.length === 0 && (
-                        <Empty message={t('You have no open tasks.')} />
-                    )}
-                    <ul className="divide-y divide-(--o-border)">
-                        {tasks.map((task) => (
-                            <li key={task.id}>
-                                <Link
-                                    href={`/office/tasks/${task.id}`}
-                                    className="flex items-center gap-3 py-3 hover:text-(--o-primary)"
-                                >
-                                    <span className="min-w-0 flex-1">
-                                        <span className="block truncate font-medium">
-                                            {task.title}
-                                        </span>
-                                        <span
-                                            className={
-                                                task.due_on &&
-                                                task.due_on < isoDate()
-                                                    ? 'text-xs text-(--o-danger)'
-                                                    : 'text-xs text-(--o-muted)'
-                                            }
-                                        >
-                                            {task.project?.name}
-                                            {task.due_on &&
-                                                ` · ${formatDate(task.due_on)}`}
-                                        </span>
-                                    </span>
-                                    <Status value={task.status} />
-                                </Link>
-                            </li>
-                        ))}
-                    </ul>
-                </Panel>
                 <div className="grid gap-5">
+                    <Panel title={t('Project tasks by status')} icon="Kanban">
+                        {taskTotal === 0 ? (
+                            <Empty message={t('No tasks in your projects yet.')} />
+                        ) : (
+                            <DonutChart
+                                label={t('Project tasks by status')}
+                                parts={taskParts}
+                                total={taskTotal}
+                                unit={t('tasks')}
+                            />
+                        )}
+                    </Panel>
+                    <Panel
+                        title={t('My next tasks')}
+                        icon="ListChecks"
+                        actions={
+                            <Link
+                                href="/office/my-tasks"
+                                className="text-xs font-semibold text-(--o-primary-dark)"
+                            >
+                                {t('View all')}
+                            </Link>
+                        }
+                    >
+                        {tasks.length === 0 && (
+                            <Empty message={t('You have no open tasks.')} />
+                        )}
+                        <ul className="divide-y divide-(--o-border)">
+                            {tasks.map((task) => (
+                                <li key={task.id}>
+                                    <Link
+                                        href={`/office/tasks/${task.id}`}
+                                        className="flex items-center gap-3 py-3 hover:text-(--o-primary)"
+                                    >
+                                        <span className="min-w-0 flex-1">
+                                            <span className="block truncate font-medium">
+                                                {task.title}
+                                            </span>
+                                            <span
+                                                className={
+                                                    task.due_on &&
+                                                    task.due_on < isoDate()
+                                                        ? 'text-xs text-(--o-danger)'
+                                                        : 'text-xs text-(--o-muted)'
+                                                }
+                                            >
+                                                {task.project?.name}
+                                                {task.due_on &&
+                                                    ` · ${formatDate(task.due_on)}`}
+                                            </span>
+                                        </span>
+                                        <Status value={task.status} />
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                    </Panel>
+                </div>
+                <div className="grid gap-5">
+                    {team && (
+                        <Panel title={t('Team today')} icon="Users">
+                            <DonutChart
+                                label={t('Team today')}
+                                parts={[
+                                    {
+                                        name: t('Checked in'),
+                                        value: team.present,
+                                        color: '#2c3892',
+                                    },
+                                    {
+                                        name: t('On leave'),
+                                        value: team.leave,
+                                        color: '#109fe3',
+                                    },
+                                    {
+                                        name: t('Not checked in'),
+                                        value: team.absent,
+                                        color: '#d3e0ee',
+                                    },
+                                ]}
+                                total={team.present + team.leave + team.absent}
+                                unit={t('people')}
+                            />
+                        </Panel>
+                    )}
                     <Panel title={t('Meetings this week')} icon="CalendarBlank">
                         {meetings.length === 0 && (
                             <Empty

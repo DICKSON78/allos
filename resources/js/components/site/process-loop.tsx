@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Icon } from '@/components/icon';
+import { StepScene } from '@/components/site/step-scenes';
 import { steps } from '@/data/site';
 import { cn } from '@/lib/utils';
 
@@ -30,19 +30,27 @@ export function ProcessLoop() {
                         aria-hidden="true"
                         className="absolute inset-0 size-full overflow-visible"
                     >
-                        <path d={loop} stroke="#d5e3f2" strokeWidth="5" />
+                        <path d={loop} stroke="#d5e3f2" strokeWidth="9" />
                         {active > 0 && (
                             <path
                                 d={loop}
                                 pathLength={100}
                                 stroke="#109fe3"
-                                strokeWidth="5"
+                                strokeWidth="9"
                                 style={{
                                     strokeDasharray: `${places[active].done} 100`,
                                 }}
                                 className="transition-[stroke-dasharray] duration-700"
                             />
                         )}
+                        <path
+                            d={loop}
+                            stroke="#fff"
+                            strokeWidth="1"
+                            strokeDasharray="4 4"
+                            strokeLinecap="round"
+                            className="process-road"
+                        />
                     </svg>
                     {steps.map((s, i) => {
                         const { x, y } = places[i];
@@ -55,26 +63,26 @@ export function ProcessLoop() {
                                 aria-label={`Step ${i + 1}: ${s.title}`}
                                 onClick={() => setActive(i)}
                                 style={{ left: `${x / 2}%`, top: `${y}%` }}
-                                className="group absolute -translate-x-1/2 -translate-y-1/2 rounded-full"
+                                className="group absolute w-1/4 -translate-x-1/2 -translate-y-1/2 rounded-2xl"
                             >
                                 <span
                                     className={cn(
-                                        'grid size-12 place-items-center rounded-full border-2 text-xl transition sm:size-[72px] sm:text-3xl',
+                                        'block rounded-xl border-2 bg-white p-1.5 transition sm:rounded-2xl sm:p-2.5',
                                         i === active
-                                            ? 'border-brand bg-brand text-white'
+                                            ? 'scale-110 border-brand shadow-[0_16px_30px_-12px_#0b114766]'
                                             : i < active
-                                              ? 'border-cyan-brand bg-white text-cyan-brand'
-                                              : 'border-[#d5e3f2] bg-white text-brand group-hover:border-cyan-brand',
+                                              ? 'border-cyan-brand'
+                                              : 'border-[#d5e3f2] group-hover:border-cyan-brand',
                                     )}
                                 >
-                                    <Icon name={s.icon} />
+                                    <StepScene step={i} />
                                 </span>
                                 <span
                                     className={cn(
                                         'absolute left-1/2 -translate-x-1/2 text-xs font-medium whitespace-nowrap sm:text-base',
                                         y < 50
-                                            ? 'bottom-full mb-2'
-                                            : 'top-full mt-2',
+                                            ? 'bottom-full mb-3 sm:mb-4'
+                                            : 'top-full mt-3 sm:mt-4',
                                         i === active
                                             ? 'font-semibold text-brand'
                                             : 'text-body',

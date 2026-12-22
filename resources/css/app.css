@@ -106,3 +106,19 @@
         linear-gradient(90deg, var(--grid, #2c38920d) 1px, transparent 1px);
     background-size: 44px 44px;
 }
+
+/* Dashes that travel along a line in the illustrations */
+.data-flow {
+    animation: dash-move 1.2s linear infinite;
+}
+
+.process-road {
+    --dash: -8;
+    animation: dash-move 1.6s linear infinite;
+}
+
+@keyframes dash-move {
+    to {
+        stroke-dashoffset: var(--dash, -12);
+    }
+}
