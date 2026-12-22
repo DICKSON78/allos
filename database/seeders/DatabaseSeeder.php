@@ -8,7 +8,7 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->call(OfficeSeeder::class);
+        $this->call([OfficeSeeder::class, PortfolioSeeder::class]);
 
         if (app()->isLocal()) {
             $this->call(DemoSeeder::class);

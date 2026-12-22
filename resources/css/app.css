@@ -1,19 +1,19 @@
 @import 'tailwindcss';
 
 @import 'tw-animate-css';
-@import '@fontsource/poppins/latin-400.css';
-@import '@fontsource/poppins/latin-500.css';
-@import '@fontsource/poppins/latin-600.css';
-@import '@fontsource/poppins/latin-700.css';
+@import '@fontsource-variable/outfit';
 @import './office.css' layer(components);
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 
 
+/* Stacked sections only hold their place when a whole card fits on the screen */
+@custom-variant tall (@media (min-height: 700px));
+
 @theme {
     --font-sans:
-        'Poppins', ui-sans-serif, system-ui, sans-serif,
+        'Outfit Variable', ui-sans-serif, system-ui, sans-serif,
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
 
@@ -108,4 +108,28 @@
         linear-gradient(var(--grid, #2c38920d) 1px, transparent 1px),
         linear-gradient(90deg, var(--grid, #2c38920d) 1px, transparent 1px);
     background-size: 44px 44px;
+}
+
+/* Process steps: the icon and the step number take turns */
+.step-icon {
+    opacity: 0;
+    animation: step-swap 6s ease-in-out infinite;
+}
+
+.step-number {
+    animation: step-swap 6s ease-in-out -3s infinite;
+}
+
+@keyframes step-swap {
+    0%,
+    42% {
+        opacity: 1;
+    }
+    50%,
+    92% {
+        opacity: 0;
+    }
+    100% {
+        opacity: 1;
+    }
 }

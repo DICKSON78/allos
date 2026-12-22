@@ -8,18 +8,15 @@ import {
     Container,
     Eyebrow,
     Infinity,
+    SectionTitle,
 } from '@/components/site/ui';
 import type { IconName } from '@/components/icon';
-import { ProjectCards } from '@/components/site/project-cards';
 import type { ProjectSummary } from '@/components/site/project-cards';
-import { TechLogo } from '@/components/site/tech-logo';
-import {
-    industries,
-    principles,
-    reasons,
-    services,
-    technologies,
-} from '@/data/site';
+import { CaseStudies } from '@/components/site/case-studies';
+import { DomainGrid } from '@/components/site/domain-grid';
+import { Process } from '@/components/site/process';
+import { TechGrid } from '@/components/site/tech-grid';
+import { principles, reasons, services } from '@/data/site';
 import { cn } from '@/lib/utils';
 
 export default function Home({ projects }: { projects: ProjectSummary[] }) {
@@ -29,9 +26,11 @@ export default function Home({ projects }: { projects: ProjectSummary[] }) {
             <Hero />
             <WhoWeAre />
             <Services />
+            <Domains />
             <WhyAllos />
             <Featured />
-            <Projects projects={projects} />
+            <Process />
+            <CaseStudies projects={projects} />
             <Technologies />
             <CallToAction />
         </>
@@ -128,25 +127,6 @@ function WhoWeAre() {
                     </div>
                 </div>
                 <Principles className="mt-16" />
-                <div className="mt-14 flex flex-col gap-5 rounded-2xl bg-mist p-6 lg:flex-row lg:items-center">
-                    <p className="shrink-0 text-sm font-semibold text-brand">
-                        Built for organizations across:
-                    </p>
-                    <ul className="flex flex-wrap gap-2.5">
-                        {industries.map((i) => (
-                            <li
-                                key={i.id}
-                                className="flex items-center gap-2 rounded-full border border-[#e2e8f0] bg-white px-4 py-2 text-sm text-body"
-                            >
-                                <Icon
-                                    name={i.icon}
-                                    className="text-cyan-brand"
-                                />
-                                {i.title}
-                            </li>
-                        ))}
-                    </ul>
-                </div>
             </Container>
         </section>
     );
@@ -508,28 +488,16 @@ function CornerLink({ href, label }: { href: string; label: string }) {
     );
 }
 
-/** Appears as soon as the office publishes a project. */
-function Projects({ projects }: { projects: ProjectSummary[] }) {
-    if (projects.length === 0) {
-        return null;
-    }
-
+function Domains() {
     return (
-        <section className="bg-white pt-20 lg:pt-28">
+        <section className="bg-white py-20 lg:py-28">
             <Container>
-                <div className="flex flex-wrap items-end justify-between gap-6">
-                    <div>
-                        <Eyebrow>Our projects</Eyebrow>
-                        <h2 className="mt-4 text-4xl font-bold tracking-tight text-brand sm:text-[42px] sm:leading-[1.25]">
-                            Work we have delivered
-                        </h2>
-                    </div>
-                    <ButtonLink href="/projects" variant="outline" size="sm">
-                        View all projects <Icon name="ArrowRight" />
-                    </ButtonLink>
-                </div>
+                <SectionTitle eyebrow="Industries">
+                    Technology that fits <br />
+                    the work you do
+                </SectionTitle>
                 <div className="mt-12">
-                    <ProjectCards projects={projects} />
+                    <DomainGrid />
                 </div>
             </Container>
         </section>
@@ -538,45 +506,15 @@ function Projects({ projects }: { projects: ProjectSummary[] }) {
 
 function Technologies() {
     return (
-        <section className="bg-white pt-20 lg:pt-28">
+        <section className="bg-[#f7f7f7] py-20 lg:py-28">
             <Container>
-                <div className="flex flex-wrap items-end justify-between gap-6">
-                    <div>
-                        <Eyebrow>Technologies</Eyebrow>
-                        <h2 className="mt-4 text-4xl font-bold tracking-tight text-brand sm:text-[42px] sm:leading-[1.25]">
-                            What we build with
-                        </h2>
-                    </div>
-                    <ArrowLink href="/technologies">
-                        See how we use them
-                    </ArrowLink>
+                <SectionTitle eyebrow="Technologies">
+                    What we build with
+                </SectionTitle>
+                <div className="mt-8">
+                    <TechGrid />
                 </div>
-                <ul className="mt-12 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-                    {technologies
-                        .flatMap((x) => x.items)
-                        .filter((x) => onHome.includes(x.logo))
-                        .map((x) => (
-                            <li key={x.logo}>
-                                <TechLogo {...x} />
-                            </li>
-                        ))}
-                </ul>
             </Container>
         </section>
     );
 }
-
-const onHome = [
-    'php',
-    'openjdk',
-    'typescript',
-    'laravel',
-    'springboot',
-    'react',
-    'tailwindcss',
-    'mysql',
-    'postgresql',
-    'docker',
-    'git',
-    'linux',
-];

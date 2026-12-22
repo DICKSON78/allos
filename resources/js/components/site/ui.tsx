@@ -25,6 +25,37 @@ export function Eyebrow({ children }: { children: ReactNode }) {
     );
 }
 
+export function SectionTitle({
+    eyebrow,
+    children,
+    light,
+}: {
+    eyebrow: string;
+    children: ReactNode;
+    light?: boolean;
+}) {
+    return (
+        <div className="text-center">
+            <p
+                className={cn(
+                    'text-sm font-semibold tracking-[0.12em] uppercase',
+                    light ? 'text-white/75' : 'text-cyan-brand',
+                )}
+            >
+                {eyebrow}
+            </p>
+            <h2
+                className={cn(
+                    'mt-2 text-[32px] leading-[1.2] font-semibold sm:text-[38px]',
+                    light ? 'text-white' : 'text-ink',
+                )}
+            >
+                {children}
+            </h2>
+        </div>
+    );
+}
+
 const buttonStyles = {
     primary:
         'bg-brand text-white hover:bg-[#232d78]',

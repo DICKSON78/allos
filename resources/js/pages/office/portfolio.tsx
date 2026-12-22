@@ -17,12 +17,14 @@ type Project = {
     summary: string;
     body: string | null;
     technologies: string[];
+    services: string[] | null;
+    color: string;
     url: string | null;
     image_url: string | null;
     published_at: string | null;
 };
 
-const fields: FieldDef[] = [
+const fieldsFor = (colors: Record<string, string>): FieldDef[] => [
     { name: 'title', label: 'Title', required: true },
     {
         name: 'client',
@@ -46,6 +48,29 @@ const fields: FieldDef[] = [
         placeholder: 'Laravel, React, MySQL',
         hint: 'Separate them with commas.',
     },
+    {
+        name: 'services',
+        label: 'What we did',
+        placeholder: 'UI/UX Design, Web Application',
+        hint: 'Separate them with commas.',
+    },
+    {
+        name: 'color',
+        label: 'Card colour',
+        type: 'select',
+        half: true,
+        options: Object.entries(colors).map(([id, name]) => ({
+            id,
+            name: t(name),
+        })),
+    },
+    {
+        name: 'logo',
+        label: 'Client logo',
+        type: 'file',
+        half: true,
+        hint: 'A white or light logo works best.',
+    },
     { name: 'url', label: 'Link', type: 'url', placeholder: 'https://' },
     {
         name: 'image',
@@ -56,7 +81,15 @@ const fields: FieldDef[] = [
     { name: 'published', label: 'Show on the website', type: 'checkbox' },
 ];
 
-export default function Portfolio({ projects }: { projects: Project[] }) {
+export default function Portfolio({
+    projects,
+    colors,
+}: {
+    projects: Project[];
+    colors: Record<string, string>;
+}) {
+    const fields = fieldsFor(colors);
+
     return (
         <>
             <PageHeader
@@ -135,6 +168,8 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
                                         summary: p.summary,
                                         body: p.body,
                                         technologies: p.technologies.join(', '),
+                                        services: (p.services ?? []).join(', '),
+                                        color: p.color,
                                         url: p.url,
                                         published: !!p.published_at,
                                     }}

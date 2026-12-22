@@ -11,7 +11,7 @@ importers:
       '@dnd-kit/core':
         specifier: ^6.3.1
         version: 6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@fontsource/poppins':
+      '@fontsource-variable/outfit':
         specifier: ^5.3.1
         version: 5.3.1
       '@inertiajs/react':
@@ -121,8 +121,8 @@ packages:
     peerDependencies:
       react: '>=16.8.0'
 
-  '@fontsource/poppins@5.3.1':
-    resolution: {integrity: sha512-sH7ktN6Hs8VatX6SgvQCVDXk3HonZZNMPhjJT3PaY/4qhzDWKDcqydQG/550sqbjiSLrEqHTsr0EnAT+zcgq/A==}
+  '@fontsource-variable/outfit@5.3.1':
+    resolution: {integrity: sha512-o4c2iq5H9aqz5Rwq+JIG+HWDWms24n1FBPsAFp8r5a02iez7e6OYfv5bjpopzeDEhm+UC2k4azdkyMyFlLNfxg==}
 
   '@inertiajs/core@3.12.0':
     resolution: {integrity: sha512-lYJ/6LBHZaLfkUfClIlu01uYtBvaJcwopypMTiqTndlO29nK2WhCW4CaFPlpA2CsXz7xm0ZqwSAVdQC2v7fJYw==}
@@ -1213,7 +1213,7 @@ snapshots:
       react: 19.3.1
       tslib: 2.9.1
 
-  '@fontsource/poppins@5.3.1': {}
+  '@fontsource-variable/outfit@5.3.1': {}
 
   '@inertiajs/core@3.12.0':
     dependencies:

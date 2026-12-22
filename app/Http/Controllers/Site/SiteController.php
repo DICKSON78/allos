@@ -36,7 +36,7 @@ class SiteController extends Controller
         $page = $request->route()->getName();
         [$title, $description] = self::PAGES[$page];
 
-        $props = $page === 'home' ? ['projects' => $this->portfolio()->limit(3)->get()] : [];
+        $props = $page === 'home' ? ['projects' => $this->portfolio()->limit(5)->get()] : [];
 
         return Inertia::render("site/{$page}", $props)->withViewData(['title' => $title, 'description' => $description]);
     }
@@ -65,7 +65,7 @@ class SiteController extends Controller
     {
         $project = PortfolioProject::published()->where('slug', $slug)->firstOrFail();
 
-        return Inertia::render('site/project', ['project' => $project->only('title', 'client', 'category', 'summary', 'body', 'technologies', 'url', 'image_url')])
+        return Inertia::render('site/project', ['project' => $project->only('title', 'client', 'category', 'summary', 'body', 'services', 'technologies', 'url', 'image_url')])
             ->withViewData(['title' => $project->title, 'description' => $project->summary]);
     }
 
@@ -87,7 +87,7 @@ class SiteController extends Controller
     /** @return Builder<PortfolioProject> */
     private function portfolio(): Builder
     {
-        return PortfolioProject::published()->select('id', 'title', 'slug', 'category', 'summary', 'technologies', 'image')->latest('published_at');
+        return PortfolioProject::published()->select('id', 'title', 'slug', 'client', 'category', 'summary', 'technologies', 'services', 'color', 'image', 'logo')->latest('published_at');
     }
 
     public function contact(Request $request): RedirectResponse

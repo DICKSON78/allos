@@ -153,6 +153,18 @@ export const industries: (Omit<Topic, 'points'>)[] = [
         text: 'Information management and web platforms for institutions, staff and learners.',
     },
     {
+        id: 'healthcare',
+        icon: 'Heartbeat',
+        title: 'Healthcare',
+        text: 'Records, scheduling and reporting systems that keep sensitive information protected.',
+    },
+    {
+        id: 'agriculture',
+        icon: 'Tractor',
+        title: 'Agriculture',
+        text: 'Stock, distribution and data collection systems for producers and suppliers.',
+    },
+    {
         id: 'enterprise',
         icon: 'Briefcase',
         title: 'Corporate & Enterprise',
@@ -261,7 +273,7 @@ export const technologies: {
         ],
     },
     {
-        group: 'Delivery',
+        group: 'DevOps',
         text: 'Tools that make every change traceable and every release repeatable.',
         items: [
             { name: 'Docker', logo: 'docker' },
@@ -269,5 +281,122 @@ export const technologies: {
             { name: 'GitHub', logo: 'github' },
             { name: 'Linux', logo: 'linux' },
         ],
+    },
+];
+
+export type Step = {
+    icon: IconName;
+    title: string;
+    text: string;
+    points: { title: string; text: string }[];
+    result: string;
+    outputs: string[];
+};
+
+export const steps: Step[] = [
+    {
+        icon: 'Lightbulb',
+        title: 'Discovery',
+        text: 'We start by listening. Before any code is written, we learn how your organization works today and what has to improve.',
+        points: [
+            {
+                title: 'Understand the work',
+                text: 'We talk to the people who will use the system and follow the steps they take now.',
+            },
+            {
+                title: 'Agree on the goal',
+                text: 'Together we decide what success looks like and how it will be measured.',
+            },
+            {
+                title: 'Choose the approach',
+                text: 'We compare the options and recommend one that fits your budget and existing systems.',
+            },
+        ],
+        result: 'A shared picture of the problem, written in plain language, that everyone can agree on.',
+        outputs: ['Requirements', 'Scope', 'Recommendation'],
+    },
+    {
+        icon: 'MapPin',
+        title: 'Planning',
+        text: 'Next we turn the goal into a plan, so you know what will be delivered, when, and who is responsible.',
+        points: [
+            {
+                title: 'Milestones',
+                text: 'The work is divided into stages, each ending with something you can see and try.',
+            },
+            {
+                title: 'People and roles',
+                text: 'We name the team on both sides and agree on how decisions are made.',
+            },
+            {
+                title: 'Risks',
+                text: 'Data, integrations and deadlines that could cause trouble are dealt with early.',
+            },
+        ],
+        result: 'A schedule you can follow, with clear milestones and one point of contact.',
+        outputs: ['Timeline', 'Milestones', 'Risk list'],
+    },
+    {
+        icon: 'PenNib',
+        title: 'Design',
+        text: 'You see the system before it is built. Changing a screen at this stage takes minutes instead of weeks.',
+        points: [
+            {
+                title: 'User journeys',
+                text: 'We map each task from start to finish and remove the steps nobody needs.',
+            },
+            {
+                title: 'Screens and prototype',
+                text: 'You click through the main screens on a computer and on a phone.',
+            },
+            {
+                title: 'Architecture',
+                text: 'We design the data model, access rules and integrations alongside the screens.',
+            },
+        ],
+        result: 'Screens your team has tried and approved, and a technical design to build from.',
+        outputs: ['Prototype', 'Screen designs', 'Data model'],
+    },
+    {
+        icon: 'Code',
+        title: 'Development',
+        text: 'Our engineers build in short stages. Every change is reviewed and tested before it reaches you.',
+        points: [
+            {
+                title: 'Build in stages',
+                text: 'Working features arrive regularly, so feedback comes while it is still easy to use.',
+            },
+            {
+                title: 'Review and test',
+                text: 'Changes are checked by another engineer and by automated tests.',
+            },
+            {
+                title: 'Secure by default',
+                text: 'Access control and data protection are part of the code from the first day.',
+            },
+        ],
+        result: 'A tested system on a staging server, ready for your team to try with real work.',
+        outputs: ['Working software', 'Automated tests', 'Staging access'],
+    },
+    {
+        icon: 'RocketLaunch',
+        title: 'Launch and support',
+        text: 'Going live is the start of daily use. We prepare your people, move the data and stay close afterwards.',
+        points: [
+            {
+                title: 'Move to live',
+                text: 'Data is transferred and checked, and the release is planned around your working hours.',
+            },
+            {
+                title: 'Train the team',
+                text: 'Users and administrators learn the system on their own tasks.',
+            },
+            {
+                title: 'Maintain and improve',
+                text: 'We monitor the system, fix problems and add what your organization needs next.',
+            },
+        ],
+        result: 'A live system, people who know how to use it, and a team to call.',
+        outputs: ['Live system', 'Training', 'Documentation', 'Support'],
     },
 ];

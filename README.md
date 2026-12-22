@@ -16,7 +16,7 @@ PHP 8.3, Composer, Node 20.19 or later, pnpm, and XAMPP installed in `/opt/lampp
 cp .env.example .env
 scripts/db.sh start        # MariaDB from XAMPP, on port 3307
 composer run setup
-php artisan db:seed        # sample data, local only
+php artisan db:seed        # roles, website projects and, locally, sample data
 composer run dev           # http://localhost:8000
 ```
 

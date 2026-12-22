@@ -5,10 +5,14 @@ export type ProjectSummary = {
     id: number;
     title: string;
     slug: string;
+    client: string | null;
     category: string | null;
     summary: string;
     technologies: string[];
+    services: string[] | null;
+    color: string;
     image_url: string | null;
+    logo_url: string | null;
 };
 
 export function ProjectCards({ projects }: { projects: ProjectSummary[] }) {
@@ -25,10 +29,13 @@ export function ProjectCards({ projects }: { projects: ProjectSummary[] }) {
                             src={p.image_url}
                             alt=""
                             loading="lazy"
-                            className="aspect-[16/10] w-full object-cover"
+                            className="aspect-[16/10] w-full object-cover object-left-top"
                         />
                     ) : (
-                        <span className="grid aspect-[16/10] place-items-center bg-brand text-5xl text-white/70">
+                        <span
+                            style={{ backgroundColor: p.color }}
+                            className="grid aspect-[16/10] place-items-center text-5xl text-white/70"
+                        >
                             <Icon name="Code" />
                         </span>
                     )}

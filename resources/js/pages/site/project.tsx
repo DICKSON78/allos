@@ -9,6 +9,7 @@ type Props = {
         category: string | null;
         summary: string;
         body: string | null;
+        services: string[] | null;
         technologies: string[];
         url: string | null;
         image_url: string | null;
@@ -19,6 +20,7 @@ export default function Project({ project: p }: Props) {
     const facts = [
         ['Client', p.client],
         ['Category', p.category],
+        ['What we did', (p.services ?? []).join(', ')],
         ['Technologies', p.technologies.join(', ')],
     ].filter(([, value]) => value);
 

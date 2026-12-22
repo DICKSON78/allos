@@ -3,7 +3,7 @@
  * (dark shell, rounded content sheet, pill navigation); colours are Allos brand colours.
  */
 :root {
-    --o-font: 'Poppins', sans-serif;
+    --o-font: 'Outfit Variable', sans-serif;
     --o-primary: #0a7dc2;
     --o-primary-dark: #2c3892;
     --o-primary-light: #e4f3fc;
