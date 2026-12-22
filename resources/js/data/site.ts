@@ -229,7 +229,7 @@ export const principles: { icon: IconName; title: string; text: string }[] = [
     },
 ];
 
-/** Logos are in public/images/tech, from simpleicons.org. */
+/** Logos are in public/images/tech, from simpleicons.org. The machine learning and blockchain signs are our own. */
 export const technologies: {
     group: string;
     text: string;
@@ -246,11 +246,22 @@ export const technologies: {
         ],
     },
     {
+        group: 'Mobile',
+        text: 'One codebase for Android and iPhone apps.',
+        items: [
+            { name: 'React Native', logo: 'react' },
+            { name: 'Flutter', logo: 'flutter' },
+        ],
+    },
+    {
         group: 'Backend',
         text: 'Proven frameworks for business rules, security and integrations.',
         items: [
             { name: 'Laravel', logo: 'laravel' },
             { name: 'Spring Boot', logo: 'springboot' },
+            { name: 'Node.js', logo: 'nodedotjs' },
+            { name: 'Express.js', logo: 'express' },
+            { name: 'Django', logo: 'django' },
         ],
     },
     {
@@ -270,6 +281,14 @@ export const technologies: {
             { name: 'MySQL', logo: 'mysql' },
             { name: 'PostgreSQL', logo: 'postgresql' },
             { name: 'MariaDB', logo: 'mariadb' },
+        ],
+    },
+    {
+        group: 'AI & Blockchain',
+        text: 'Predictions from your data, and records that nobody can quietly change.',
+        items: [
+            { name: 'Machine Learning', logo: 'machine-learning' },
+            { name: 'Blockchain', logo: 'blockchain' },
         ],
     },
     {
