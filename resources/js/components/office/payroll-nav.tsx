@@ -1,41 +1,37 @@
-import { Link, usePage } from '@inertiajs/react';
-import { Icon } from '@/components/icon';
-import type { IconName } from '@/components/icon';
+import { SubNav } from '@/components/office/sub-nav';
+import type { SubPage } from '@/components/office/sub-nav';
 import { formatMoney } from '@/lib/format';
-import { t } from '@/lib/i18n';
 
-const pages: { path: string; label: string; icon: IconName }[] = [
-    { path: '', label: 'Payrolls', icon: 'Money' },
-    { path: '/employees', label: 'Employees', icon: 'UsersThree' },
-    { path: '/salaries', label: 'Salary planning', icon: 'ChartLineUp' },
-    { path: '/structure', label: 'Grades and components', icon: 'Stack' },
-    { path: '/rates', label: 'Tax and rates', icon: 'SlidersHorizontal' },
+const pages: SubPage[] = [
+    {
+        path: '/office/payroll',
+        label: 'Payrolls',
+        icon: 'Money',
+        also: ['/office/payroll/runs/'],
+    },
+    {
+        path: '/office/payroll/employees',
+        label: 'Employees',
+        icon: 'UsersThree',
+    },
+    {
+        path: '/office/payroll/salaries',
+        label: 'Salary planning',
+        icon: 'ChartLineUp',
+    },
+    {
+        path: '/office/payroll/structure',
+        label: 'Grades and components',
+        icon: 'Stack',
+    },
+    {
+        path: '/office/payroll/rates',
+        label: 'Tax and rates',
+        icon: 'SlidersHorizontal',
+    },
 ];
 
-export function PayrollNav() {
-    const path = usePage().url.split(/[?#]/)[0].replace('/office/payroll', '');
-
-    return (
-        <nav className="tabs mb-5" aria-label={t('Payroll')}>
-            {pages.map((p) => (
-                <Link
-                    key={p.path}
-                    href={`/office/payroll${p.path}`}
-                    className="tab"
-                    aria-selected={
-                        p.path === ''
-                            ? path === '' || path.startsWith('/runs')
-                            : path.startsWith(p.path)
-                    }
-                    role="tab"
-                >
-                    <Icon name={p.icon} size={14} />
-                    {t(p.label)}
-                </Link>
-            ))}
-        </nav>
-    );
-}
+export const PayrollNav = () => <SubNav name="Payroll" pages={pages} />;
 
 export const tzs = (amount: number) => formatMoney(amount, 'TZS');
 

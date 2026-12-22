@@ -1,11 +1,10 @@
-import { Link, usePage } from '@inertiajs/react';
-import { Icon } from '@/components/icon';
-import type { IconName } from '@/components/icon';
 import { FormDialog } from '@/components/office/form';
 import type { FieldDef } from '@/components/office/form';
+import { SubNav } from '@/components/office/sub-nav';
+import type { SubPage } from '@/components/office/sub-nav';
 import { t } from '@/lib/i18n';
 
-const pages: { path: string; label: string; icon: IconName; can?: string }[] = [
+const pages: SubPage[] = [
     { path: '/office/attendance', label: 'My attendance', icon: 'ClockUser' },
     { path: '/office/timesheets', label: 'Timesheets', icon: 'FileText' },
     {
@@ -33,29 +32,7 @@ const pages: { path: string; label: string; icon: IconName; can?: string }[] = [
     },
 ];
 
-export function AttendanceNav() {
-    const page = usePage();
-    const path = page.url.split(/[?#]/)[0];
-
-    return (
-        <nav className="tabs mb-5" aria-label={t('Attendance')} role="tablist">
-            {pages
-                .filter((p) => !p.can || page.props.auth.can.includes(p.can))
-                .map((p) => (
-                    <Link
-                        key={p.path}
-                        href={p.path}
-                        className="tab"
-                        role="tab"
-                        aria-selected={path === p.path}
-                    >
-                        <Icon name={p.icon} size={14} />
-                        {t(p.label)}
-                    </Link>
-                ))}
-        </nav>
-    );
-}
+export const AttendanceNav = () => <SubNav name="Attendance" pages={pages} />;
 
 export const signatureField: FieldDef = {
     name: 'signature',

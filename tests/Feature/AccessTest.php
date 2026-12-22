@@ -14,9 +14,9 @@ class AccessTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const PAGES = ['', 'projects', 'my-tasks', 'chat', 'people', 'attendance', 'leave', 'expenses', 'purchases', 'documents', 'assets', 'calendar', 'announcements', 'visitors', 'notifications', 'my-pay', 'loans', 'overtime', 'timesheets', 'attendance/corrections'];
+    private const PAGES = ['', 'projects', 'my-tasks', 'chat', 'people', 'attendance', 'leave', 'expenses', 'purchases', 'documents', 'assets', 'calendar', 'announcements', 'visitors', 'notifications', 'my-pay', 'loans', 'overtime', 'timesheets', 'attendance/corrections', 'my-equipment', 'asset-requests'];
 
-    private const RESTRICTED = ['invoices' => ['Admin', 'Finance'], 'invoices/create' => ['Admin', 'Finance'], 'leads' => ['Admin', 'Manager'], 'clients' => ['Admin', 'Manager'], 'posts' => ['Admin', 'Manager'], 'portfolio' => ['Admin', 'Manager'], 'vacancies' => ['Admin', 'Manager', 'HR'], 'reports' => ['Admin', 'Manager', 'HR', 'Finance', 'Director'], 'attendance/team' => ['Admin', 'Manager', 'HR', 'Director'], 'attendance/report' => ['Admin', 'Manager', 'HR', 'Director'], 'attendance/export' => ['Admin', 'Manager', 'HR', 'Director'], 'schedule' => ['Admin', 'HR'], 'payroll' => ['Admin', 'HR', 'Finance', 'Director'], 'settings' => ['Admin']];
+    private const RESTRICTED = ['invoices' => ['Admin', 'Finance'], 'invoices/create' => ['Admin', 'Finance'], 'leads' => ['Admin', 'Manager'], 'clients' => ['Admin', 'Manager'], 'posts' => ['Admin', 'Manager'], 'portfolio' => ['Admin', 'Manager'], 'vacancies' => ['Admin', 'Manager', 'HR'], 'reports' => ['Admin', 'Manager', 'HR', 'Finance', 'Director'], 'attendance/team' => ['Admin', 'Manager', 'HR', 'Director'], 'attendance/report' => ['Admin', 'Manager', 'HR', 'Director'], 'attendance/export' => ['Admin', 'Manager', 'HR', 'Director'], 'schedule' => ['Admin', 'HR'], 'asset-maintenance' => ['Admin', 'HR', 'Finance'], 'asset-audits' => ['Admin', 'HR', 'Finance'], 'asset-setup' => ['Admin', 'HR', 'Finance'], 'stock' => ['Admin', 'HR', 'Finance'], 'assets/export' => ['Admin', 'HR', 'Finance'], 'payroll' => ['Admin', 'HR', 'Finance', 'Director'], 'settings' => ['Admin']];
 
     public static function roles(): array
     {

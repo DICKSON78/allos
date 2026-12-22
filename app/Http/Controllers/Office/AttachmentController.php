@@ -33,4 +33,11 @@ class AttachmentController extends Controller
         $owner->attachments()->delete();
         DB::afterCommit(fn () => Storage::disk('local')->delete($paths));
     }
+
+    public static function remove(Attachment $attachment): void
+    {
+        $path = $attachment->path;
+        $attachment->delete();
+        DB::afterCommit(fn () => Storage::disk('local')->delete($path));
+    }
 }

@@ -2,6 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\Models\AssetAssignment;
+use App\Models\AssetMaintenance;
 use App\Models\Invoice;
 use App\Models\Meeting;
 use App\Models\Task;
@@ -48,6 +50,18 @@ class SendReminders extends Command
 
         foreach ($late as $invoice) {
             Notification::send(User::active()->permission('finance.manage')->get(), new OfficeNotification('Invoice overdue', "{$invoice->number}, {$invoice->client->name}", "/office/invoices/{$invoice->id}", mail: true));
+        }
+
+        $late = AssetAssignment::with('user', 'asset:id,tag,name')->whereNull('returned_at')->whereDate('due_back_on', today())->get();
+
+        foreach ($late as $loan) {
+            $loan->user->notify(new OfficeNotification('Please return equipment today', "{$loan->asset->tag} {$loan->asset->name}", '/office/my-equipment', mail: true));
+        }
+
+        $planned = AssetMaintenance::with('asset:id,tag,name')->where('status', 'planned')->whereDate('planned_on', today())->get();
+
+        foreach ($planned as $job) {
+            Notification::send(User::active()->permission('assets.manage')->get(), new OfficeNotification('Maintenance is planned for today', "{$job->asset->tag} {$job->asset->name}: {$job->description}", '/office/asset-maintenance'));
         }
     }
 }

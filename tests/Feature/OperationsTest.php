@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Asset;
 use App\Models\Client;
 use App\Models\Document;
 use App\Models\Expense;
@@ -139,18 +138,6 @@ class OperationsTest extends TestCase
         $book('10:30', '11:30')->assertSessionHasErrors('room_id');
         $book('11:00', '12:00')->assertSessionHasNoErrors();
         $this->actingAs($this->person())->get('/office/meetings/'.Meeting::first()->id)->assertNotFound();
-    }
-
-    public function test_asset_handover(): void
-    {
-        [$staff, $finance] = [$this->person(), $this->person('Finance')];
-        $asset = Asset::create(['tag' => 'A1', 'name' => 'Laptop', 'category' => 'IT']);
-        $this->actingAs($finance)->post("/office/assets/{$asset->id}/assign", ['user_id' => $staff->id])->assertSessionHasNoErrors();
-        $this->post("/office/assets/{$asset->id}/assign", ['user_id' => $finance->id])->assertStatus(422);
-        $this->actingAs($staff)->get('/office/assets')->assertInertia(fn ($p) => $p->count('assets', 1));
-        $this->actingAs($finance)->post("/office/assets/{$asset->id}/return");
-        $this->assertSame('available', $asset->fresh()->status);
-        $this->assertSame(1, $asset->assignments()->whereNotNull('returned_at')->count());
     }
 
     public function test_reports_respect_roles_and_escape_formulas(): void

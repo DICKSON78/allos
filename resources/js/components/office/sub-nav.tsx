@@ -1,0 +1,44 @@
+import { Link, usePage } from '@inertiajs/react';
+import { Icon } from '@/components/icon';
+import type { IconName } from '@/components/icon';
+import { t } from '@/lib/i18n';
+
+export type SubPage = {
+    path: string;
+    label: string;
+    icon: IconName;
+    can?: string;
+    /** Other addresses that belong to this page. */
+    also?: string[];
+};
+
+/** The pages of one subsystem, without the ones a person may not open. */
+export function SubNav({ name, pages }: { name: string; pages: SubPage[] }) {
+    const page = usePage();
+    const path = page.url.split(/[?#]/)[0];
+
+    return (
+        <nav className="tabs mb-5" aria-label={t(name)}>
+            {pages
+                .filter((p) => !p.can || page.props.auth.can.includes(p.can))
+                .map((p) => {
+                    const active =
+                        path === p.path ||
+                        !!p.also?.some((a) => path.startsWith(a));
+
+                    return (
+                        <Link
+                            key={p.path}
+                            href={p.path}
+                            className="tab"
+                            aria-pressed={active}
+                            aria-current={active ? 'page' : undefined}
+                        >
+                            <Icon name={p.icon} size={14} />
+                            {t(p.label)}
+                        </Link>
+                    );
+                })}
+        </nav>
+    );
+}

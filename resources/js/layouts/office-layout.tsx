@@ -195,6 +195,10 @@ export default function OfficeLayout({ children }: { children: ReactNode }) {
             : path === p ||
               path.startsWith(`${p}/`) ||
               (p === '/office/projects' && path.startsWith('/office/tasks/')) ||
+              (p === '/office/attendance' &&
+                  /^\/office\/(timesheets|schedule)/.test(path)) ||
+              (p === '/office/assets' &&
+                  /^\/office\/(asset-|my-equipment|stock)/.test(path)) ||
               (p === '/office/calendar' && path.startsWith('/office/meetings/'));
 
     const sidebar = (

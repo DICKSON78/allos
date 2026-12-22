@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Office\AssetCareController;
 use App\Http\Controllers\Office\AssetController;
 use App\Http\Controllers\Office\AttachmentController;
 use App\Http\Controllers\Office\AttendanceController;
@@ -26,6 +27,7 @@ use App\Http\Controllers\Office\PurchaseController;
 use App\Http\Controllers\Office\ReportController;
 use App\Http\Controllers\Office\ScheduleController;
 use App\Http\Controllers\Office\SettingController;
+use App\Http\Controllers\Office\StockController;
 use App\Http\Controllers\Office\TaskController;
 use App\Http\Controllers\Office\TimesheetController;
 use App\Http\Controllers\Office\VacancyController;
@@ -287,14 +289,57 @@ Route::controller(DocumentController::class)->group(function () {
 });
 Route::controller(AssetController::class)->group(function () {
     Route::get('assets', 'index');
+    Route::get('my-equipment', 'mine');
+    Route::post('asset-assignments/{assignment}/accept', 'accept');
     Route::middleware('can:assets.manage')->group(function () {
         Route::post('assets', 'store');
+        Route::get('assets/labels', 'labels');
+        Route::get('assets/export', 'export');
+        Route::get('assets/{asset}', 'show')->whereNumber('asset');
         Route::put('assets/{asset}', 'update');
         Route::delete('assets/{asset}', 'destroy');
         Route::post('assets/{asset}/assign', 'assign');
         Route::post('assets/{asset}/return', 'giveBack');
-        Route::post('assets/{asset}/status', 'status');
+        Route::post('assets/{asset}/lost', 'lost');
+        Route::post('assets/{asset}/found', 'found');
+        Route::post('assets/{asset}/dispose', 'dispose');
+        Route::post('assets/{asset}/files', 'attach');
+        Route::delete('assets/{asset}/files/{attachment}', 'detach')->withoutScopedBindings();
     });
+});
+Route::controller(AssetCareController::class)->group(function () {
+    Route::get('asset-requests', 'requests');
+    Route::post('asset-requests', 'storeRequest');
+    Route::put('asset-requests/{item}', 'updateRequest');
+    Route::post('asset-requests/{item}/decide', 'decideRequest');
+    Route::post('asset-requests/{item}/cancel', 'cancelRequest');
+    Route::post('assets/{asset}/report', 'report');
+    Route::middleware('can:assets.manage')->group(function () {
+        Route::get('asset-maintenance', 'maintenance');
+        Route::post('asset-maintenance', 'storeMaintenance');
+        Route::put('asset-maintenance/{job}', 'updateMaintenance');
+        Route::delete('asset-maintenance/{job}', 'destroyMaintenance');
+        Route::get('asset-audits', 'audits');
+        Route::post('asset-audits', 'startAudit');
+        Route::get('asset-audits/{audit}', 'audit');
+        Route::put('asset-audits/{audit}/items/{item}', 'check')->withoutScopedBindings();
+        Route::post('asset-audits/{audit}/close', 'closeAudit');
+        Route::delete('asset-audits/{audit}', 'destroyAudit');
+        Route::get('asset-setup', 'setup');
+        Route::post('asset-categories', 'storeCategory');
+        Route::put('asset-categories/{category}', 'updateCategory');
+        Route::delete('asset-categories/{category}', 'destroyCategory');
+        Route::post('locations', 'storeLocation');
+        Route::put('locations/{location}', 'updateLocation');
+        Route::delete('locations/{location}', 'destroyLocation');
+    });
+});
+Route::controller(StockController::class)->prefix('stock')->middleware('can:assets.manage')->group(function () {
+    Route::get('/', 'index');
+    Route::post('/', 'store');
+    Route::put('{item}', 'update');
+    Route::delete('{item}', 'destroy');
+    Route::post('{item}/move', 'move');
 });
 
 // Office

@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Models\Asset;
 use App\Models\Attachment;
 use App\Models\Document;
 use App\Models\Expense;
@@ -26,6 +27,7 @@ class AttachmentPolicy
             $parent instanceof Expense, $parent instanceof PurchaseRequest => $parent->user_id === $user->id
                 || $user->can('spending.approve') || $user->can('finance.manage'),
             $parent instanceof JobApplication => $user->can('careers.manage'),
+            $parent instanceof Asset => $user->can('assets.manage'),
             default => false,
         };
     }

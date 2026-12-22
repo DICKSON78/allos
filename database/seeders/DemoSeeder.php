@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Http\Controllers\Office\TaskController;
 use App\Models\Announcement;
 use App\Models\Asset;
+use App\Models\AssetCategory;
 use App\Models\Channel;
 use App\Models\Client;
 use App\Models\Department;
@@ -58,7 +59,7 @@ class DemoSeeder extends Seeder
         Announcement::create(['user_id' => $admin->id, 'title' => 'Welcome', 'body' => 'This is a sample announcement.', 'pinned' => true]);
         Room::create(['name' => 'Meeting Room', 'capacity' => 8, 'location' => '4th Floor']);
         Supplier::create(['name' => 'Sample Supplier']);
-        Asset::create(['tag' => 'AL-0001', 'name' => 'Laptop', 'category' => 'Computers']);
+        Asset::create(['tag' => 'AL-0001', 'name' => 'Laptop', 'asset_category_id' => AssetCategory::create(['name' => 'Computers', 'life_months' => 48])->id, 'cost' => 2400000, 'purchased_on' => '2026-01-05']);
         Folder::create(['name' => 'Company documents', 'created_by' => $admin->id]);
         Folder::create(['name' => 'HR files', 'roles' => ['HR'], 'created_by' => $admin->id]);
         $invoice = Invoice::create(['number' => 'INV-'.now()->year.'-0001', 'client_id' => $client->id, 'project_id' => $project->id, 'issued_on' => today(), 'due_on' => today()->addDays(30), 'currency' => 'TZS', 'tax_basis_points' => 1800, 'subtotal' => 1000000, 'tax' => 180000, 'total' => 1180000, 'status' => 'sent']);
