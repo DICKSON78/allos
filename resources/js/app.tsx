@@ -4,6 +4,9 @@ import AuthLayout from '@/layouts/auth-layout';
 import OfficeLayout from '@/layouts/office-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import SiteLayout from '@/layouts/site-layout';
+import { watchErrors } from '@/lib/errors';
+
+watchErrors();
 
 const appName = import.meta.env.VITE_APP_NAME || 'Allos';
 

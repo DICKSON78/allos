@@ -15,6 +15,8 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Spatie\Permission\Traits\HasRoles;
 
@@ -119,6 +121,13 @@ class User extends Authenticatable
     public function roleName(): ?string
     {
         return $this->custom_role ?? $this->roles->first()?->name;
+    }
+
+    /** Signs this person out on every device, also where "remember me" was chosen. */
+    public function endSessions(?string $except = null): void
+    {
+        DB::table('sessions')->where('user_id', $this->id)->when($except, fn ($q) => $q->where('id', '!=', $except))->delete();
+        $this->forceFill(['remember_token' => Str::random(60)])->save();
     }
 
     public function scopeActive(Builder $query): void

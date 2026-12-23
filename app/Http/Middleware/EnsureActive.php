@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Access;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -25,6 +26,11 @@ class EnsureActive
         // Somebody else knows the first password, so nothing opens before it is replaced.
         if ($user->must_change_password && ! $request->is('new-password')) {
             return $request->expectsJson() ? abort(403, 'Choose your own password first.') : redirect('/new-password');
+        }
+
+        // The company may ask for a code from the phone. Until that is set up, only the page for it opens.
+        if (! $request->is('new-password', 'two-factor') && ! $user->hasEnabledTwoFactorAuthentication() && Access::needsTwoFactor($user)) {
+            return $request->expectsJson() ? abort(403, 'Set up sign-in with your phone first.') : redirect('/two-factor');
         }
 
         Cache::put("seen:{$user->id}", true, now()->addMinutes(10));

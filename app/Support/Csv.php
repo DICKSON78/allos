@@ -11,6 +11,8 @@ class Csv
     /** @param iterable<array<int, mixed>> $rows */
     public static function download(string $name, array $head, iterable $rows): StreamedResponse
     {
+        AuditLog::write('exported', 'List', null, $name);
+
         return response()->streamDownload(function () use ($head, $rows) {
             $out = fopen('php://output', 'w');
             fputcsv($out, $head, escape: '');

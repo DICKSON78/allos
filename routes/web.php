@@ -39,3 +39,6 @@ Route::controller(OfferController::class)->prefix('offer/{token}')->middleware('
 Route::get('verify/{code}', VerifyController::class)->middleware('throttle:60,1');
 
 require __DIR__.'/settings.php';
+
+// Gives pages that do not exist the look of the website.
+Route::any('{path}', fn () => abort(404))->where('path', '.*')->fallback();

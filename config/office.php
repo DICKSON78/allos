@@ -28,6 +28,7 @@ $modules = [
     'office' => ['label' => 'Office', 'icon' => 'Buildings', 'open' => null, 'permissions' => ['office.manage' => 'Announcements, meeting rooms and chat groups']],
     'website' => ['label' => 'Website', 'icon' => 'Globe', 'open' => 'content.manage'],
     'reports' => ['label' => 'Reports', 'icon' => 'ChartLineUp', 'open' => 'reports.view'],
+    'audit' => ['label' => 'Audit log', 'icon' => 'ClipboardText', 'open' => 'audit.view', 'paths' => ['audit']],
     'settings' => ['label' => 'Settings', 'icon' => 'GearSix', 'open' => 'settings.manage'],
 ];
 $permissions = array_values(array_filter(array_merge(...array_map(fn ($m) => [$m['open'], ...array_keys($m['permissions'] ?? [])], array_values($modules)))));
@@ -47,6 +48,21 @@ return [
     'currency' => env('DEFAULT_CURRENCY', 'TZS'),
     'currencies' => ['TZS', 'USD'],
     'max_upload_kb' => 20480,
+
+    // Who has to sign in with a code from the phone too: "nobody", "sensitive" (whoever holds one of the permissions
+    // below) or "everybody". Administrators change it on the page System, Security.
+    'two_factor' => env('TWO_FACTOR', 'sensitive'),
+    'sensitive' => ['users.manage', 'settings.manage', 'audit.view', 'people.manage', 'payroll.view', 'finance.view', 'spending.approve'],
+
+    // Copies of the data and the files. The programs of MariaDB or MySQL are looked for in the usual places.
+    'backup' => [
+        'path' => env('BACKUP_PATH', storage_path('backups')),
+        'programs' => env('DB_PROGRAMS', '/opt/lampp/bin'),
+        'time' => '02:00', 'keep_days' => 14, 'keep_months' => 6,
+    ],
+
+    // How long the logs are kept, in months.
+    'keep' => ['audits' => 60, 'sign_ins' => 12, 'errors' => 6],
 
     // Calls go straight between browsers. STUN tells a browser its own public address.
     // A TURN server carries the call when an office or phone network blocks direct connections.
@@ -113,7 +129,7 @@ return [
     // Admin always has everything.
     'roles' => [
         'Admin' => ['*'],
-        'Director' => [...$everybody, 'finance.view', 'leave.approve', 'spending.approve', 'projects.view-all', 'reports.view', 'payroll.view', 'payroll.approve'],
+        'Director' => [...$everybody, 'finance.view', 'leave.approve', 'spending.approve', 'projects.view-all', 'reports.view', 'payroll.view', 'payroll.approve', 'audit.view'],
         'Manager' => [...$everybody, 'leave.approve', 'spending.approve', 'crm.manage', 'projects.create', 'projects.view-all', 'content.manage', 'careers.manage', 'office.manage', 'reception.manage', 'documents.manage', 'reports.view'],
         'HR' => [...$everybody, 'people.manage', 'careers.manage', 'leave.approve', 'documents.manage', 'assets.manage', 'office.manage', 'reception.manage', 'reports.view', 'payroll.view', 'payroll.manage'],
         'Finance' => [...$everybody, 'finance.view', 'finance.manage', 'spending.approve', 'assets.manage', 'reports.view', 'payroll.view', 'payroll.manage'],

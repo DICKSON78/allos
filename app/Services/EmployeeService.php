@@ -43,8 +43,8 @@ class EmployeeService
     public function newPassword(User $user): array
     {
         $password = self::password();
-        $user->update(['password' => $password, 'must_change_password' => true, 'remember_token' => null]);
-        DB::table('sessions')->where('user_id', $user->id)->delete();
+        $user->update(['password' => $password, 'must_change_password' => true]);
+        $user->endSessions();
 
         return ['name' => $user->name, 'email' => $user->email, 'password' => $password];
     }

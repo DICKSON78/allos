@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -11,7 +12,17 @@ use Spatie\Permission\Models\Role;
 class Access
 {
     /** Whoever holds one of these can reach everything else, so only a full administrator gives them away. */
-    private const POWERS = ['users.manage', 'settings.manage'];
+    private const POWERS = ['users.manage', 'settings.manage', 'audit.view'];
+
+    /** Whether this person has to use a code from the phone at each sign-in, by the rule of the company. */
+    public static function needsTwoFactor(User $user): bool
+    {
+        return match (Setting::twoFactor()) {
+            'everybody' => true,
+            'sensitive' => $user->getAllPermissions()->pluck('name')->intersect(config('office.sensitive'))->isNotEmpty(),
+            default => false,
+        };
+    }
 
     /** @return list<string> the usual roles in their order, then the ones made here */
     public static function roles(): array

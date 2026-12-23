@@ -20,6 +20,9 @@ Route::middleware(['auth', 'active'])->group(function () {
         ->middleware(RequirePassword::class)
         ->name('security.edit');
 
+    Route::get('two-factor', [SecurityController::class, 'twoFactor'])->middleware(RequirePassword::class);
+    Route::delete('settings/sessions/{session?}', [SecurityController::class, 'endSession'])->middleware(RequirePassword::class);
+
     Route::put('settings/password', [SecurityController::class, 'update'])
         ->middleware('throttle:6,1')
         ->name('user-password.update');

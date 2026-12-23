@@ -1,5 +1,9 @@
 import { Form, Head } from '@inertiajs/react';
 import { useRef } from 'react';
+import { Icon } from '@/components/icon';
+import { ActionButton, Status } from '@/components/office/ui';
+import { formatDateTime } from '@/lib/format';
+import { t } from '@/lib/i18n';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -13,6 +17,9 @@ import ManageTwoFactor from '@/components/manage-two-factor';
 // oxfmt-ignore
 type Props = {
     passwordRules: string;
+    mustHave: boolean;
+    sessions: { id: string; device: string; ip: string | null; at: string; here: boolean }[];
+    history: { id: number; result: string; device: string; ip: string | null; created_at: string }[];
 } &
     ManageTwoFactorProps;
 
@@ -127,6 +134,45 @@ export default function Security(props: Props) {
                 requiresConfirmation={props.requiresConfirmation}
                 twoFactorEnabled={props.twoFactorEnabled}
             />
+            {props.mustHave && (
+                <p className="-mt-8 text-sm text-(--o-muted)">
+                    {t('Your access needs a code from the phone. If you switch it off, you set it up again before the office opens.')}
+                </p>
+            )}
+
+            <section className="space-y-4">
+                <Heading variant="small" title={t('Where you are signed in')} description={t('End a session that you do not know, and change your password.')} />
+                <ul className="divide-y divide-(--o-border)">
+                    {props.sessions.map((s) => (
+                        <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                            <span className="flex min-w-0 items-center gap-3">
+                                <Icon name={/iPhone|Android|iPad/.test(s.device) ? 'DeviceMobile' : 'Laptop'} size={22} />
+                                <span>
+                                    <span className="font-medium">{s.device}</span>
+                                    <span className="block text-xs text-(--o-muted)">{[s.ip, s.here ? t('this device') : formatDateTime(s.at)].filter(Boolean).join(', ')}</span>
+                                </span>
+                            </span>
+                            {!s.here && <ActionButton href={`/settings/sessions/${s.id}`} method="delete" icon="SignOut">{t('Sign out')}</ActionButton>}
+                        </li>
+                    ))}
+                </ul>
+                {props.sessions.length > 1 && <ActionButton href="/settings/sessions" method="delete" icon="SignOut" confirm={t('Sign out on every device except this one?')}>{t('Sign out everywhere else')}</ActionButton>}
+            </section>
+
+            <section className="space-y-4">
+                <Heading variant="small" title={t('Latest sign-ins')} description={t('Also the tries that did not work')} />
+                <ul className="divide-y divide-(--o-border)">
+                    {props.history.map((h) => (
+                        <li key={h.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                            <span>
+                                {h.device}
+                                <span className="block text-xs text-(--o-muted)">{[formatDateTime(h.created_at), h.ip].filter(Boolean).join(', ')}</span>
+                            </span>
+                            <Status value={h.result} />
+                        </li>
+                    ))}
+                </ul>
+            </section>
 
         </>
     );

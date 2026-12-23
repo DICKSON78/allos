@@ -144,6 +144,8 @@ const groups: { label: string; items: Item[] }[] = [
                 can: 'reports.view',
             },
             { path: '/office/access', label: 'Access', icon: 'ShieldCheck', can: 'users.manage' },
+            { path: '/office/audit', label: 'Audit log', icon: 'ClockCounterClockwise', can: 'audit.view' },
+            { path: '/office/system', label: 'System', icon: 'HardDrives', can: 'settings.manage' },
             {
                 path: '/office/settings',
                 label: 'Settings',

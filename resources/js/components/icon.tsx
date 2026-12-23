@@ -142,9 +142,30 @@ import { CaretUpIcon } from '@phosphor-icons/react/dist/csr/CaretUp';
 import { CompassIcon } from '@phosphor-icons/react/dist/csr/Compass';
 import { DeviceMobileIcon } from '@phosphor-icons/react/dist/csr/DeviceMobile';
 import { RobotIcon } from '@phosphor-icons/react/dist/csr/Robot';
-
+import { HardDrivesIcon } from '@phosphor-icons/react/dist/csr/HardDrives';import { BugIcon } from '@phosphor-icons/react/dist/csr/Bug';import { BrowserIcon } from '@phosphor-icons/react/dist/csr/Browser';import { ArrowCounterClockwiseIcon } from '@phosphor-icons/react/dist/csr/ArrowCounterClockwise';import { ClockCounterClockwiseIcon } from '@phosphor-icons/react/dist/csr/ClockCounterClockwise';import { StarIcon } from '@phosphor-icons/react/dist/csr/Star';import { FirstAidKitIcon } from '@phosphor-icons/react/dist/csr/FirstAidKit';import { CertificateIcon } from '@phosphor-icons/react/dist/csr/Certificate';import { LifebuoyIcon } from '@phosphor-icons/react/dist/csr/Lifebuoy';import { ScalesIcon } from '@phosphor-icons/react/dist/csr/Scales';import { VaultIcon } from '@phosphor-icons/react/dist/csr/Vault';import { TicketIcon } from '@phosphor-icons/react/dist/csr/Ticket';import { BookOpenIcon } from '@phosphor-icons/react/dist/csr/BookOpen';import { GitBranchIcon } from '@phosphor-icons/react/dist/csr/GitBranch';import { ChartPieIcon } from '@phosphor-icons/react/dist/csr/ChartPie';import { PiggyBankIcon } from '@phosphor-icons/react/dist/csr/PiggyBank';import { CalculatorIcon } from '@phosphor-icons/react/dist/csr/Calculator';import { QuestionIcon } from '@phosphor-icons/react/dist/csr/Question';import { CalendarPlusIcon } from '@phosphor-icons/react/dist/csr/CalendarPlus';import { ThumbsUpIcon } from '@phosphor-icons/react/dist/csr/ThumbsUp';import { TableIcon } from '@phosphor-icons/react/dist/csr/Table';
 /** Every icon in the website and the office comes from here, in Phosphor's duotone weight. */
 const registry = {
+    Table: TableIcon,
+    ThumbsUp: ThumbsUpIcon,
+    CalendarPlus: CalendarPlusIcon,
+    Question: QuestionIcon,
+    Calculator: CalculatorIcon,
+    PiggyBank: PiggyBankIcon,
+    ChartPie: ChartPieIcon,
+    GitBranch: GitBranchIcon,
+    BookOpen: BookOpenIcon,
+    Ticket: TicketIcon,
+    Vault: VaultIcon,
+    Scales: ScalesIcon,
+    Lifebuoy: LifebuoyIcon,
+    Certificate: CertificateIcon,
+    FirstAidKit: FirstAidKitIcon,
+    Star: StarIcon,
+    ClockCounterClockwise: ClockCounterClockwiseIcon,
+    ArrowCounterClockwise: ArrowCounterClockwiseIcon,
+    Browser: BrowserIcon,
+    Bug: BugIcon,
+    HardDrives: HardDrivesIcon,
     BellSlash: BellSlashIcon,
     BookmarkSimple: BookmarkSimpleIcon,
     TextB: TextBIcon,

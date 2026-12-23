@@ -8,6 +8,7 @@ use App\Http\Controllers\Office\AssetCareController;
 use App\Http\Controllers\Office\AssetController;
 use App\Http\Controllers\Office\AttachmentController;
 use App\Http\Controllers\Office\AttendanceController;
+use App\Http\Controllers\Office\AuditController;
 use App\Http\Controllers\Office\BillController;
 use App\Http\Controllers\Office\BudgetController;
 use App\Http\Controllers\Office\CalendarController;
@@ -56,6 +57,7 @@ use App\Http\Controllers\Office\SignatureController;
 use App\Http\Controllers\Office\StockController;
 use App\Http\Controllers\Office\SupplierController;
 use App\Http\Controllers\Office\SupplierQuoteController;
+use App\Http\Controllers\Office\SystemController;
 use App\Http\Controllers\Office\TaskController;
 use App\Http\Controllers\Office\TimeController;
 use App\Http\Controllers\Office\TimesheetController;
@@ -836,3 +838,32 @@ Route::controller(SettingController::class)->middleware('can:settings.manage')->
 });
 Route::get('reports', [ReportController::class, 'index'])->middleware('can:reports.view');
 Route::get('reports/{report}', [ReportController::class, 'export'])->middleware('can:reports.view');
+
+// The system itself
+Route::controller(SystemController::class)->prefix('system')->group(function () {
+    Route::post('errors/report', 'report')->middleware('throttle:errors');
+    Route::middleware('can:settings.manage')->group(function () {
+        Route::get('/', 'health');
+        Route::post('jobs/{job}/retry', 'retry')->whereNumber('job');
+        Route::delete('jobs/{job}', 'forget')->whereNumber('job');
+        Route::get('errors', 'errors');
+        Route::post('errors/{error}/resolve', 'resolve');
+        Route::get('backups', 'backups');
+        Route::post('backups', 'backup');
+        Route::put('backups/settings', 'backupSettings');
+        Route::post('backups/{backup}/check', 'checkBackup');
+        Route::get('backups/{backup}/download', 'downloadBackup')->middleware('password.confirm');
+        Route::delete('backups/{backup}', 'destroyBackup');
+        Route::get('security', 'security');
+        Route::put('security', 'rule');
+    });
+    Route::middleware('can:users.manage')->group(function () {
+        Route::delete('security/{user}/two-factor', 'resetTwoFactor');
+        Route::delete('security/{user}/sessions', 'endSessions');
+    });
+});
+Route::controller(AuditController::class)->prefix('audit')->group(function () {
+    Route::get('/', 'index');
+    Route::get('export', 'export');
+    Route::get('sign-ins', 'signIns');
+});

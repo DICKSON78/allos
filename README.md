@@ -72,7 +72,7 @@ Roles start as Admin, Director, Manager, HR, Finance, Receptionist and Staff. Ad
 
 ## Going live
 
-1. Back up: `scripts/db.sh backup`. Backups are saved in `storage/backups`. Copy them to another machine and repeat this regularly: nothing makes backups by itself.
+1. Back up, and choose a second place for the copies under **System → Backups** (see [Backups](#backups)).
 2. `php artisan office:go-live "Full Name" name@example.com` deletes all sample accounts and records and creates the first administrator. It refuses to run when real accounts exist.
 3. Fill in **Settings**: company details, email server, bank details and social links.
 4. Add employees one by one, or many from a CSV file. Enter pay details, also possible from CSV.
@@ -95,10 +95,29 @@ With `MAIL_MAILER=log`, the default, email is written to `storage/logs/laravel.l
 
 `scripts/db.sh` runs its own copy of XAMPP's MariaDB, with its data in `storage/mariadb`, so it does not touch other databases. To use XAMPP's main MySQL and phpMyAdmin instead, start it, create a database called `allos`, set `DB_HOST`, `DB_PORT=3306`, `DB_USERNAME` and `DB_PASSWORD` in `.env`, clear `DB_SOCKET` if it is set, and run `php artisan migrate`.
 
+## Backups
+
+The scheduler copies the database and the files every day into `storage/backups`, and makes a missed copy as soon as the computer is on again. Under **System → Backups** choose the time, how long copies are kept, and a second place: a folder on another disk, or a storage service that works like Amazon S3. Copies that leave the computer are encrypted with the backup password. Keep that password somewhere else too, because nobody can open them without it.
+
+```bash
+php artisan office:backup           # make one now
+php artisan office:backup --check   # restore the newest one into an empty database and count the records
+php artisan office:restore storage/backups/<date>        # or an .allosbackup file, which asks for the password
+```
+
+The test runs by itself every Monday. An encrypted copy also holds `.env`: without its `APP_KEY`, saved passwords and signature seals cannot be read after a restore.
+
+## Security
+
+- **System → Security** decides who must sign in with a code from the phone too. `office:go-live` sets it to people with access to money, pay, staff files or accounts.
+- **Audit log** shows every change to a record, every export and every sign-in. Changes made directly in the database are not in it.
+- **System → Errors** collects mistakes from the server and from browsers, and **System → Health** shows whether the scheduler, the queue and Reverb run.
+
 ## Checks
 
 ```bash
-php artisan test           # uses the allos_test database
+composer test              # all tests in 4 processes, each with its own database allos_test_1 to 4
+php artisan test --filter=SalesTest
 pnpm types:check
 pnpm lint
 pnpm build

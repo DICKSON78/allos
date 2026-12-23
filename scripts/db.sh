@@ -26,20 +26,10 @@ start)
         CREATE USER IF NOT EXISTS 'allos'@'127.0.0.1' IDENTIFIED BY 'allos-local'; CREATE USER IF NOT EXISTS 'allos'@'localhost' IDENTIFIED BY 'allos-local';
         GRANT ALL ON \`allos%\`.* TO 'allos'@'127.0.0.1'; GRANT ALL ON \`allos%\`.* TO 'allos'@'localhost';"
     echo "Database running on 127.0.0.1:$PORT" ;;
-backup)
-    # A copy of the data and the uploaded files. Keeps the last 7.
-    B="$ROOT/storage/backups/$(date +%Y-%m-%d_%H%M%S)"
-    mkdir -p "$B"; chmod 700 "$ROOT/storage/backups"
-    "$X/bin/mysqldump" --no-defaults --socket="$SOCK" -uroot --single-transaction allos | gzip >"$B/database.sql.gz"
-    tar -czf "$B/files.tar.gz" -C "$ROOT/storage/app" .
-    ls -1d "$ROOT"/storage/backups/*/ | head -n -7 | xargs -r rm -r
-    echo "Saved in $B" ;;
+backup) cd "$ROOT" && exec php artisan office:backup ;;
 restore)
-    [ -f "${2:-}/database.sql.gz" ] || { echo "Usage: scripts/db.sh restore storage/backups/<date>"; exit 2; }
-    read -rp "This replaces the current data with the copy in $2. Type yes to continue: " ok; [ "$ok" = yes ] || exit 1
-    gunzip -c "$2/database.sql.gz" | "$X/bin/mysql" --no-defaults --socket="$SOCK" -uroot allos
-    tar -xzf "$2/files.tar.gz" -C "$ROOT/storage/app"
-    echo "Restored" ;;
+    [ -n "${2:-}" ] || { echo "Usage: scripts/db.sh restore storage/backups/<date>, or an .allosbackup file"; exit 2; }
+    F="$(realpath "$2")"; cd "$ROOT" && exec php artisan office:restore "$F" ;;
 stop) "$X/bin/mysqladmin" --no-defaults --socket="$SOCK" -uroot shutdown && echo "Database stopped" ;;
 status) if running; then echo running; else echo stopped; exit 1; fi ;;
 *) echo "Usage: scripts/db.sh start|stop|status|backup|restore"; exit 2 ;;

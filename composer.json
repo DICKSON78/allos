@@ -10,6 +10,7 @@
     "license": "proprietary",
     "require": {
         "php": "^8.3",
+        "async-aws/simple-s3": "^3.1",
         "barryvdh/laravel-dompdf": "*",
         "inertiajs/inertia-laravel": "^3.0",
         "laravel/fortify": "^1.45.0",

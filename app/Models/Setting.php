@@ -43,6 +43,19 @@ class Setting extends Model
         return [...$defaults, ...static::whereIn('key', array_keys($defaults))->pluck('value', 'key')->all()];
     }
 
+    public static function twoFactor(): string
+    {
+        return static::whereKey('two_factor')->value('value') ?? config('office.two_factor');
+    }
+
+    /** A password that is kept to be used again, so it is encrypted and not hashed. */
+    public static function secret(string $key): ?string
+    {
+        $value = static::whereKey($key)->value('value');
+
+        return $value ? rescue(fn () => Crypt::decryptString($value), report: false) : null;
+    }
+
     /** What visitors may see. Tax and bank details stay on invoices. */
     public static function publicCompany(): array
     {

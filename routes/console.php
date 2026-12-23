@@ -1,5 +1,9 @@
 <?php
 
+use App\Models\Audit;
+use App\Models\ErrorReport;
+use App\Models\SignIn;
+use App\Services\HealthService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -12,3 +16,12 @@ Schedule::command('office:remind meetings')->everyMinute()->withoutOverlapping()
 Schedule::command('office:chat')->everyMinute()->withoutOverlapping();
 Schedule::command('office:remind daily')->weekdays()->at('08:00');
 Schedule::command('office:repeat')->dailyAt('06:00')->withoutOverlapping();
+// Looks every half hour, so a computer that was off at night makes its backup in the morning.
+Schedule::command('office:backup --due')->everyThirtyMinutes()->withoutOverlapping(120)->runInBackground();
+Schedule::command('office:backup --check')->weeklyOn(1, '12:15')->withoutOverlapping(120)->runInBackground();
+Schedule::call(HealthService::beat(...))->everyMinute()->name('heartbeat');
+Schedule::call(function () {
+    Audit::where('created_at', '<', now()->subMonths(config('office.keep.audits')))->toBase()->delete();
+    SignIn::where('created_at', '<', now()->subMonths(config('office.keep.sign_ins')))->delete();
+    ErrorReport::whereNotNull('resolved_at')->where('last_at', '<', now()->subMonths(config('office.keep.errors')))->delete();
+})->dailyAt('03:30')->name('old logs');
