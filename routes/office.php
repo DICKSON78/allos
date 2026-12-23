@@ -26,6 +26,7 @@ use App\Http\Controllers\Office\InvoiceController;
 use App\Http\Controllers\Office\LeadController;
 use App\Http\Controllers\Office\LeaveController;
 use App\Http\Controllers\Office\LoanController;
+use App\Http\Controllers\Office\MeetingController;
 use App\Http\Controllers\Office\OfferController;
 use App\Http\Controllers\Office\OfficeController;
 use App\Http\Controllers\Office\OvertimeController;
@@ -613,16 +614,34 @@ Route::controller(StockController::class)->prefix('stock')->middleware('can:asse
 });
 
 // Office
-Route::controller(CalendarController::class)->group(function () {
-    Route::get('calendar', 'index');
+Route::get('calendar', [CalendarController::class, 'index']);
+Route::controller(MeetingController::class)->group(function () {
+    Route::get('meetings', 'index');
     Route::post('meetings', 'store');
-    Route::get('meetings/{meeting}', 'show');
-    Route::put('meetings/{meeting}', 'update');
-    Route::put('meetings/{meeting}/minutes', 'minutes');
-    Route::delete('meetings/{meeting}', 'destroy');
-    Route::post('rooms', 'storeRoom')->middleware('can:office.manage');
-    Route::put('rooms/{room}', 'updateRoom')->middleware('can:office.manage');
-    Route::delete('rooms/{room}', 'destroyRoom')->middleware('can:office.manage');
+    Route::get('meetings/check', 'check');
+    Route::get('meetings/rooms', 'rooms');
+    Route::post('meetings/actions/{action}/toggle', 'toggleAction');
+    Route::delete('meetings/actions/{action}', 'destroyAction');
+    Route::prefix('meetings/{meeting}')->whereNumber('meeting')->group(function () {
+        Route::get('/', 'show');
+        Route::put('/', 'update');
+        Route::delete('/', 'destroy');
+        Route::post('answer', 'answer');
+        Route::post('attendance', 'attendance');
+        Route::put('minutes', 'minutes');
+        Route::post('minutes/send', 'sendMinutes');
+        Route::post('actions', 'storeAction');
+        Route::post('guests', 'storeGuest');
+        Route::delete('guests/{guest}', 'destroyGuest')->scopeBindings();
+        Route::post('files', 'attach');
+        Route::delete('files/{file}', 'detach')->whereNumber('file');
+        Route::get('calendar-file', 'calendarFile');
+    });
+    Route::middleware('can:office.manage')->group(function () {
+        Route::post('rooms', 'storeRoom');
+        Route::put('rooms/{room}', 'updateRoom');
+        Route::delete('rooms/{room}', 'destroyRoom');
+    });
 });
 // Everybody has their own guests, messages and parcels. The desk itself is for the reception.
 Route::controller(VisitorController::class)->prefix('visitors')->group(function () {

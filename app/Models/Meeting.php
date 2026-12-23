@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Http\Controllers\Office\AttachmentController;
+use App\Models\Concerns\HasAttachments;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,9 +13,20 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Meeting extends Model
 {
+    use HasAttachments;
+
+    protected static function booted(): void
+    {
+        static::deleting(function (Meeting $meeting) {
+            // Guests who did not come yet are no longer expected. Those who came stay in the visitor book.
+            $meeting->guests()->whereNull('checked_in_at')->delete();
+            AttachmentController::purge($meeting);
+        });
+    }
+
     protected function casts(): array
     {
-        return ['starts_at' => 'datetime', 'ends_at' => 'datetime'];
+        return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'minutes_sent_at' => 'datetime'];
     }
 
     public function room(): BelongsTo
@@ -28,7 +41,12 @@ class Meeting extends Model
 
     public function attendees(): BelongsToMany
     {
-        return $this->belongsToMany(User::class);
+        return $this->belongsToMany(User::class)->withPivot('answer', 'note', 'attended');
+    }
+
+    public function actions(): HasMany
+    {
+        return $this->hasMany(MeetingAction::class);
     }
 
     /** People from outside. The reception expects them. */

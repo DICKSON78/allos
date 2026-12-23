@@ -23,6 +23,7 @@ const groups: { label: string; items: Item[] }[] = [
         items: [
             { path: '/office', label: 'Dashboard', icon: 'SquaresFour' },
             { path: '/office/chat', label: 'Chat', icon: 'ChatsCircle', can: 'open.chat' },
+            { path: '/office/meetings', label: 'Meetings', icon: 'VideoCamera', can: 'open.meetings' },
             { path: '/office/calendar', label: 'Calendar', icon: 'CalendarBlank', can: 'open.meetings' },
             { path: '/office/reception', label: 'Reception', icon: 'Headset', can: 'reception.manage' },
             {
@@ -231,8 +232,7 @@ export default function OfficeLayout({ children }: { children: ReactNode }) {
               (p === '/office/leads' &&
                   /^\/office\/(follow-ups|price-list|sales-report)/.test(path)) ||
               (p === '/office/vacancies' &&
-                  /^\/office\/(candidates|interviews|assessments|offers|recruitment-report)/.test(path)) ||
-              (p === '/office/calendar' && path.startsWith('/office/meetings/'));
+                  /^\/office\/(candidates|interviews|assessments|offers|recruitment-report)/.test(path));
 
     const sidebar = (
         <>

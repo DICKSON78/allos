@@ -11,6 +11,7 @@ use App\Models\Interview;
 use App\Models\Invoice;
 use App\Models\JobOffer;
 use App\Models\Meeting;
+use App\Models\MeetingAction;
 use App\Models\Parcel;
 use App\Models\PayProfile;
 use App\Models\Quotation;
@@ -41,7 +42,7 @@ class SendReminders extends Command
 
         foreach ($soon as $meeting) {
             $meeting->update(['reminded_at' => now()]);
-            Notification::send($meeting->attendees->whereNull('deactivated_at'), new OfficeNotification('Meeting starts soon', "{$meeting->title}, {$meeting->starts_at->format('H:i')}", $meeting->url()));
+            Notification::send($meeting->attendees->whereNull('deactivated_at')->reject(fn ($u) => $u->pivot->answer === 'no'), new OfficeNotification('Meeting starts soon', "{$meeting->title}, {$meeting->starts_at->format('H:i')}", $meeting->url()));
         }
     }
 
@@ -98,6 +99,10 @@ class SendReminders extends Command
 
         foreach ($cards as $id => $count) {
             User::find($id)->notify(new OfficeNotification('Interview scorecards to fill in', "Waiting for your points: {$count}.", '/office/interviews', mail: true));
+        }
+
+        foreach (MeetingAction::open()->whereNull('task_id')->whereDate('due_on', '<=', today())->selectRaw('user_id, count(*) as total')->groupBy('user_id')->get() as $row) {
+            User::active()->find($row->user_id)?->notify(new OfficeNotification('Action points from meetings', "Due by today: {$row->total}.", '/office/meetings', mail: true));
         }
 
         // A badge that was not given back, or a guest nobody checked out.

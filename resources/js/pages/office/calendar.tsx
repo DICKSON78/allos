@@ -1,19 +1,10 @@
-import { router, usePage } from '@inertiajs/react';
-import { Icon } from '@/components/icon';
-import { FormDialog } from '@/components/office/form';
-import type { FieldDef } from '@/components/office/form';
-import { meetingFields } from '@/components/office/meeting-fields';
+import { router } from '@inertiajs/react';
+import { NewMeeting } from '@/components/office/meetings';
 import { MonthGrid, MonthNav } from '@/components/office/month';
-import { ActionButton, PageHeader, Panel } from '@/components/office/ui';
+import { PageHeader } from '@/components/office/ui';
 import { formatTime, toLocalInput } from '@/lib/format';
 import { t } from '@/lib/i18n';
-import type { Meeting, Option } from '@/types/office';
-
-type Room = Option & {
-    id: number;
-    capacity: number | null;
-    location: string | null;
-};
+import type { Meeting, Option, Room } from '@/types/office';
 
 type Props = {
     month: string;
@@ -24,12 +15,6 @@ type Props = {
     users: Option[];
 };
 
-const roomFields: FieldDef[] = [
-    { name: 'name', label: 'Name', required: true },
-    { name: 'capacity', label: 'Seats', type: 'number', min: '1', half: true },
-    { name: 'location', label: 'Location', half: true },
-];
-
 export default function Calendar({
     month,
     meetings,
@@ -38,8 +23,6 @@ export default function Calendar({
     rooms,
     users,
 }: Props) {
-    const manage = usePage().props.auth.can.includes('office.manage');
-
     return (
         <>
             <PageHeader
@@ -47,14 +30,7 @@ export default function Calendar({
                 subtitle={t('Your meetings and deadlines, and who is on leave')}
                 icon="CalendarBlank"
             >
-                <FormDialog
-                    trigger={t('New meeting')}
-                    icon="Plus"
-                    title={t('New meeting')}
-                    fields={meetingFields(rooms, users)}
-                    action="/office/meetings"
-                    submit="Schedule"
-                />
+                <NewMeeting rooms={rooms} users={users} />
             </PageHeader>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <MonthNav
@@ -101,78 +77,6 @@ export default function Calendar({
                     })),
                 ]}
             />
-            <Panel
-                title={t('Rooms')}
-                icon="Buildings"
-                className="mt-5"
-                actions={
-                    manage && (
-                        <FormDialog
-                            trigger={t('Add room')}
-                            icon="Plus"
-                            small
-                            variant="outline"
-                            title={t('Add room')}
-                            fields={roomFields}
-                            action="/office/rooms"
-                        />
-                    )
-                }
-            >
-                <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                    {rooms.map((r) => (
-                        <li
-                            key={r.id}
-                            className="flex items-center justify-between rounded-xl border border-(--o-border) p-3.5"
-                        >
-                            <span>
-                                <span className="font-medium">{r.name}</span>
-                                <span className="flex items-center gap-2 text-xs text-(--o-muted)">
-                                    {r.capacity && (
-                                        <span className="inline-flex items-center gap-1">
-                                            <Icon name="Users" /> {r.capacity}
-                                        </span>
-                                    )}
-                                    {r.location}
-                                </span>
-                            </span>
-                            {manage && (
-                                <span className="inline-flex gap-1.5">
-                                    <FormDialog
-                                        icon="PencilSimple"
-                                        small
-                                        variant="outline"
-                                        triggerTitle={t('Edit')}
-                                        title={t('Edit room')}
-                                        fields={roomFields}
-                                        initial={{
-                                            name: r.name,
-                                            capacity: r.capacity,
-                                            location: r.location,
-                                        }}
-                                        action={`/office/rooms/${r.id}`}
-                                        method="put"
-                                    />
-                                    <ActionButton
-                                        href={`/office/rooms/${r.id}`}
-                                        method="delete"
-                                        icon="Trash"
-                                        title={t('Delete')}
-                                        confirm={t(
-                                            'Delete this room? Its meetings stay, without a room.',
-                                        )}
-                                    />
-                                </span>
-                            )}
-                        </li>
-                    ))}
-                    {rooms.length === 0 && (
-                        <li className="text-(--o-muted)">
-                            {t('No rooms yet.')}
-                        </li>
-                    )}
-                </ul>
-            </Panel>
         </>
     );
 }

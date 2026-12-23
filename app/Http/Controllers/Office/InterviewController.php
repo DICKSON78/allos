@@ -65,7 +65,10 @@ class InterviewController extends Controller
         [$kind, $meeting, $people, $email] = $this->validated($request);
         $interview = DB::transaction(function () use ($candidate, $kind, $meeting, $people, $request) {
             $new = new Meeting(['organizer_id' => $request->user()->id, 'title' => mb_substr("Interview: {$candidate->name}, {$candidate->vacancy->title}", 0, 255)]);
-            $this->meetings->save($new, $meeting, $people, $request->user(), fn ($m) => $candidate->interviews()->create(['meeting_id' => $m->id, 'kind' => $kind]));
+            $this->meetings->save($new, $meeting, $people, $request->user(), function ($m) use ($candidate, $kind, $people) {
+                $candidate->interviews()->create(['meeting_id' => $m->id, 'kind' => $kind]);
+                $this->expect($m, $candidate, $kind, $people);
+            });
             $candidate->record("planned an interview on {$new->starts_at->format('j M Y H:i')}");
 
             if (in_array($candidate->status, ['received', 'shortlisted'], true)) {
@@ -90,12 +93,22 @@ class InterviewController extends Controller
 
         DB::transaction(function () use ($interview, $kind, $data, $people, $request) {
             $interview->update(['kind' => $kind]);
-            $this->meetings->save($interview->meeting, $data, $people, $request->user());
+            $this->meetings->save($interview->meeting, $data, $people, $request->user(), fn ($m) => $this->expect($m, $interview->application, $kind, $people));
             $interview->application->record("changed the interview on {$interview->meeting->starts_at->format('j M Y H:i')}");
         });
         $this->tellCandidate($interview, $email);
 
         return $this->done('Interview updated.');
+    }
+
+    /** The reception knows about candidates who come to the office. */
+    private function expect(Meeting $meeting, JobApplication $candidate, string $kind, array $people): void
+    {
+        $meeting->guests()->whereNull('checked_in_at')->delete();
+
+        if ($kind === 'in_person' && $meeting->ends_at->isFuture() && $meeting->guests()->doesntExist()) {
+            $meeting->guests()->create(['name' => $candidate->name, 'phone' => $candidate->phone, 'purpose' => 'Interview', 'host_id' => $people[0], 'expected_at' => $meeting->starts_at]);
+        }
     }
 
     /** Whether the candidate came. */

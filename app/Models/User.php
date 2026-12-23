@@ -69,7 +69,7 @@ class User extends Authenticatable
 
     public function meetings(): BelongsToMany
     {
-        return $this->belongsToMany(Meeting::class);
+        return $this->belongsToMany(Meeting::class)->withPivot('answer', 'note', 'attended');
     }
 
     public function employeeProfile(): HasOne

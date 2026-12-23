@@ -15,6 +15,7 @@ use App\Models\Interview;
 use App\Models\JobApplication;
 use App\Models\Lead;
 use App\Models\LeaveRequest;
+use App\Models\Meeting;
 use App\Models\Message;
 use App\Models\Project;
 use App\Models\PurchaseRequest;
@@ -46,6 +47,7 @@ class AttachmentPolicy
                     || Assessment::visibleTo($user)->where('job_application_id', $parent->id)->exists())),
             $parent instanceof Assessment => Assessment::visibleTo($user)->whereKey($parent->id)->exists(),
             $parent instanceof EmployeeFile => $parent->user_id === $user->id ? $parent->visible : $user->can('people.manage'),
+            $parent instanceof Meeting => Meeting::visibleTo($user)->whereKey($parent->id)->exists(),
             $parent instanceof Asset => $user->can('assets.manage'),
             default => false,
         };

@@ -86,8 +86,25 @@ export type Meeting = {
     ends_at: string;
     room: { id: number; name: string } | null;
     organizer: Person;
-    attendees: Person[];
+    attendees: Attendee[];
     interview?: { id: number } | null;
+    series: string | null;
+    minutes_sent_at: string | null;
+};
+
+export type Attendee = Person & {
+    pivot: {
+        answer: 'yes' | 'maybe' | 'no' | null;
+        note: string | null;
+        attended: boolean | number | null;
+    };
+};
+
+export type Room = {
+    id: number;
+    name: string;
+    capacity: number | null;
+    location: string | null;
 };
 
 /** Sums over the payslips. They are null while a payroll has no payslips. */
