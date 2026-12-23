@@ -258,11 +258,13 @@ export const technologies: {
     },
     {
         group: 'Databases',
-        text: 'Relational databases that keep records accurate and safe.',
+        text: 'Relational and document databases that keep records accurate, safe and quick to find.',
         items: [
             { name: 'MySQL', logo: 'mysql' },
             { name: 'PostgreSQL', logo: 'postgresql' },
             { name: 'MariaDB', logo: 'mariadb' },
+            { name: 'MongoDB', logo: 'mongodb' },
+            { name: 'Supabase', logo: 'supabase' },
         ],
     },
     {
