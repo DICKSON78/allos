@@ -23,7 +23,7 @@ printf "<?php\n\nrequire '%s/releases/%s/public/index.php';\n" "$H" "$R" >"$PUB/
 { printf '# Written by scripts/deploy.sh. PHP 8.3 for this site only.\n<IfModule mime_module>\n    AddHandler application/x-httpd-alt-php83___lsphp .php\n</IfModule>\n\n<IfModule mod_rewrite.c>\n    RewriteEngine On\n    RewriteCond %%{HTTPS} !=on\n    RewriteCond %%{REQUEST_URI} !^/\\.well-known/\n    RewriteRule ^ https://%%{HTTP_HOST}%%{REQUEST_URI} [L,R=301]\n    RewriteCond %%{HTTP_HOST} ^www\\.(.+)$ [NC]\n    RewriteRule ^ https://%%1%%{REQUEST_URI} [L,R=301]\n</IfModule>\n\n'; cat public/.htaccess; printf '\n<IfModule mod_headers.c>\n    <FilesMatch "\\.(js|css|woff2)$">\n        Header set Cache-Control "public, max-age=31536000, immutable"\n    </FilesMatch>\n    <FilesMatch "^sw\\.js$">\n        Header set Cache-Control "no-cache"\n    </FilesMatch>\n</IfModule>\n'; } >"$PUB/.htaccess"
 R
 }
-healthy() { for _ in 1 2 3 4 5; do [ "$(curl -s -o /dev/null -w '%{http_code}' "$DEPLOY_URL/up")" = 200 ] && [ "$(curl -s -o /dev/null -w '%{http_code}' "$DEPLOY_URL/")" = 200 ] && return; sleep 2; done; return 1; }
+healthy() { for _ in 1 2 3 4 5; do [ "$(curl -s -o /dev/null -w '%{http_code}' "$DEPLOY_URL/up")" = 200 ] && [ "$(curl -s -o /dev/null -w '%{http_code}' "$DEPLOY_URL/")" = 200 ] && [ "$(curl -s -o /dev/null -w '%{http_code}' "$DEPLOY_URL/build/manifest.json")" = 200 ] && return; sleep 2; done; return 1; }
 
 if [ "${1:-}" = rollback ]; then
     RELEASE="$(remote <<<'cd "$H/releases"; ls -1d */ | tr -d / | grep -v -x "$(basename "$(readlink "$H/current")")" | sort | tail -1')"
@@ -44,12 +44,14 @@ wait $!
 cp -r public/build "$B/app/public/build"
 
 echo "Sending"
-remote <<<'mkdir -p "$H/releases/$R" "$H/shared/storage"/{app/public,app/private,framework/cache/data,framework/sessions,framework/views,logs}; chmod 700 "$H" "$H/shared"; [ -f "$H/shared/.env" ] || { echo "Make $H/shared/.env first."; exit 1; }'
+# The web server may pass through to the public files, and read nothing else.
+remote <<<'[ -f "$H/shared/.env" ] || { echo "Make $H/shared/.env first."; exit 1; }; mkdir -p "$H/releases/$R" "$H/shared/storage"/{app/public,app/private,framework/cache/data,framework/sessions,framework/views,logs}; chmod 711 "$H" "$H/releases" "$H/shared" "$H/shared/storage" "$H/shared/storage/app"; chmod 755 "$H/shared/storage/app/public"; chmod 700 "$H/shared/storage"/{app/private,framework,logs}; chmod 600 "$H/shared/.env"'
 LAST="$(remote <<<'readlink "$H/current" 2>/dev/null | xargs -r basename || true')"
 rsync -a --delete ${LAST:+--link-dest="../$LAST/"} --exclude /storage -e "${SSH[*]}" "$B/app/" "$DEPLOY_SSH:$DEPLOY_HOME/releases/$RELEASE/"
 
 echo "Preparing"
 remote <<'R'
+chmod 711 "$H/releases/$R"
 cd "$H/releases/$R"
 ln -s "$H/shared/storage" storage; ln -sfn "$H/shared/.env" .env; mkdir -p bootstrap/cache
 rm -f public/storage; ln -s "$H/shared/storage/app/public" public/storage

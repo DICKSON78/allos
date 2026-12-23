@@ -79,6 +79,18 @@ Roles start as Admin, Director, Manager, HR, Finance, Receptionist and Staff. Ad
 5. Serve the site over https. Calls, device notifications and installing the office as an app do not work without it. Calls go straight between browsers and use a public STUN server (`STUN_URL`). For people behind strict office or phone networks, run a TURN server (for example coturn) and set `TURN_URL`, `TURN_USERNAME` and `TURN_PASSWORD`.
 6. Keep the queue (`php artisan queue:work`), Reverb (`php artisan reverb:start`) and the scheduler (`php artisan schedule:work`, or cron) running. The scheduler sends the reminders and planned chat messages and makes the invoices and bills that repeat.
 
+## Deploying
+
+`scripts/deploy.sh` builds the last commit here and sends it over SSH; the server needs PHP 8.3, MariaDB and SSH, but no Node or Composer. Copy `.deploy.example` to `.deploy` and make `shared/.env` on the server first. Each release is a folder of its own, a backup is made before the database changes, and a release that does not answer is replaced by the one before it. `scripts/deploy.sh rollback` goes back by hand.
+
+On shared hosting, where nothing may run all the time, use these values and one cron line:
+
+```
+BROADCAST_CONNECTION=poll       # pages ask for news every few seconds, instead of Reverb
+QUEUE_CONNECTION=deferred       # emails and notifications go out right after each answer, instead of a worker
+*/5 * * * * cd <home>/current && php artisan schedule:run
+```
+
 ## Real accounts
 
 There is no public registration. Create the first administrator from the command line, then add everyone else from **Employees → New employee**, or through recruitment:
