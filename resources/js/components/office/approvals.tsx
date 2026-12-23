@@ -6,6 +6,7 @@ export const typeNames: Record<string, string> = {
     correction: 'Attendance corrections',
     expense: 'Expenses',
     purchase: 'Purchase requests',
+    order: 'Purchase orders',
     bill: 'Bills',
     loan: 'Loans and advances',
     payroll: 'Payroll',

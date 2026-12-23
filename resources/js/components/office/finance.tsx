@@ -153,6 +153,7 @@ export const supplierFields: FieldDef[] = [
     { name: 'email', label: 'Email', type: 'email', half: true },
     { name: 'tax_id', label: 'TIN', half: true },
     { name: 'address', label: 'Address' },
+    { name: 'payment_days', label: 'Pays after (days)', type: 'number', min: '0', max: '365', half: true, hint: 'Days we have to pay an invoice.' },
     { name: 'payment_details', label: 'Payment details', type: 'textarea', rows: 2, hint: 'Bank account or mobile money number.' },
     { name: 'notes', label: 'Notes', type: 'textarea', rows: 2 },
 ];

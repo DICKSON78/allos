@@ -11,6 +11,7 @@ use App\Models\Document;
 use App\Models\EmployeeFile;
 use App\Models\Expense;
 use App\Models\Folder;
+use App\Models\GoodsReceipt;
 use App\Models\Interview;
 use App\Models\JobApplication;
 use App\Models\Lead;
@@ -18,8 +19,10 @@ use App\Models\LeaveRequest;
 use App\Models\Meeting;
 use App\Models\Message;
 use App\Models\Project;
+use App\Models\PurchaseOrder;
 use App\Models\PurchaseRequest;
 use App\Models\ScheduledMessage;
+use App\Models\SupplierQuote;
 use App\Models\Task;
 use App\Models\User;
 use App\Services\ApprovalService;
@@ -45,6 +48,9 @@ class AttachmentPolicy
             $parent instanceof Expense, $parent instanceof PurchaseRequest => $parent->user_id === $user->id
                 || $user->can('spending.approve') || $user->can('finance.manage'),
             $parent instanceof Bill => $user->can('spending.approve') || $user->can('finance.manage'),
+            $parent instanceof SupplierQuote => PurchaseRequest::visibleTo($user)->whereKey($parent->purchase_request_id)->exists() || app(ApprovalService::class)->mayRead($parent->request, $user),
+            $parent instanceof PurchaseOrder => PurchaseOrder::visibleTo($user)->whereKey($parent->id)->exists(),
+            $parent instanceof GoodsReceipt => PurchaseOrder::visibleTo($user)->whereKey($parent->purchase_order_id)->exists(),
             $parent instanceof LeaveRequest => $parent->user_id === $user->id || $user->can('leave.approve') || $user->can('people.manage'),
             $parent instanceof Lead, $parent instanceof Client => $user->can('crm.manage'),
             // Interviewers and assessors may read the CV, not the other papers of a candidate.

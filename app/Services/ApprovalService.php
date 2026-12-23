@@ -15,6 +15,7 @@ use App\Models\LeaveRequest;
 use App\Models\Loan;
 use App\Models\Overtime;
 use App\Models\PayrollRun;
+use App\Models\PurchaseOrder;
 use App\Models\PurchaseRequest;
 use App\Models\User;
 use App\Notifications\OfficeNotification;
@@ -33,7 +34,7 @@ use Illuminate\Validation\ValidationException;
 class ApprovalService
 {
     public const TYPES = [
-        'leave' => LeaveRequest::class, 'overtime' => Overtime::class, 'correction' => AttendanceCorrection::class, 'expense' => Expense::class, 'purchase' => PurchaseRequest::class,
+        'leave' => LeaveRequest::class, 'overtime' => Overtime::class, 'correction' => AttendanceCorrection::class, 'expense' => Expense::class, 'purchase' => PurchaseRequest::class, 'order' => PurchaseOrder::class,
         'bill' => Bill::class, 'loan' => Loan::class, 'payroll' => PayrollRun::class, 'offer' => JobOffer::class, 'equipment' => AssetRequest::class,
     ];
 

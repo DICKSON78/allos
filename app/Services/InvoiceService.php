@@ -100,7 +100,7 @@ class InvoiceService
                     return null;
                 }
 
-                $copy = $bill->replicate(['supplier_reference', 'purchase_request_id'])->fill([
+                $copy = $bill->replicate(['supplier_reference', 'purchase_request_id', 'purchase_order_id'])->fill([
                     'number' => Bill::nextNumber(), 'status' => 'pending', 'issued_on' => $bill->next_on, 'due_on' => $bill->next_on->copy()->addDays((int) $bill->issued_on->diffInDays($bill->due_on)),
                     'next_on' => Repeats::after($bill->next_on, $bill->repeats, $bill->repeat_day),
                 ]);

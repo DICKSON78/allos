@@ -79,12 +79,12 @@ class OperationsTest extends TestCase
         $this->actingAs($staff)->post('/office/purchases', ['title' => 'Chairs', 'currency' => 'USD', 'items' => [['description' => 'Chair', 'quantity' => 3, 'unit_price' => '19.99']]])->assertSessionHasNoErrors();
         $p = PurchaseRequest::sole();
         $this->assertSame(5997, $p->total);
-        $this->post("/office/purchases/{$p->id}/advance")->assertForbidden();
-        $this->actingAs($finance)->post("/office/purchases/{$p->id}/advance")->assertStatus(422);
+        $this->actingAs($this->person())->post("/office/purchases/{$p->id}/finish")->assertForbidden();
+        $this->actingAs($finance)->post("/office/purchases/{$p->id}/finish")->assertStatus(422);
         $this->post("/office/purchases/{$p->id}/decide", ['approve' => true]);
-        $this->post("/office/purchases/{$p->id}/advance");
-        $this->post("/office/purchases/{$p->id}/advance");
-        $this->assertSame('received', $p->fresh()->status);
+        // Bought in a shop, without an order. The orders have their own test.
+        $this->actingAs($staff)->post("/office/purchases/{$p->id}/finish")->assertSessionHasNoErrors();
+        $this->assertSame(['received', $staff->id], [$p->fresh()->status, $p->fresh()->received_by]);
     }
 
     public function test_invoice_totals_and_payments(): void

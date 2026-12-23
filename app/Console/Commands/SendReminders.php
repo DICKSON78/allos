@@ -14,8 +14,10 @@ use App\Models\Meeting;
 use App\Models\MeetingAction;
 use App\Models\Parcel;
 use App\Models\PayProfile;
+use App\Models\PurchaseOrder;
 use App\Models\Quotation;
 use App\Models\SalesActivity;
+use App\Models\SupplierQuote;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Visitor;
@@ -67,6 +69,15 @@ class SendReminders extends Command
 
         foreach ($bills as $bill) {
             Notification::send(User::active()->permission('finance.manage')->get(), new OfficeNotification('A bill is due in 3 days', "{$bill->number}, {$bill->supplier->name}", "/office/bills/{$bill->id}", mail: true));
+        }
+
+        foreach (PurchaseOrder::with('supplier:id,name', 'request:id,user_id')->whereIn('status', PurchaseOrder::COMING)->whereDate('expected_on', today()->subDay())->get() as $order) {
+            $people = User::active()->permission('finance.manage')->get()->merge(User::active()->whereKey($order->request?->user_id)->get());
+            Notification::send($people, new OfficeNotification('A delivery is late', "{$order->number}, {$order->supplier->name}. It was expected yesterday.", "/office/purchases/orders/{$order->id}", mail: true));
+        }
+
+        foreach (SupplierQuote::with('supplier:id,name', 'request:id,number')->whereHas('request', fn ($q) => $q->whereIn('status', ['pending', 'approved']))->whereNull('quoted_on')->whereDate('answer_by', today()->subDay())->get() as $quote) {
+            Notification::send(User::active()->permission('finance.manage')->get(), new OfficeNotification('A supplier did not send prices', "{$quote->supplier->name}, {$quote->request->number}", "/office/purchases/{$quote->purchase_request_id}"));
         }
 
         $late = AssetAssignment::with('user', 'asset:id,tag,name')->whereNull('returned_at')->whereDate('due_back_on', today())->get();

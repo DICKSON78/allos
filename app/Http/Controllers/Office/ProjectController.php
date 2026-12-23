@@ -7,6 +7,8 @@ use App\Models\Attachment;
 use App\Models\Channel;
 use App\Models\Client;
 use App\Models\Project;
+use App\Models\PurchaseOrder;
+use App\Models\PurchaseRequest;
 use App\Models\Quotation;
 use App\Models\Task;
 use App\Models\User;
@@ -128,7 +130,7 @@ class ProjectController extends Controller
         $this->authorize('manage', $project);
         $request->validate(['key' => ['required', 'string', Rule::in([$project->key, strtolower($project->key)])]], ['key.in' => "Write {$project->key} to delete this project."]);
 
-        if ($project->invoices()->exists() || $project->expenses()->exists() || $project->purchases()->exists() || $project->bills()->exists() || $project->timeLogs()->exists()) {
+        if ($project->invoices()->exists() || $project->expenses()->exists() || $project->purchases()->exists() || $project->orders()->exists() || $project->bills()->exists() || $project->timeLogs()->exists()) {
             throw ValidationException::withMessages(['key' => 'This project has logged time, expenses, purchases, bills or invoices. Archive it instead, so the reports stay correct.']);
         }
 
@@ -178,12 +180,15 @@ class ProjectController extends Controller
         $minutes = (int) $project->timeLogs()->sum('minutes');
         $sum = fn ($query, string $column) => $query->selectRaw("currency, sum({$column}) as total")->groupBy('currency')->pluck('total', 'currency')->map(fn ($v) => (int) $v);
 
+        $orders = $sum($project->orders()->whereIn('status', PurchaseOrder::BOUND), 'committed');
+
         return [
             'labour' => intdiv($minutes * $project->hour_cost, 60),
             'expenses' => $sum($project->expenses()->whereIn('status', ['approved', 'paid']), 'amount'),
-            'purchases' => $sum($project->purchases()->whereIn('status', ['approved', 'ordered', 'received']), 'total'),
+            // An order takes the place of the part of the request that it covers.
+            'purchases' => $orders->mergeRecursive($sum($project->purchases()->whereIn('status', PurchaseRequest::BOUND), 'committed'))->map(fn ($v) => array_sum((array) $v)),
             // A bill for a purchase would count the same money twice.
-            'bills' => $sum($project->bills()->where('status', 'approved')->whereNull('purchase_request_id'), 'total'),
+            'bills' => $sum($project->bills()->where('status', 'approved')->whereNull('purchase_request_id')->whereNull('purchase_order_id'), 'total'),
             'invoiced' => $sum($project->invoices()->where('status', 'sent'), 'total'),
             'credited' => $project->invoices()->join('credit_notes', 'credit_notes.invoice_id', '=', 'invoices.id')->whereNull('cancelled_at')->selectRaw('currency, sum(credit_notes.total) as total')->groupBy('currency')->pluck('total', 'currency')->map(fn ($v) => (int) $v),
             'received' => $project->invoices()->join('payments', 'payments.invoice_id', '=', 'invoices.id')->selectRaw('currency, sum(payments.amount) as total')->groupBy('currency')->pluck('total', 'currency')->map(fn ($v) => (int) $v),

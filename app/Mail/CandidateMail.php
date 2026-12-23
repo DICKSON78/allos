@@ -10,7 +10,7 @@ use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 
-/** Any message to somebody who applied for a job. */
+/** Any message to somebody outside the office: candidates and suppliers. */
 class CandidateMail extends Mailable
 {
     use Queueable;

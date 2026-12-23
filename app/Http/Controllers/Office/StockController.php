@@ -6,11 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Location;
 use App\Models\StockItem;
 use App\Models\User;
-use App\Notifications\OfficeNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -51,34 +48,15 @@ class StockController extends Controller
         return $this->done('Item removed.');
     }
 
-    /** The quantity only changes here, so the list of movements always explains it. */
     public function move(Request $request, StockItem $item): RedirectResponse
     {
         $data = $request->validate([
             'kind' => ['required', Rule::in(['received', 'given', 'counted'])], 'quantity' => ['required', 'integer', 'between:0,1000000', Rule::when($request->input('kind') !== 'counted', ['min:1'])],
             'user_id' => ['nullable', 'required_if:kind,given', $this->activeUser()], 'note' => ['nullable', 'string', 'max:255'],
         ]);
-        $quantity = (int) $data['quantity'];
 
-        $low = DB::transaction(function () use ($item, $data, $quantity, $request) {
-            $locked = StockItem::lockForUpdate()->findOrFail($item->id);
-            $balance = match ($data['kind']) {
-                'received' => $locked->quantity + $quantity, 'given' => $locked->quantity - $quantity, 'counted' => $quantity
-            };
-
-            if ($balance < 0) {
-                throw ValidationException::withMessages(['quantity' => "Only {$locked->quantity} left."]);
-            }
-
-            $locked->movements()->create(['kind' => $data['kind'], 'change' => $balance - $locked->quantity, 'balance' => $balance, 'user_id' => $data['kind'] === 'given' ? $data['user_id'] : null, 'recorded_by' => $request->user()->id, 'note' => $data['note'] ?? null]);
-            $was = $locked->quantity;
-            $locked->update(['quantity' => $balance]);
-
-            return $was > $locked->minimum && $balance <= $locked->minimum;
-        });
-
-        if ($low) {
-            Notification::send(User::active()->permission('assets.manage')->get(), new OfficeNotification('Stock is low', $item->name, '/office/stock'));
+        if ($item->move($data['kind'], (int) $data['quantity'], $request->user(), $data['note'] ?? null, $data['kind'] === 'given' ? (int) $data['user_id'] : null)) {
+            StockItem::warnAbout([$item]);
         }
 
         return $this->done('Stock updated.');

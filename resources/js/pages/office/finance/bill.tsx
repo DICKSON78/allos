@@ -18,7 +18,9 @@ type Props = {
         user: Person;
         supplier: Person & { payment_details: string | null; tax_id: string | null };
         department: Option | null;
-        purchase: { id: number; title: string; total: number; currency: string; status: string } | null;
+        differences: string[];
+        order: { id: number; number: string; total: number; currency: string } | null;
+        purchase: { id: number; number: string; title: string; total: number; currency: string; status: string } | null;
         subtotal: number;
         discount: number;
         tax: number;
@@ -84,6 +86,17 @@ export default function BillPage({ bill: b, accounts, repeats }: Props) {
                     {t('Waiting for approval by somebody else.')}
                 </p>
             )}
+            {b.differences.length > 0 && (
+                <div className="mb-5 flex gap-2 rounded-2xl border border-(--o-border) bg-white px-4 py-3">
+                    <Icon name="WarningCircle" size={18} className="mt-0.5 shrink-0 text-(--o-primary)" />
+                    <div className="min-w-0">
+                        <strong className="block font-medium">{t('Different from the order and what came')}</strong>
+                        {b.differences.map((d) => (
+                            <span key={d} className="block">{d}</span>
+                        ))}
+                    </div>
+                </div>
+            )}
             <div className="grid items-start gap-5 *:min-w-0 xl:grid-cols-[1fr_340px]">
                 <div className="grid gap-5">
                     <DataTable
@@ -140,7 +153,8 @@ export default function BillPage({ bill: b, accounts, repeats }: Props) {
                                 ['Category', label(b.category)],
                                 ['Project', b.project?.name],
                                 ['Department', b.department?.name],
-                                ['Purchase', b.purchase && `${b.purchase.title}, ${formatMoney(b.purchase.total, b.purchase.currency)}`],
+                                ['Purchase', b.purchase && <Link href={`/office/purchases/${b.purchase.id}`} className="text-(--o-primary-dark) hover:underline">{b.purchase.number}, {b.purchase.title}</Link>],
+                                ['Order', b.order && <Link href={`/office/purchases/orders/${b.order.id}`} className="text-(--o-primary-dark) hover:underline">{b.order.number}, {formatMoney(b.order.total, b.order.currency)}</Link>],
                                 ['Entered by', b.user.name],
                                 ['Subtotal', money(b.subtotal)],
                                 ...(b.discount ? ([['Discount', `-${money(b.discount)}`]] as [string, string][]) : []),

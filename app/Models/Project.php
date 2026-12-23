@@ -77,6 +77,11 @@ class Project extends Model
         return $this->hasMany(PurchaseRequest::class);
     }
 
+    public function orders(): HasMany
+    {
+        return $this->hasMany(PurchaseOrder::class);
+    }
+
     public function bills(): HasMany
     {
         return $this->hasMany(Bill::class);

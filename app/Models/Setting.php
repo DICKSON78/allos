@@ -35,6 +35,14 @@ class Setting extends Model
         return [...$defaults, ...static::whereIn('key', array_keys($defaults))->pluck('value', 'key')->all()];
     }
 
+    /** @return array{quotes: string|null, quotes_from: string|null, order_terms: string|null} */
+    public static function purchasing(): array
+    {
+        $defaults = config('office.purchasing');
+
+        return [...$defaults, ...static::whereIn('key', array_keys($defaults))->pluck('value', 'key')->all()];
+    }
+
     /** What visitors may see. Tax and bank details stay on invoices. */
     public static function publicCompany(): array
     {

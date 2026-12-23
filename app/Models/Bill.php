@@ -7,6 +7,7 @@ use App\Models\Concerns\HasAttachments;
 use App\Models\Concerns\Numbered;
 use App\Models\Concerns\Payable;
 use App\Models\Concerns\RecordsActivity;
+use App\Services\OrderService;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -41,6 +42,11 @@ class Bill extends Model
     public function purchase(): BelongsTo
     {
         return $this->belongsTo(PurchaseRequest::class, 'purchase_request_id');
+    }
+
+    public function order(): BelongsTo
+    {
+        return $this->belongsTo(PurchaseOrder::class, 'purchase_order_id');
     }
 
     public function project(): BelongsTo
@@ -103,7 +109,8 @@ class Bill extends Model
     {
         return [
             'Supplier' => $this->supplier->name, 'Their number' => $this->supplier_reference, 'Category' => ucfirst($this->category), 'Total' => Money::format($this->total, $this->currency),
-            'Tax' => $this->tax ? Money::format($this->tax, $this->currency) : null, 'Due' => $this->due_on->format('j M Y'), 'Project' => $this->project?->name, 'Department' => $this->department?->name, 'Notes' => $this->notes,
+            'Tax' => $this->tax ? Money::format($this->tax, $this->currency) : null, 'Due' => $this->due_on->format('j M Y'), 'Project' => $this->project?->name, 'Department' => $this->department?->name, 'Order' => $this->order?->number,
+            'Different from the order' => $this->order ? implode("\n", app(OrderService::class)->differences($this)) : null, 'Notes' => $this->notes,
         ];
     }
 

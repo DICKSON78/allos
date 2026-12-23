@@ -5,7 +5,7 @@ import { DataTable, PageHeader } from '@/components/office/ui';
 import { formatMoney } from '@/lib/format';
 import { t } from '@/lib/i18n';
 
-type Supplier = { id: number; name: string; contact_person: string | null; email: string | null; phone: string | null; bills_count: number; purchase_requests_count: number; owed: { currency: string; amount: number }[] };
+type Supplier = { id: number; name: string; contact_person: string | null; email: string | null; phone: string | null; bills_count: number; purchase_requests_count: number; blocked_at: string | null; owed: { currency: string; amount: number }[] };
 
 export default function Suppliers({ suppliers }: { suppliers: Supplier[] }) {
     return (
@@ -24,6 +24,7 @@ export default function Suppliers({ suppliers }: { suppliers: Supplier[] }) {
                         cell: (s) => (
                             <Link href={`/office/suppliers/${s.id}`} className="font-medium text-(--o-primary-dark) hover:underline">
                                 {s.name}
+                                {s.blocked_at && <span className="badge badge-danger ml-2">{t('Blocked')}</span>}
                             </Link>
                         ),
                     },

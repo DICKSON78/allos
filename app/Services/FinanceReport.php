@@ -9,6 +9,7 @@ use App\Models\Expense;
 use App\Models\Invoice;
 use App\Models\PayrollRun;
 use App\Models\Payslip;
+use App\Models\PurchaseOrder;
 use App\Models\PurchaseRequest;
 use App\Models\Setting;
 use Carbon\CarbonImmutable;
@@ -108,7 +109,10 @@ class FinanceReport
     /** Goods that arrived but whose bill was never entered, so the cost is missing in the report. */
     public function receivedWithoutBill(): int
     {
-        return PurchaseRequest::where('status', 'received')->whereDoesntHave('bills', fn ($q) => $q->whereNotIn('status', ['cancelled', 'rejected']))->count();
+        $unbilled = fn ($query) => $query->whereDoesntHave('bills', fn ($q) => $q->whereNotIn('status', ['cancelled', 'rejected']))->count();
+
+        return $unbilled(PurchaseRequest::where('status', 'received')->whereDoesntHave('orders', fn ($q) => $q->whereIn('status', PurchaseOrder::BOUND)))
+            + $unbilled(PurchaseOrder::whereIn('status', ['partly_received', 'received', 'closed']));
     }
 
     /** Lines of a client's account between two dates: invoices add, payments and credit notes take off. */

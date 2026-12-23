@@ -12,6 +12,7 @@ import type { Option } from '@/types/office';
 type Values = {
     supplier_id: number | null;
     purchase_request_id: number | null;
+    purchase_order_id: number | null;
     project_id: number | null;
     department_id: number | null;
     supplier_reference: string | null;
@@ -23,12 +24,12 @@ type Values = {
     tax_basis_points: number;
     repeats: string | null;
     notes: string | null;
-    items: { description: string; quantity: number; unit_price: number }[];
+    items: { description: string; quantity: number; unit_price: number; purchase_order_item_id?: number | null }[] | null;
 };
 
 type Props = {
-    bill: (Values & { id: number; number: string }) | null;
-    from: Partial<Values> | null;
+    bill: (Values & { id: number; number: string; order: { number: string } | null }) | null;
+    from: (Partial<Values> & { order_number?: string }) | null;
     suppliers: Option[];
     projects: Option[];
     departments: Option[];
@@ -39,10 +40,12 @@ type Props = {
 
 export default function BillForm({ bill, from, suppliers, projects, departments, categories, currencies, repeats }: Props) {
     const v: Partial<Values> = bill ?? from ?? {};
+    const order = bill?.order?.number ?? from?.order_number;
     const currency = v.currency ?? currencies[0];
     const form = useForm<{
         supplier_id: string;
         purchase_request_id: string;
+        purchase_order_id: string;
         project_id: string;
         department_id: string;
         supplier_reference: string;
@@ -59,6 +62,7 @@ export default function BillForm({ bill, from, suppliers, projects, departments,
     }>({
         supplier_id: String(v.supplier_id ?? ''),
         purchase_request_id: String(v.purchase_request_id ?? ''),
+        purchase_order_id: String(v.purchase_order_id ?? ''),
         project_id: String(v.project_id ?? ''),
         department_id: String(v.department_id ?? ''),
         supplier_reference: v.supplier_reference ?? '',
@@ -88,7 +92,7 @@ export default function BillForm({ bill, from, suppliers, projects, departments,
         <>
             <PageHeader
                 title={bill ? t('Edit :number', { number: bill.number }) : t('Enter a bill')}
-                subtitle={v.purchase_request_id ? t('For an approved purchase. Within its amount, the bill needs no second approval.') : t('Copy the invoice of the supplier')}
+                subtitle={order ? t('For order :order. When it matches the order and what came, it needs no second approval.', { order }) : v.purchase_request_id ? t('For a purchase without an order. Within its amount, and when somebody else received it, the bill needs no second approval.') : t('Copy the invoice of the supplier')}
                 icon="Receipt"
                 back={back}
             />
@@ -122,6 +126,7 @@ export default function BillForm({ bill, from, suppliers, projects, departments,
                     errors={errors}
                     onChange={set}
                 />
+                {errors.purchase_order_id && <p role="alert" className="text-xs text-(--o-danger)">{errors.purchase_order_id}</p>}
                 <button type="submit" disabled={form.processing} className="btn-primary justify-self-end">
                     {t('Save bill')}
                 </button>

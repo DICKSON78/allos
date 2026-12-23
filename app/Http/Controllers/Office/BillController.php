@@ -8,10 +8,12 @@ use App\Models\Account;
 use App\Models\Bill;
 use App\Models\Department;
 use App\Models\Project;
+use App\Models\PurchaseOrder;
 use App\Models\PurchaseRequest;
 use App\Models\Supplier;
 use App\Services\ApprovalService;
 use App\Services\LedgerService;
+use App\Services\OrderService;
 use App\Support\Repeats;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,7 +31,10 @@ class BillController extends Controller
 
     private const FILTERS = ['pending', 'to_pay', 'overdue', 'paid', 'rejected', 'cancelled'];
 
-    public function __construct(private ApprovalService $approvals, private LedgerService $ledger) {}
+    /** Orders a supplier can send a bill for. */
+    private const BILLABLE = ['sent', 'partly_received', 'received', 'closed'];
+
+    public function __construct(private ApprovalService $approvals, private LedgerService $ledger, private OrderService $orders) {}
 
     public function index(Request $request): Response
     {
@@ -50,12 +55,20 @@ class BillController extends Controller
 
     public function create(Request $request): Response
     {
-        $data = $request->validate(['purchase' => ['nullable', 'integer'], 'copy' => ['nullable', 'integer'], 'supplier' => ['nullable', 'integer']]);
+        $data = $request->validate(['purchase' => ['nullable', 'integer'], 'order' => ['nullable', 'integer'], 'copy' => ['nullable', 'integer'], 'supplier' => ['nullable', 'integer']]);
         $from = null;
 
         if (! empty($data['purchase'])) {
             $purchase = PurchaseRequest::with('items', 'user:id,department_id')->whereIn('status', ['approved', 'ordered', 'received'])->findOrFail($data['purchase']);
             $from = [...$purchase->only('supplier_id', 'project_id', 'currency', 'items'), 'purchase_request_id' => $purchase->id, 'department_id' => $purchase->user->department_id];
+        } elseif (! empty($data['order'])) {
+            $order = PurchaseOrder::with(['supplier:id,payment_days', 'items' => fn ($q) => $q->counted()])->whereIn('status', self::BILLABLE)->findOrFail($data['order']);
+            // What came and was not billed. Some suppliers want the money first, then it is what was ordered.
+            $open = $order->items->map(fn ($i) => ['purchase_order_item_id' => $i->id, 'description' => $i->description, 'quantity' => ($order->items->sum('accepted') ? $i->accepted : $i->quantity) - $i->billed, 'unit_price' => $i->unit_price])->where('quantity', '>', 0)->values();
+            $from = [
+                ...$order->only('supplier_id', 'project_id', 'department_id', 'currency', 'discount_basis_points', 'tax_basis_points', 'purchase_request_id'), 'purchase_order_id' => $order->id, 'order_number' => $order->number,
+                'items' => $open->isEmpty() ? null : $open, 'due_on' => today()->addDays($order->supplier->payment_days ?? 30)->toDateString(),
+            ];
         } elseif (! empty($data['copy'])) {
             $from = Bill::with('items')->findOrFail($data['copy'])->only('supplier_id', 'project_id', 'department_id', 'category', 'currency', 'discount_basis_points', 'tax_basis_points', 'notes', 'items');
         } elseif (! empty($data['supplier'])) {
@@ -69,14 +82,14 @@ class BillController extends Controller
     {
         $this->onlyOpen($bill);
 
-        return $this->form($bill->load('items'), null);
+        return $this->form($bill->load('items', 'order:id,number'), null);
     }
 
     public function show(Bill $bill): Response
     {
-        $bill->load('supplier', 'project:id,name', 'department:id,name', 'purchase:id,title,total,currency,status', 'user:id,name', 'items', 'attachments.user:id,name', 'approvals.decider:id,name', 'approvalSteps', 'activities.user:id,name', 'payments.recorder:id,name', 'payments.entry.account:id,name');
+        $bill->load('supplier', 'project:id,name', 'department:id,name', 'purchase:id,number,title,total,currency,status', 'order', 'user:id,name', 'items', 'attachments.user:id,name', 'approvals.decider:id,name', 'approvalSteps', 'activities.user:id,name', 'payments.recorder:id,name', 'payments.entry.account:id,name');
 
-        return Inertia::render('office/finance/bill', ['bill' => [...$bill->toArray(), ...$this->summary($bill)], 'accounts' => Account::choices(), 'repeats' => array_keys(Repeats::MONTHS)]);
+        return Inertia::render('office/finance/bill', ['bill' => [...$bill->toArray(), ...$this->summary($bill), 'differences' => $bill->status === 'pending' ? $this->orders->differences($bill) : []], 'accounts' => Account::choices(), 'repeats' => array_keys(Repeats::MONTHS)]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -99,7 +112,7 @@ class BillController extends Controller
             $this->approvals->submitted($bill->load('user'));
         }
 
-        return $this->done($bill->status === 'pending' ? 'Bill saved. It waits for approval.' : 'Bill saved. It matches the approved purchase, so it can be paid.', "/office/bills/{$bill->id}");
+        return $this->done($bill->status === 'pending' ? 'Bill saved. It waits for approval.' : 'Bill saved. It matches what was approved and received, so it can be paid.', "/office/bills/{$bill->id}");
     }
 
     public function update(Request $request, Bill $bill): RedirectResponse
@@ -234,21 +247,55 @@ class BillController extends Controller
         abort_unless(in_array($bill->status, ['pending', 'rejected'], true), 403, 'An approved bill cannot be changed. Cancel it and enter it again.');
     }
 
-    /** A bill within an approved purchase was approved already. Tax may come on top, because requests have none. */
+    /**
+     * A bill that matches its order and what was accepted was approved already. Without an order, it has to be within
+     * an approved purchase that somebody received. Tax may come on top there, because requests have none.
+     */
     private function approveMatched(Bill $bill): void
     {
-        $purchase = $bill->purchase_request_id ? PurchaseRequest::lockForUpdate()->find($bill->purchase_request_id) : null;
-
-        if (! $purchase || $purchase->currency !== $bill->currency || ! in_array($purchase->status, ['approved', 'ordered', 'received'], true)) {
-            return;
+        if ($bill->purchase_order_id) {
+            PurchaseOrder::lockForUpdate()->find($bill->purchase_order_id);
+            $clear = $this->orders->differences($bill) === [];
+        } else {
+            $purchase = $bill->purchase_request_id ? PurchaseRequest::lockForUpdate()->find($bill->purchase_request_id) : null;
+            $billed = (int) $purchase?->bills()->whereKeyNot($bill->id)->where('status', 'approved')->selectRaw('sum(subtotal - discount) as net')->value('net');
+            $clear = $purchase && $purchase->currency === $bill->currency && $purchase->status === 'received' && $purchase->received_by !== $bill->user_id && $billed + $bill->subtotal - $bill->discount <= $purchase->total;
         }
 
-        $billed = (int) $purchase->bills()->whereKeyNot($bill->id)->where('status', 'approved')->selectRaw('sum(subtotal - discount) as net')->value('net');
-
-        if ($billed + $bill->subtotal - $bill->discount <= $purchase->total) {
+        if ($clear) {
             $bill->update(['status' => 'approved']);
-            $bill->record('matched the bill with an approved purchase');
+            $bill->record($bill->purchase_order_id ? 'matched the bill with the order and the goods received' : 'matched the bill with an approved purchase');
         }
+    }
+
+    /** A bill for an order is about that supplier and that money. A request with orders is billed through them. */
+    private function linked(array $data): array
+    {
+        if (! empty($data['purchase_order_id'])) {
+            $order = PurchaseOrder::findOrFail($data['purchase_order_id']);
+
+            if (! in_array($order->status, self::BILLABLE, true)) {
+                throw ValidationException::withMessages(['purchase_order_id' => 'This order was not sent, so there cannot be a bill for it.']);
+            }
+
+            if ($order->supplier_id !== (int) $data['supplier_id']) {
+                throw ValidationException::withMessages(['supplier_id' => "{$order->number} went to another supplier."]);
+            }
+
+            if ($order->currency !== $data['currency']) {
+                throw ValidationException::withMessages(['currency' => "{$order->number} is in {$order->currency}."]);
+            }
+
+            return [...$data, 'purchase_request_id' => $order->purchase_request_id];
+        }
+
+        $order = empty($data['purchase_request_id']) ? null : PurchaseOrder::where('purchase_request_id', $data['purchase_request_id'])->whereIn('status', PurchaseOrder::BOUND)->first();
+
+        if ($order) {
+            throw ValidationException::withMessages(['purchase_order_id' => "This purchase has the order {$order->number}. Enter the bill from the order."]);
+        }
+
+        return $data;
     }
 
     private function repetition(?string $repeats, $issued): array
@@ -276,9 +323,10 @@ class BillController extends Controller
     private function validated(Request $request, ?Bill $bill = null): array
     {
         $data = $request->validate([
-            'supplier_id' => ['required', 'exists:suppliers,id'], 'purchase_request_id' => ['nullable', 'exists:purchase_requests,id'], 'project_id' => ['nullable', 'exists:projects,id'], 'department_id' => ['nullable', 'exists:departments,id'],
+            'supplier_id' => ['required', 'exists:suppliers,id'], 'purchase_request_id' => ['nullable', 'exists:purchase_requests,id'], 'purchase_order_id' => ['nullable', 'exists:purchase_orders,id'], 'project_id' => ['nullable', 'exists:projects,id'], 'department_id' => ['nullable', 'exists:departments,id'],
             'supplier_reference' => ['nullable', 'string', 'max:255'], 'category' => ['required', Rule::in(Bill::CATEGORIES)], 'issued_on' => ['required', 'date', 'before_or_equal:today'], 'due_on' => ['required', 'date', 'after_or_equal:issued_on'],
             'repeats' => ['nullable', Rule::in(array_keys(Repeats::MONTHS))], 'notes' => ['nullable', 'string', 'max:3000'], 'file' => ['nullable', 'file', 'max:'.config('office.max_upload_kb')], ...$this->lineRules(),
+            'items.*.purchase_order_item_id' => ['nullable', Rule::exists('purchase_order_items', 'id')->where('purchase_order_id', $request->input('purchase_order_id'))],
         ]);
         $this->ledger->assertOpen($data['issued_on'], 'issued_on');
         $reference = $data['supplier_reference'] ?? null;
@@ -288,9 +336,13 @@ class BillController extends Controller
             throw ValidationException::withMessages(['supplier_reference' => "This invoice was entered already as {$twice->number}."]);
         }
 
+        $data = $this->linked($data);
+        $lines = array_values($data['items']);
         unset($data['file']);
         $data = [...$data, ...$this->repetition($data['repeats'] ?? null, today()->parse($data['issued_on']))];
 
-        return $this->priced($data);
+        [$data, $items] = $this->priced($data);
+
+        return [$data, array_map(fn ($item, $l) => [...$item, 'purchase_order_item_id' => $l['purchase_order_item_id'] ?? null], $items, $lines)];
     }
 }

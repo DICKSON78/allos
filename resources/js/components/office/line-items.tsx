@@ -1,11 +1,16 @@
 import { Icon } from '@/components/icon';
 import { currencyDecimals, formatMoney } from '@/lib/format';
 import { t } from '@/lib/i18n';
+import type { Option } from '@/types/office';
 
 export type LineItem = {
     description: string;
     quantity: string;
     unit_price: string;
+    /** What the line stands for: an item of a purchase request, of an order, or of the stock. */
+    purchase_item_id?: number | null;
+    purchase_order_item_id?: number | null;
+    stock_item_id?: number | string | null;
 };
 
 export const emptyLine = (): LineItem => ({
@@ -27,7 +32,10 @@ export const toLine = (i: {
     description: string;
     quantity: number;
     unit_price: number;
-}, currency: string): LineItem => ({
+} & Pick<LineItem, 'purchase_item_id' | 'purchase_order_item_id' | 'stock_item_id'>, currency: string): LineItem => ({
+    purchase_item_id: i.purchase_item_id ?? null,
+    purchase_order_item_id: i.purchase_order_item_id ?? null,
+    stock_item_id: i.stock_item_id ?? null,
     description: i.description,
     quantity: String(i.quantity),
     unit_price: String(i.unit_price / 10 ** currencyDecimals(currency)),
@@ -51,12 +59,15 @@ export function LineItems({
     currency,
     errors,
     prices = [],
+    stock = [],
     onChange,
 }: {
     items: LineItem[];
     currency: string;
     errors: Partial<Record<string, string>>;
     prices?: Price[];
+    /** Lets a line say which stock item it fills up. */
+    stock?: Option[];
     onChange: (items: LineItem[]) => void;
 }) {
     const offered = prices.filter((p) => p.currency === currency);
@@ -123,6 +134,16 @@ export function LineItems({
                                 <Icon name="Trash" size={18} />
                             </button>
                         </div>
+                        {stock.length > 0 && (
+                            <select className="form-select mt-1.5 w-auto! max-w-full py-1.5! text-xs" aria-label={t('Goes to stock')} value={item.stock_item_id ?? ''} onChange={(e) => set(i, { stock_item_id: e.target.value })}>
+                                <option value="">{t('Not for the stock')}</option>
+                                {stock.map((x) => (
+                                    <option key={x.id} value={x.id}>
+                                        {t('Goes to stock: :item', { item: x.name })}
+                                    </option>
+                                ))}
+                            </select>
+                        )}
                         {['description', 'quantity', 'unit_price'].map((k) => {
                             const error = errors[`items.${i}.${k}`];
 

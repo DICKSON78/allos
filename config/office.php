@@ -20,10 +20,10 @@ $modules = [
     'loans' => ['label' => 'Loans', 'icon' => 'Bank', 'open' => 'open.loans', 'paths' => ['loans']],
     'expenses' => ['label' => 'Expenses', 'icon' => 'Receipt', 'open' => 'open.expenses', 'paths' => ['expenses'], 'permissions' => ['spending.approve' => 'Approve expenses, purchases and bills, and see budgets']],
     'purchases' => ['label' => 'Purchases', 'icon' => 'ShoppingCart', 'open' => 'open.purchases', 'paths' => ['purchases']],
-    'finance' => ['label' => 'Finance', 'icon' => 'Gauge', 'open' => 'finance.view', 'permissions' => ['finance.manage' => 'Invoices, bills, payments and suppliers']],
+    'finance' => ['label' => 'Finance', 'icon' => 'Gauge', 'open' => 'finance.view', 'permissions' => ['finance.manage' => 'Invoices, bills, payments, purchase orders and suppliers']],
     'sales' => ['label' => 'Sales and clients', 'icon' => 'Funnel', 'open' => 'crm.manage'],
     'documents' => ['label' => 'Documents', 'icon' => 'Folder', 'open' => 'open.documents', 'paths' => ['documents', 'folders'], 'permissions' => ['documents.manage' => 'Folders and all documents']],
-    'assets' => ['label' => 'Assets and equipment', 'icon' => 'Laptop', 'open' => 'open.assets', 'paths' => ['assets', 'my-equipment', 'asset-requests', 'asset-assignments'], 'permissions' => ['assets.manage' => 'Asset register, stock and audits']],
+    'assets' => ['label' => 'Assets and equipment', 'icon' => 'Laptop', 'open' => 'open.assets', 'paths' => ['assets', 'my-equipment', 'asset-requests', 'asset-assignments'], 'permissions' => ['assets.manage' => 'Asset register, stock, audits and deliveries']],
     'reception' => ['label' => 'Reception', 'icon' => 'IdentificationCard', 'open' => 'open.visitors', 'paths' => ['visitors'], 'permissions' => ['reception.manage' => 'Work at the front desk']],
     'office' => ['label' => 'Office', 'icon' => 'Buildings', 'open' => null, 'permissions' => ['office.manage' => 'Announcements, meeting rooms and chat groups']],
     'website' => ['label' => 'Website', 'icon' => 'Globe', 'open' => 'content.manage'],
@@ -84,8 +84,12 @@ return [
         ],
     ],
 
+    // Starting values of the rules for buying. Finance changes them on the page Purchases, Report.
+    // Without "quotes_from" there is no smallest number of offers.
+    'purchasing' => ['quotes' => '3', 'quotes_from' => null, 'order_terms' => "Please write our order number on the delivery note and on the invoice.\nWe pay for goods that were delivered and accepted."],
+
     // What the "from" of an approval level is counted in. Kinds of requests without an entry have no size.
-    'approval_units' => ['leave' => 'days', 'overtime' => 'hours', 'expense' => 'TZS', 'purchase' => 'TZS', 'bill' => 'TZS', 'loan' => 'TZS', 'payroll' => 'TZS', 'offer' => 'TZS'],
+    'approval_units' => ['leave' => 'days', 'overtime' => 'hours', 'expense' => 'TZS', 'purchase' => 'TZS', 'order' => 'TZS', 'bill' => 'TZS', 'loan' => 'TZS', 'payroll' => 'TZS', 'offer' => 'TZS'],
 
     // The usual levels in a company. A suggestion on the page Approval levels, not in force until somebody saves it.
     'approval_levels' => [
@@ -94,6 +98,7 @@ return [
         'correction' => [['name' => 'Manager', 'kind' => 'manager']],
         'expense' => [['name' => 'Manager', 'kind' => 'manager'], ['name' => 'Finance', 'kind' => 'role', 'role' => 'Finance'], ['name' => 'Director', 'kind' => 'role', 'role' => 'Director', 'min_size' => 1000000, 'signature' => true]],
         'purchase' => [['name' => 'Manager', 'kind' => 'manager'], ['name' => 'Finance', 'kind' => 'role', 'role' => 'Finance'], ['name' => 'Director', 'kind' => 'role', 'role' => 'Director', 'min_size' => 5000000, 'signature' => true]],
+        'order' => [['name' => 'Manager', 'kind' => 'role', 'role' => 'Manager'], ['name' => 'Director', 'kind' => 'role', 'role' => 'Director', 'min_size' => 5000000, 'signature' => true]],
         'bill' => [['name' => 'Manager', 'kind' => 'role', 'role' => 'Manager'], ['name' => 'Director', 'kind' => 'role', 'role' => 'Director', 'min_size' => 5000000, 'signature' => true]],
         'loan' => [['name' => 'Human resources', 'kind' => 'role', 'role' => 'HR'], ['name' => 'Director', 'kind' => 'role', 'role' => 'Director', 'signature' => true]],
         'payroll' => [['name' => 'Finance', 'kind' => 'role', 'role' => 'Finance'], ['name' => 'Director', 'kind' => 'role', 'role' => 'Director', 'signature' => true]],
