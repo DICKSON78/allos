@@ -6,6 +6,7 @@ use App\Models\Concerns\HasAttachments;
 use App\Models\Concerns\Signable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Storage;
 
 class EmployeeFile extends Model
 {
@@ -26,5 +27,12 @@ class EmployeeFile extends Model
     public function adder(): BelongsTo
     {
         return $this->belongsTo(User::class, 'added_by');
+    }
+
+    public function signedContent(Signature $signature): ?string
+    {
+        $path = $this->attachments()->first()?->path;
+
+        return $path ? Storage::disk('local')->get($path) : null;
     }
 }

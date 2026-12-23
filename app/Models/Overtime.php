@@ -42,4 +42,21 @@ class Overtime extends Model
     {
         return '/office/overtime';
     }
+
+    public function approvalFields(): array
+    {
+        return ['worked_on', 'minutes', 'kind'];
+    }
+
+    public function approvalFacts(): array
+    {
+        return [
+            'Day' => $this->worked_on->format('j M Y'), 'Hours' => intdiv($this->minutes, 60).':'.str_pad((string) ($this->minutes % 60), 2, '0', STR_PAD_LEFT), 'Kind' => ucfirst(str_replace('_', ' ', $this->kind)), 'Reason' => $this->reason,
+        ];
+    }
+
+    public function approvalSize(): ?int
+    {
+        return intdiv($this->minutes, 60);
+    }
 }

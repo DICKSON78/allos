@@ -3,8 +3,10 @@
 namespace App\Http\Middleware;
 
 use App\Models\Assessment;
+use App\Models\SavedSignature;
 use App\Models\Setting;
 use App\Models\TaskTimer;
+use App\Services\ApprovalService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -45,6 +47,10 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user()?->only('id', 'name', 'email', 'job_title', 'phone', 'two_factor_enabled', 'created_at'),
                 'can' => fn () => $request->user()?->getAllPermissions()->pluck('name') ?? [],
                 'roles' => fn () => array_filter([$request->user()?->roleName()]),
+                // What waits for a decision of this person, so that every page shows the buttons on the right rows.
+                'approvals' => fn () => ($u = $request->user()) && $request->is('office', 'office/*') ? (object) app(ApprovalService::class)->inbox($u)
+                    ->mapWithKeys(fn ($s) => [ApprovalService::type($s->approvable).":{$s->approvable_id}" => ['level' => $s->name, 'signature' => $s->signature]])->all() : null,
+                'signature' => fn () => $request->user() && SavedSignature::whereKey($request->user()->id)->exists(),
                 // Heads of department and others who judge candidates find them in the menu.
                 'assesses' => fn () => $request->user() && Assessment::givenTo($request->user())->exists(),
                 'status' => fn () => ($u = $request->user()) ? [

@@ -149,7 +149,7 @@ export default function Run({
                 {run.status === 'submitted' &&
                     can.includes('payroll.approve') &&
                     run.prepared_by !== user.id && (
-                        <DecideButtons href={`${url}/decide`} />
+                        <DecideButtons item={`payroll:${run.id}`} href={`${url}/decide`} />
                     )}
                 {run.status === 'approved' &&
                     can.includes('payroll.approve') && (

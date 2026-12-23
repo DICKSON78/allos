@@ -22,9 +22,9 @@ class OvertimeController extends Controller
         $all = $user->can('leave.approve') || $user->can('payroll.view');
 
         return Inertia::render('office/overtime', [
-            'entries' => Overtime::with('user:id,name', 'approvals.decider:id,name', 'payslip.run:id,month,status')->when(! $all, fn ($q) => $q->where('user_id', $user->id))
+            'entries' => Overtime::with('user:id,name', 'approvals.decider:id,name', 'approvalSteps', 'payslip.run:id,month,status')->when(! $all, fn ($q) => $q->where('user_id', $user->id))
                 ->orderByRaw("status = 'pending' desc")->latest('worked_on')->latest('id')->paginate(30)
-                ->through(fn (Overtime $o) => [...$o->withoutRelations()->toArray(), 'user' => $o->user, 'approvals' => $o->approvals, 'paid_in' => $o->payslip?->run->status === 'paid' ? $o->payslip->run->month->toDateString() : null]),
+                ->through(fn (Overtime $o) => [...$o->withoutRelations()->toArray(), 'user' => $o->user, 'approvals' => $o->approvals, 'approval_steps' => $o->approvalSteps, 'paid_in' => $o->payslip?->run->status === 'paid' ? $o->payslip->run->month->toDateString() : null]),
             'kinds' => Overtime::KINDS,
         ]);
     }
@@ -42,14 +42,14 @@ class OvertimeController extends Controller
         abort_unless($overtime->user_id === $request->user()->id, 403);
         abort_unless($overtime->status === 'pending', 422, 'Only waiting requests can be changed.');
         $overtime->update($this->validated($request, $overtime));
+        $this->approvals->changed($overtime);
 
         return $this->done('Overtime updated.');
     }
 
     public function decide(Request $request, Overtime $overtime): RedirectResponse
     {
-        $data = $request->validate(['approve' => ['required', 'boolean'], 'comment' => ['nullable', 'string', 'max:1000']]);
-        $this->approvals->decide($overtime->load('user'), $request->user(), (bool) $data['approve'], $data['comment'] ?? null);
+        $this->approvals->decide($overtime, $request);
 
         return $this->done('Decision saved.');
     }

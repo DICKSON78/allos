@@ -27,7 +27,7 @@ class ExpenseController extends Controller
         $status = $request->validate(['status' => ['nullable', Rule::in(['pending', 'approved', 'rejected', 'paid', 'cancelled'])]])['status'] ?? null;
 
         return Inertia::render('office/expenses', [
-            'expenses' => Expense::with('user:id,name', 'project:id,name', 'attachments', 'approvals.decider:id,name')
+            'expenses' => Expense::with('user:id,name', 'project:id,name', 'attachments', 'approvals.decider:id,name', 'approvalSteps')
                 ->when(! $all, fn ($q) => $q->where('user_id', $user->id))
                 ->when($status, fn ($q) => $q->where('status', $status))->latest('id')->paginate(30)->withQueryString(),
             'status' => $status,
@@ -57,6 +57,7 @@ class ExpenseController extends Controller
         abort_unless($expense->user_id === $request->user()->id, 403);
         $data = $this->validated($request);
         abort_unless(Expense::whereKey($expense->id)->where('status', 'pending')->update([...$data, 'updated_at' => now()]), 422, 'This expense has already been decided.');
+        $this->approvals->changed($expense);
 
         if ($request->hasFile('receipt')) {
             $expense->attach($request->file('receipt'), $request->user()->id);
@@ -71,7 +72,6 @@ class ExpenseController extends Controller
         abort_unless($expense->user_id === $request->user()->id && in_array($expense->status, ['pending', 'rejected', 'cancelled'], true), 403);
         DB::transaction(function () use ($expense) {
             AttachmentController::purge($expense);
-            $expense->approvals()->delete();
             $expense->delete();
         });
 
@@ -80,8 +80,7 @@ class ExpenseController extends Controller
 
     public function decide(Request $request, Expense $expense): RedirectResponse
     {
-        $data = $request->validate(['approve' => ['required', 'boolean'], 'comment' => ['nullable', 'string', 'max:1000']]);
-        $this->approvals->decide($expense->load('user'), $request->user(), (bool) $data['approve'], $data['comment'] ?? null);
+        $this->approvals->decide($expense, $request);
 
         return $this->done('Decision saved.');
     }

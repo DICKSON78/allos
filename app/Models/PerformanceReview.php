@@ -19,4 +19,14 @@ class PerformanceReview extends Model
     {
         return $this->belongsTo(User::class, 'reviewer_id');
     }
+
+    public function signedText(): string
+    {
+        return json_encode($this->only('period', 'rating', 'achievements', 'improvements', 'goals', 'employee_comment'));
+    }
+
+    public function signedContent(Signature $signature): ?string
+    {
+        return $this->signedText();
+    }
 }

@@ -1,9 +1,10 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/components/icon';
+import { SignaturePad } from '@/components/office/signature';
 import {
     Dialog,
     DialogContent,
@@ -12,7 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import { label, t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import type { Approval, Attachment, Paginated } from '@/types/office';
+import type { Approval, ApprovalStep, Attachment, Paginated } from '@/types/office';
 
 export function PageHeader({
     title,
@@ -475,73 +476,81 @@ export function FileLinks({ files }: { files: Attachment[] }) {
     );
 }
 
-export function Decision({ approvals }: { approvals: Approval[] }) {
-    return approvals.map((a) => (
-        <p key={a.id} className="mt-1 text-xs text-(--o-muted)">
-            {a.decider.name}
-            {a.comment && `: ${a.comment}`}
-        </p>
-    ));
+export function Decision({ approvals, steps = [] }: { approvals: Approval[]; steps?: ApprovalStep[] }) {
+    const current = steps.findIndex((s) => s.status === 'current');
+
+    return (
+        <>
+            {approvals.map((a) => (
+                <p key={a.id} className="mt-1 text-xs text-(--o-muted)">
+                    {[a.level && a.level !== 'Approval' && a.level, a.decider.name].filter(Boolean).join(', ')}
+                    {a.comment && `: ${a.comment}`}
+                </p>
+            ))}
+            {current >= 0 && steps.length > 1 && (
+                <p className="mt-1 text-xs text-(--o-muted)">{t('Level :at of :all, waits for: :who', { at: current + 1, all: steps.length, who: steps[current].name })}</p>
+            )}
+        </>
+    );
 }
 
-/** Approve and reject buttons, with an optional comment on rejection. */
-export function DecideButtons({ href }: { href: string }) {
-    const [open, setOpen] = useState(false);
-    const [comment, setComment] = useState('');
+/** Approve and reject, for whoever decides on the level the request has reached. Everybody else sees nothing. */
+export function DecideButtons({ href, item, seen }: { href: string; item: string; seen?: string }) {
+    const [open, setOpen] = useState<'approve' | 'reject' | null>(null);
+    const mine = usePage().props.auth.approvals?.[item];
+
+    if (!mine) {
+        return null;
+    }
 
     return (
         <span className="inline-flex gap-1.5">
-            <ActionButton
-                href={href}
-                data={{ approve: true }}
-                icon="Check"
-                variant="primary"
-            >
-                {t('Approve')}
-            </ActionButton>
-            <button
-                type="button"
-                className="btn-outline btn-xs"
-                onClick={() => setOpen(true)}
-            >
+            {mine.signature ? (
+                <button type="button" className="btn-primary btn-xs" onClick={() => setOpen('approve')}>
+                    <Icon name="PenNib" size={14} />
+                    {t('Approve and sign')}
+                </button>
+            ) : (
+                <ActionButton href={href} data={{ approve: true, seen: seen ?? null }} icon="Check" variant="primary">
+                    {t('Approve')}
+                </ActionButton>
+            )}
+            <button type="button" className="btn-outline btn-xs" onClick={() => setOpen('reject')}>
                 <Icon name="X" size={14} />
                 {t('Reject')}
             </button>
-            <Modal
-                open={open}
-                onClose={() => setOpen(false)}
-                title={t('Reject request')}
-            >
-                <label className="block text-left">
-                    <span className="form-label">{t('Reason')}</span>
-                    <textarea
-                        className="form-textarea"
-                        rows={3}
-                        maxLength={1000}
-                        value={comment}
-                        onChange={(e) => setComment(e.target.value)}
-                    />
-                </label>
-                <div className="modal-footer">
-                    <button
-                        type="button"
-                        className="btn-danger"
-                        onClick={() =>
-                            router.post(
-                                href,
-                                { approve: false, comment },
-                                {
-                                    preserveScroll: true,
-                                    onSuccess: () => setOpen(false),
-                                    onError: showErrors,
-                                },
-                            )
-                        }
-                    >
-                        {t('Reject')}
-                    </button>
-                </div>
+            <Modal open={!!open} onClose={() => setOpen(null)} title={open === 'approve' ? t('Approve and sign') : t('Reject request')}>
+                <DecideForm href={href} approve={open === 'approve'} seen={seen} onDone={() => setOpen(null)} />
             </Modal>
         </span>
+    );
+}
+
+function DecideForm({ href, approve, seen, onDone }: { href: string; approve: boolean; seen?: string; onDone: () => void }) {
+    const form = useForm({ approve, comment: '', signature: '', seen: seen ?? null });
+    const errors = form.errors as Partial<Record<string, string>>;
+
+    return (
+        <form
+            className="text-left"
+            onSubmit={(e) => {
+                e.preventDefault();
+                form.post(href, { preserveScroll: true, onSuccess: onDone });
+            }}
+        >
+            {approve && <SignaturePad value={form.data.signature} onChange={(v) => form.setData('signature', v)} label={t('Your signature')} />}
+            <label className="mt-3 block">
+                <span className="form-label">{approve ? t('Comment') : t('Reason')}</span>
+                <textarea className="form-textarea" rows={approve ? 2 : 3} maxLength={1000} value={form.data.comment} onChange={(e) => form.setData('comment', e.target.value)} />
+            </label>
+            {Object.values(errors).map((e) => (
+                <p key={e} role="alert" className="mt-2 text-xs text-(--o-danger)">{e}</p>
+            ))}
+            <div className="modal-footer">
+                <button type="submit" className={approve ? 'btn-primary' : 'btn-danger'} disabled={form.processing || (approve && !form.data.signature)}>
+                    {approve ? t('Approve and sign') : t('Reject')}
+                </button>
+            </div>
+        </form>
     );
 }

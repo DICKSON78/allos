@@ -163,7 +163,7 @@ class EmployeeController extends Controller
 
         DB::transaction(function () use ($review, $request, $data) {
             $review->update(['status' => 'signed', 'employee_comment' => $data['employee_comment'] ?? null]);
-            $review->sign($request, 'employee', json_encode($review->only('period', 'rating', 'achievements', 'improvements', 'goals', 'employee_comment')));
+            $review->sign($request, 'employee', $review->signedText());
         });
         $review->reviewer?->notify(new OfficeNotification("{$user->name} signed the review", $review->period, "/office/people/{$user->id}"));
 

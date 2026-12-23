@@ -33,6 +33,7 @@ All use the password `password`. They are created only when `APP_ENV=local`.
 | `hr@allos.test` | HR |
 | `finance@allos.test` | Finance |
 | `staff@allos.test` | Staff |
+| `director@allos.test` | Director |
 
 ## What the office does
 
@@ -51,6 +52,7 @@ All use the password `password`. They are created only when `APP_ENV=local`.
 | Reception | Front desk with guests expected and in the building, badges, walk-ins that are recognised by phone number, hosts who answer from their own screen, calls and messages, letters and parcels in and out, who is in, visitor book, emergency list |
 | Clients | Leads with value and next contact, clients, contacts |
 | Office | Documents with versions and signatures, assets, stock, maintenance, audits, calendar, reports |
+| Approvals | One inbox for everything that waits for a decision, levels for each kind of request (manager, role or person, from an amount on, with or without signature), a colleague who decides while somebody is away, saved signatures that need the password, a code and seal on every signature, a public page and QR codes that show whether a signature is genuine and whether the content was changed |
 | Meetings | Week plan, invitations answered with yes, maybe or no, a check of who is busy or on leave with times that suit everybody, a day board of all rooms, meetings that repeat, guests announced to the reception, attendance, minutes sent to everybody, action points with a due date or as a task of a project, files, calendar file |
 
 Roles start as Admin, Director, Manager, HR, Finance, Receptionist and Staff. Administrators change them, add new ones and choose modules for one person on the page **Access**. `config/office.php` lists the modules and what a new installation starts with. Later changes to that file do not touch roles that exist already.

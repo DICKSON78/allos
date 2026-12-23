@@ -30,7 +30,7 @@ class LoanController extends Controller
         $all = $user->can('payroll.view');
 
         return Inertia::render('office/loans', [
-            'loans' => Loan::with('user:id,name', 'repayments', 'approvals.decider:id,name')->when(! $all, fn ($q) => $q->where('user_id', $user->id))->latest('id')->paginate(30)
+            'loans' => Loan::with('user:id,name', 'repayments', 'approvals.decider:id,name', 'approvalSteps')->when(! $all, fn ($q) => $q->where('user_id', $user->id))->latest('id')->paginate(30)
                 ->through(fn (Loan $l) => [...$l->toArray(), 'balance' => $l->balance()]),
             'users' => $user->can('payroll.manage') ? User::options() : [],
             'accounts' => $user->can('payroll.manage') ? Account::choices() : [],
@@ -53,14 +53,14 @@ class LoanController extends Controller
         $data = $this->validated($request);
         unset($data['user_id']);
         $loan->update($data);
+        $this->approvals->changed($loan);
 
         return $this->done('Request updated.');
     }
 
     public function decide(Request $request, Loan $loan): RedirectResponse
     {
-        $data = $request->validate(['approve' => ['required', 'boolean'], 'comment' => ['nullable', 'string', 'max:1000']]);
-        $this->approvals->decide($loan->load('user'), $request->user(), (bool) $data['approve'], $data['comment'] ?? null);
+        $this->approvals->decide($loan, $request);
 
         return $this->done('Decision saved.');
     }

@@ -32,7 +32,7 @@ class LeaveController extends Controller
             'adjustments' => $user->can('people.manage') ? LeaveAdjustment::with('user:id,name', 'type:id,name', 'adder:id,name')->latest('id')->limit(100)->get() : [],
             'users' => $user->can('people.manage') ? User::options() : [],
             'types' => LeaveType::orderBy('name')->get(),
-            'requests' => LeaveRequest::with('user:id,name', 'type:id,name', 'attachments', 'approvals.decider:id,name')
+            'requests' => LeaveRequest::with('user:id,name', 'type:id,name', 'attachments', 'approvals.decider:id,name', 'approvalSteps')
                 ->when(! $all, fn ($q) => $q->where('user_id', $user->id))->latest('id')->paginate(30),
         ]);
     }
@@ -129,8 +129,7 @@ class LeaveController extends Controller
 
     public function decide(Request $request, LeaveRequest $leave): RedirectResponse
     {
-        $data = $request->validate(['approve' => ['required', 'boolean'], 'comment' => ['nullable', 'string', 'max:1000']]);
-        $this->approvals->decide($leave->load('user'), $request->user(), (bool) $data['approve'], $data['comment'] ?? null);
+        $this->approvals->decide($leave, $request);
 
         return $this->done('Decision saved.');
     }

@@ -45,4 +45,16 @@ class AssetRequest extends Model
     {
         return '/office/asset-requests';
     }
+
+    public function approvalFields(): array
+    {
+        return ['asset_category_id', 'reason', 'needed_on'];
+    }
+
+    public function approvalFacts(): array
+    {
+        return [
+            'Equipment' => $this->category?->name, 'Needed on' => $this->needed_on?->format('j M Y'), 'Reason' => $this->reason,
+        ];
+    }
 }

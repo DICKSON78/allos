@@ -12,6 +12,7 @@ use App\Models\Payslip;
 use App\Models\SalaryRevision;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\ApprovalService;
 use App\Services\LedgerService;
 use App\Services\PayrollService;
 use App\Support\Csv;
@@ -98,10 +99,9 @@ class PayrollController extends Controller
         return $this->done('Sent for approval.');
     }
 
-    public function decide(Request $request, PayrollRun $run): RedirectResponse
+    public function decide(Request $request, PayrollRun $run, ApprovalService $approvals): RedirectResponse
     {
-        $data = $request->validate(['approve' => ['required', 'boolean'], 'comment' => ['nullable', 'string', 'max:1000']]);
-        $this->payroll->decide($run, $request->user(), (bool) $data['approve'], $data['comment'] ?? null);
+        $approvals->decide($run, $request);
 
         return $this->done('Decision saved.');
     }

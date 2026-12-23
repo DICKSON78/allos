@@ -7,10 +7,10 @@ table{width:100%;border-collapse:collapse} td{vertical-align:middle} .items th{b
 </style></head><body>
 <table><tr><td><img src="{{ public_path('images/logo.png') }}" height="42"></td><td class="r"><h1>SIGNATURES</h1>{{ $document->name }}<br><span class="muted">{{ now()->format('j M Y H:i') }}</span></td></tr></table>
 <p>{{ $signers->whereNotNull('signed_at')->count() }} of {{ $signers->count() }} signed. Whoever signed confirmed that they read the document and agree with it.</p>
-<table class="items"><tr><th>Name</th><th>Version</th><th>Signature</th><th>Signed</th></tr>
+<table class="items"><tr><th>Name</th><th>Version</th><th>Signature</th><th>Signed</th><th>Check</th></tr>
 @foreach($signers as $s)<tr><td><strong>{{ $s->user->name }}</strong><br><span class="muted">{{ $s->user->job_title }}</span></td><td>{{ $s->version }}</td>
 @php($sign = $s->signatures->first())
 <td>@if($sign?->strokes)<img src="{{ $sign->svg() }}" width="120" height="40">@elseif($sign)<em style="font-size:14px">{{ $sign->name }}</em>@endif</td>
-<td>{{ $s->signed_at?->format('j M Y H:i') ?? 'Not signed yet' }}</td></tr>@endforeach
+<td>{{ $s->signed_at?->format('j M Y H:i') ?? 'Not signed yet' }}</td><td>@include('pdf.seal', ['signature' => $sign])</td></tr>@endforeach
 </table>
 </body></html>

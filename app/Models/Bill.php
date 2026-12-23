@@ -7,6 +7,7 @@ use App\Models\Concerns\HasAttachments;
 use App\Models\Concerns\Numbered;
 use App\Models\Concerns\Payable;
 use App\Models\Concerns\RecordsActivity;
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -91,5 +92,34 @@ class Bill extends Model
     public function approvalUrl(): string
     {
         return "/office/bills/{$this->id}";
+    }
+
+    public function approvalFields(): array
+    {
+        return ['supplier_id', 'supplier_reference', 'category', 'issued_on', 'due_on', 'currency', 'subtotal', 'discount', 'tax', 'total'];
+    }
+
+    public function approvalFacts(): array
+    {
+        return [
+            'Supplier' => $this->supplier->name, 'Their number' => $this->supplier_reference, 'Category' => ucfirst($this->category), 'Total' => Money::format($this->total, $this->currency),
+            'Tax' => $this->tax ? Money::format($this->tax, $this->currency) : null, 'Due' => $this->due_on->format('j M Y'), 'Project' => $this->project?->name, 'Department' => $this->department?->name, 'Notes' => $this->notes,
+        ];
+    }
+
+    public function approvalSize(): ?int
+    {
+        return $this->currency === 'TZS' ? $this->total : null;
+    }
+
+    public function approvalLines(): array
+    {
+        return $this->items()->orderBy('id')->get()->map(fn ($i) => ['text' => $i->description, 'quantity' => (string) $i->quantity, 'amount' => Money::format($i->quantity * $i->unit_price, $this->currency)])->all();
+    }
+
+    public function applyDecision(User $by, bool $approve, ?string $comment): void
+    {
+        $this->update(['status' => $approve ? 'approved' : 'rejected']);
+        $this->record($approve ? 'approved the bill' : 'rejected the bill');
     }
 }

@@ -38,4 +38,9 @@ class Timesheet extends Model
     {
         return static::where('user_id', $userId)->whereDate('month', substr($date, 0, 7).'-01')->whereIn('status', ['submitted', 'approved'])->exists();
     }
+
+    public function signedContent(Signature $signature): ?string
+    {
+        return $this->signedText();
+    }
 }

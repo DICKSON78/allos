@@ -47,12 +47,12 @@ class OfferController extends Controller
 
     public function show(Request $request, JobOffer $offer): Response
     {
-        $offer->load('application.vacancy:id,title', 'department:id,name', 'user:id,name', 'approvals.decider:id,name');
+        $offer->load('application.vacancy:id,title', 'department:id,name', 'user:id,name', 'approvals.decider:id,name', 'approvalSteps');
         $manage = $request->user()->can('careers.manage');
 
         return Inertia::render('office/recruitment/offer', [
             'offer' => [
-                ...$offer->makeHidden('application', 'approvals', 'strokes')->toArray(), 'display_status' => $offer->displayStatus(), 'approvals' => $offer->approvals,
+                ...$offer->makeHidden('application', 'approvals', 'approvalSteps', 'strokes')->toArray(), 'display_status' => $offer->displayStatus(), 'approvals' => $offer->approvals, 'approval_steps' => $offer->approvalSteps,
                 'candidate' => $offer->application->only('id', 'name', 'email', 'status'), 'vacancy' => $offer->application->vacancy->title,
                 'link' => $manage && in_array($offer->status, ['sent', 'accepted', 'declined'], true) ? $offer->publicUrl() : null,
             ],
@@ -103,7 +103,6 @@ class OfferController extends Controller
     public function destroy(JobOffer $offer): RedirectResponse
     {
         $this->change($offer, ['draft', 'rejected'], function ($o) {
-            $o->approvals()->delete();
             $o->application->record("deleted the offer {$o->number}");
             $o->delete();
         });
@@ -122,11 +121,9 @@ class OfferController extends Controller
 
     public function decide(Request $request, JobOffer $offer, ApprovalService $approvals): RedirectResponse
     {
-        $data = $request->validate(['approve' => ['required', 'boolean'], 'comment' => ['nullable', 'string', 'max:1000']]);
-        $approvals->decide($offer, $request->user(), (bool) $data['approve'], $data['comment'] ?? null);
-        $offer->application->record("{$offer->number} ".($data['approve'] ? 'approved' : 'not approved'));
+        $approvals->decide($offer, $request);
 
-        return $this->done($data['approve'] ? 'Offer approved.' : 'Offer rejected.');
+        return $this->done('Decision saved.');
     }
 
     /** For offers handed over in another way than the email of the office. */

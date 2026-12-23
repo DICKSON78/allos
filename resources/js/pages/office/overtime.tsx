@@ -12,7 +12,7 @@ import {
 } from '@/components/office/ui';
 import { formatDate, formatMonth, isoDate } from '@/lib/format';
 import { label, t } from '@/lib/i18n';
-import type { Approval, Paginated, Person } from '@/types/office';
+import type { Approval, ApprovalStep, Paginated, Person } from '@/types/office';
 
 type Entry = {
     id: number;
@@ -25,6 +25,7 @@ type Entry = {
     status: string;
     paid_in: string | null;
     approvals: Approval[];
+    approval_steps: ApprovalStep[];
 };
 
 export default function Overtime({
@@ -127,7 +128,7 @@ export default function Overtime({
                                         {formatMonth(e.paid_in)}
                                     </p>
                                 )}
-                                <Decision approvals={e.approvals} />
+                                <Decision approvals={e.approvals} steps={e.approval_steps} />
                             </>
                         ),
                     },
@@ -163,7 +164,7 @@ export default function Overtime({
                                 </span>
                             ) : (
                                 can.includes('leave.approve') && (
-                                    <DecideButtons
+                                    <DecideButtons item={`overtime:${e.id}`}
                                         href={`/office/overtime/${e.id}/decide`}
                                     />
                                 )

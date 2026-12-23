@@ -16,7 +16,7 @@ import {
 } from '@/components/office/ui';
 import { formatDate, isoDate } from '@/lib/format';
 import { t } from '@/lib/i18n';
-import type { Approval, Attachment, Option, Paginated, Person } from '@/types/office';
+import type { Approval, ApprovalStep, Attachment, Option, Paginated, Person } from '@/types/office';
 
 type Props = {
     balances: {
@@ -58,6 +58,7 @@ type Props = {
         status: string;
         attachments: Attachment[];
         approvals: Approval[];
+        approval_steps: ApprovalStep[];
     }>;
 };
 
@@ -297,7 +298,7 @@ export default function Leave({
                         cell: (r) => (
                             <>
                                 <Status value={r.status} />
-                                <Decision approvals={r.approvals} />
+                                <Decision approvals={r.approvals} steps={r.approval_steps} />
                             </>
                         ),
                     },
@@ -347,7 +348,7 @@ export default function Leave({
                                 </span>
                             ) : (
                                 can.includes('leave.approve') && (
-                                    <DecideButtons
+                                    <DecideButtons item={`leave:${r.id}`}
                                         href={`/office/leave/${r.id}/decide`}
                                     />
                                 )

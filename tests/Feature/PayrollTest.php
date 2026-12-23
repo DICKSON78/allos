@@ -78,7 +78,7 @@ class PayrollTest extends TestCase
         $this->post("{$url}/decide", ['approve' => true])->assertForbidden();
         $admin = $this->person('Admin');
         $run->refresh()->update(['prepared_by' => $admin->id]);
-        $this->actingAs($admin)->post("{$url}/decide", ['approve' => true])->assertSessionHasErrors('run');
+        $this->actingAs($admin)->post("{$url}/decide", ['approve' => true])->assertSessionHasErrors('decision');
         $this->actingAs($this->director)->post("{$url}/decide", ['approve' => false, 'comment' => 'Check'])->assertSessionHasNoErrors();
         $this->assertSame(['draft', 'Check'], [$run->refresh()->status, $run->note]);
         $this->actingAs($this->finance)->post("{$url}/submit")->assertSessionHasNoErrors();

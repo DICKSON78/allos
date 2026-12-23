@@ -18,7 +18,7 @@ import {
 } from '@/components/office/ui';
 import { currencyDecimals, formatDate, formatMoney } from '@/lib/format';
 import { t } from '@/lib/i18n';
-import type { Approval, Attachment, Option, Paginated, Person } from '@/types/office';
+import type { Approval, ApprovalStep, Attachment, Option, Paginated, Person } from '@/types/office';
 
 type Purchase = {
     id: number;
@@ -42,6 +42,7 @@ type Purchase = {
         unit_price: number;
     }[];
     approvals: Approval[];
+    approval_steps: ApprovalStep[];
     bills: { id: number; number: string; status: string }[];
 };
 
@@ -147,7 +148,7 @@ export default function Purchases({
                                 cell: (p) => (
                                     <>
                                         <Status value={p.status} />
-                                        <Decision approvals={p.approvals} />
+                                        <Decision approvals={p.approvals} steps={p.approval_steps} />
                                         {p.bills
                                             .filter((b) => b.status !== 'cancelled')
                                             .map((b) =>
@@ -192,7 +193,7 @@ export default function Purchases({
                                                 can.includes(
                                                     'spending.approve',
                                                 ) && (
-                                                    <DecideButtons
+                                                    <DecideButtons item={`purchase:${p.id}`}
                                                         href={`/office/purchases/${p.id}/decide`}
                                                     />
                                                 )

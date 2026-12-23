@@ -23,6 +23,7 @@ const groups: { label: string; items: Item[] }[] = [
         items: [
             { path: '/office', label: 'Dashboard', icon: 'SquaresFour' },
             { path: '/office/chat', label: 'Chat', icon: 'ChatsCircle', can: 'open.chat' },
+            { path: '/office/approvals', label: 'Approvals', icon: 'CheckCircle' },
             { path: '/office/meetings', label: 'Meetings', icon: 'VideoCamera', can: 'open.meetings' },
             { path: '/office/calendar', label: 'Calendar', icon: 'CalendarBlank', can: 'open.meetings' },
             { path: '/office/reception', label: 'Reception', icon: 'Headset', can: 'reception.manage' },
@@ -155,7 +156,7 @@ const groups: { label: string; items: Item[] }[] = [
 
 export default function OfficeLayout({ children }: { children: ReactNode }) {
     const page = usePage();
-    const { user, can, roles, assesses, unread, status } = page.props.auth;
+    const { user, can, roles, assesses, unread, status, approvals } = page.props.auth;
     const path = page.url.split(/[?#]/)[0];
     const [menuOpen, setMenuOpen] = useState(false);
     const [profileOpen, setProfileOpen] = useState(false);
@@ -215,11 +216,13 @@ export default function OfficeLayout({ children }: { children: ReactNode }) {
         };
     }, []);
 
+    const waiting = Object.keys(approvals ?? {}).length;
     const isActive = (p: string) =>
         p === '/office'
             ? path === p
             : path === p ||
               path.startsWith(`${p}/`) ||
+              (p === '/office/approvals' && path === '/office/my-signature') ||
               (p === '/office/projects' &&
                   /^\/office\/(tasks\/|project-time|workload)/.test(path)) ||
               (p === '/office/attendance' &&
@@ -288,7 +291,10 @@ export default function OfficeLayout({ children }: { children: ReactNode }) {
                                             }
                                         >
                                             <Icon name={i.icon} size={20} />
-                                            <span>{t(i.label)}</span>
+                                            <span className="flex-1">{t(i.label)}</span>
+                                            {i.path === '/office/approvals' && waiting > 0 && (
+                                                <b className="grid min-w-5 place-items-center rounded-full bg-white px-1.5 text-xs leading-5 text-(--o-primary-dark)" title={t('Waiting for you')}>{waiting}</b>
+                                            )}
                                         </Link>
                                     ))}
                                 </div>

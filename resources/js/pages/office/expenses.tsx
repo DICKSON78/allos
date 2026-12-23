@@ -16,7 +16,7 @@ import {
 import { currencyDecimals, formatDate, formatMoney, isoDate } from '@/lib/format';
 import { label, t } from '@/lib/i18n';
 import type {
-    Approval,
+    Approval, ApprovalStep,
     Attachment,
     Option,
     Paginated,
@@ -39,6 +39,7 @@ type Props = {
         project_id: number | null;
         attachments: Attachment[];
         approvals: Approval[];
+        approval_steps: ApprovalStep[];
     }>;
     status: string | null;
     categories: string[];
@@ -174,7 +175,7 @@ export default function Expenses({
                         cell: (e) => (
                             <>
                                 <Status value={e.status} />
-                                <Decision approvals={e.approvals} />
+                                <Decision approvals={e.approvals} steps={e.approval_steps} />
                                 {e.payment_reference && (
                                     <p className="mt-1 text-xs text-(--o-muted)">
                                         {t('Paid with :ref', { ref: e.payment_reference })}
@@ -218,7 +219,7 @@ export default function Expenses({
                                         </ActionButton>
                                     ) : (
                                         can.includes('spending.approve') && (
-                                            <DecideButtons
+                                            <DecideButtons item={`expense:${e.id}`}
                                                 href={`/office/expenses/${e.id}/decide`}
                                             />
                                         )

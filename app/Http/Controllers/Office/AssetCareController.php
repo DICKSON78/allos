@@ -33,7 +33,7 @@ class AssetCareController extends Controller
         $user = $request->user();
 
         return Inertia::render('office/assets/requests', [
-            'requests' => AssetRequest::with('user:id,name', 'category:id,name', 'asset:id,tag,name', 'approvals.decider:id,name')->when(! $user->can('assets.manage'), fn ($q) => $q->where('user_id', $user->id))
+            'requests' => AssetRequest::with('user:id,name', 'category:id,name', 'asset:id,tag,name', 'approvals.decider:id,name', 'approvalSteps')->when(! $user->can('assets.manage'), fn ($q) => $q->where('user_id', $user->id))
                 ->orderByRaw("status = 'pending' desc")->latest('id')->paginate(30),
             'categories' => AssetCategory::orderBy('name')->get(['id', 'name']),
         ]);
@@ -52,14 +52,14 @@ class AssetCareController extends Controller
         abort_unless($item->user_id === $request->user()->id, 403);
         abort_unless($item->status === 'pending', 422, 'Only waiting requests can be changed.');
         $item->update($this->request($request));
+        $this->approvals->changed($item);
 
         return $this->done('Request updated.');
     }
 
     public function decideRequest(Request $request, AssetRequest $item): RedirectResponse
     {
-        $data = $request->validate(['approve' => ['required', 'boolean'], 'comment' => ['nullable', 'string', 'max:1000']]);
-        $this->approvals->decide($item->load('user'), $request->user(), (bool) $data['approve'], $data['comment'] ?? null);
+        $this->approvals->decide($item, $request);
 
         return $this->done('Decision saved.');
     }

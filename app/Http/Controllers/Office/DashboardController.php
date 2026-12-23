@@ -6,12 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Announcement;
 use App\Models\Assessment;
 use App\Models\Attendance;
-use App\Models\Bill;
-use App\Models\Expense;
 use App\Models\Interview;
 use App\Models\Invoice;
 use App\Models\JobApplication;
-use App\Models\JobOffer;
 use App\Models\Lead;
 use App\Models\LeaveRequest;
 use App\Models\Meeting;
@@ -19,10 +16,10 @@ use App\Models\MeetingAction;
 use App\Models\Parcel;
 use App\Models\PhoneMessage;
 use App\Models\Project;
-use App\Models\PurchaseRequest;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Visitor;
+use App\Services\ApprovalService;
 use App\Services\AttendanceService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -33,7 +30,6 @@ class DashboardController extends Controller
     public function __invoke(Request $request): Response
     {
         $user = $request->user();
-        $spending = $user->can('spending.approve');
         $projects = $user->can('open.projects');
         $meets = $user->can('open.meetings');
 
@@ -53,13 +49,10 @@ class DashboardController extends Controller
                 'Active projects' => ! $projects ? null : Project::visibleTo($user)->where('status', 'active')->where('is_template', false)->count(),
                 'Open tasks' => ! $projects ? null : Task::where('assignee_id', $user->id)->where('status', '!=', 'done')->count(),
                 'Overdue tasks' => ! $projects ? null : Task::where('assignee_id', $user->id)->where('status', '!=', 'done')->whereDate('due_on', '<', today())->count(),
-                'Leave to approve' => $user->can('leave.approve') ? LeaveRequest::where('status', 'pending')->where('user_id', '!=', $user->id)->count() : null,
-                'Spending to approve' => $spending ? Expense::where('status', 'pending')->where('user_id', '!=', $user->id)->count() + PurchaseRequest::where('status', 'pending')->where('user_id', '!=', $user->id)->count() : null,
+                'Waiting for my approval' => app(ApprovalService::class)->inbox($user)->count() ?: null,
                 'New leads' => $user->can('crm.manage') ? Lead::where('status', 'new')->count() : null,
                 'Overdue invoices' => $user->can('finance.manage') ? Invoice::where('status', 'sent')->whereDate('due_on', '<', today())->get()->filter(fn ($i) => $i->balance() > 0)->count() : null,
-                'Bills to approve' => $spending ? Bill::where('status', 'pending')->where('user_id', '!=', $user->id)->count() : null,
                 'New applications' => $user->can('careers.manage') ? JobApplication::where('status', 'received')->count() : null,
-                'Offers to approve' => $user->can('payroll.approve') ? JobOffer::where('status', 'pending')->where('user_id', '!=', $user->id)->count() : null,
                 'Candidates to assess' => Assessment::givenTo($user)->waiting()->count() ?: null,
                 'Scorecards to fill in' => Interview::waitingFor($user)->count() ?: null,
                 'Meetings to answer' => $meets ? ($user->meetings()->where('starts_at', '>', now())->wherePivotNull('answer')->count() ?: null) : null,

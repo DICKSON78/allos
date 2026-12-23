@@ -250,7 +250,7 @@ class RecruitmentTest extends TestCase
         $this->get($url)->assertInertia(fn ($page) => $page->has('offers', 1)->missing('offers.0.salary')->where('offerStart', null)->where('canOffer', false));
 
         $director = $this->person('Director');
-        $this->actingAs($director)->get('/office')->assertInertia(fn ($page) => $page->where('stats.Offers to approve', 1));
+        $this->actingAs($director)->get('/office')->assertInertia(fn ($page) => $page->where('stats.Waiting for my approval', 1));
         $this->get("/office/offers/{$offer->id}")->assertInertia(fn ($page) => $page->where('offer.link', null)->missing('offer.token'));
         $this->post("/office/offers/{$offer->id}/decide", ['approve' => true])->assertSessionHasNoErrors();
         $this->post("/office/offers/{$offer->id}/send")->assertForbidden();

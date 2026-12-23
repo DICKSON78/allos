@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Office\AccessController;
 use App\Http\Controllers\Office\AccountController;
+use App\Http\Controllers\Office\ApprovalController;
 use App\Http\Controllers\Office\AssessmentController;
 use App\Http\Controllers\Office\AssetCareController;
 use App\Http\Controllers\Office\AssetController;
@@ -49,6 +50,7 @@ use App\Http\Controllers\Office\SalesActivityController;
 use App\Http\Controllers\Office\SalesReportController;
 use App\Http\Controllers\Office\ScheduleController;
 use App\Http\Controllers\Office\SettingController;
+use App\Http\Controllers\Office\SignatureController;
 use App\Http\Controllers\Office\StockController;
 use App\Http\Controllers\Office\SupplierController;
 use App\Http\Controllers\Office\TaskController;
@@ -614,6 +616,25 @@ Route::controller(StockController::class)->prefix('stock')->middleware('can:asse
 });
 
 // Office
+Route::controller(ApprovalController::class)->prefix('approvals')->group(function () {
+    Route::get('/', 'index');
+    Route::get('mine', 'mine');
+    Route::get('decided', 'decided');
+    Route::post('away', 'storeAway');
+    Route::delete('away/{away}', 'destroyAway');
+    Route::middleware('can:settings.manage')->group(function () {
+        Route::get('levels', 'levels');
+        Route::put('levels/{type}', 'saveLevels');
+    });
+    Route::get('{type}/{id}', 'show')->whereNumber('id');
+    Route::post('{type}/{id}/decide', 'decide')->whereNumber('id');
+    Route::get('{type}/{id}/pdf', 'pdf')->whereNumber('id');
+});
+Route::controller(SignatureController::class)->prefix('my-signature')->group(function () {
+    Route::get('/', 'index');
+    Route::post('/', 'store');
+    Route::delete('/', 'destroy');
+});
 Route::get('calendar', [CalendarController::class, 'index']);
 Route::controller(MeetingController::class)->group(function () {
     Route::get('meetings', 'index');

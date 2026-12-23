@@ -18,7 +18,7 @@ table{width:100%;border-collapse:collapse} td{vertical-align:top} .items th{back
 <td><span class="muted">{{ $title }}</span><br>
 @if($s = $sheet->signatures->firstWhere('purpose', $purpose))
 @if($s->strokes)<img src="{{ $s->svg() }}" width="150" height="50">@else<br><em style="font-size:15px">{{ $s->name }}</em>@endif
-<br><strong>{{ $s->name }}</strong>, {{ $s->created_at->format('j M Y H:i') }}@else<br><br>Not signed yet @endif</td>
+<br><strong>{{ $s->name }}</strong>, {{ $s->created_at->format('j M Y H:i') }}<br>@include('pdf.seal', ['signature' => $s])@else<br><br>Not signed yet @endif</td>
 @endforeach
 </tr></table>
 @unless($sheet->intact())<p><strong>WARNING: the content was changed after signing.</strong></p>@endunless

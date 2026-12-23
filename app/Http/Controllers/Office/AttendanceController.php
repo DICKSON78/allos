@@ -144,7 +144,7 @@ class AttendanceController extends Controller
         $user = $request->user();
 
         return Inertia::render('office/attendance/corrections', [
-            'corrections' => AttendanceCorrection::with('user:id,name', 'approvals.decider:id,name')->when(! $user->can('leave.approve'), fn ($q) => $q->where('user_id', $user->id))
+            'corrections' => AttendanceCorrection::with('user:id,name', 'approvals.decider:id,name', 'approvalSteps')->when(! $user->can('leave.approve'), fn ($q) => $q->where('user_id', $user->id))
                 ->orderByRaw("status = 'pending' desc")->latest('id')->paginate(30),
         ]);
     }
@@ -164,15 +164,7 @@ class AttendanceController extends Controller
 
     public function decideCorrection(Request $request, AttendanceCorrection $correction): RedirectResponse
     {
-        $data = $request->validate(['approve' => ['required', 'boolean'], 'comment' => ['nullable', 'string', 'max:1000']]);
-
-        DB::transaction(function () use ($request, $correction, $data) {
-            $this->approvals->decide($correction->load('user'), $request->user(), (bool) $data['approve'], $data['comment'] ?? null);
-
-            if ($data['approve']) {
-                $this->attendance->set($correction->user, $correction->date->toDateString(), substr($correction->in, 0, 5), $correction->out ? substr($correction->out, 0, 5) : null, $request->user()->id, mb_substr($correction->reason, 0, 255));
-            }
-        });
+        $this->approvals->decide($correction, $request);
 
         return $this->done('Decision saved.');
     }

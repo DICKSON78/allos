@@ -22,6 +22,7 @@ use App\Models\PurchaseRequest;
 use App\Models\ScheduledMessage;
 use App\Models\Task;
 use App\Models\User;
+use App\Services\ApprovalService;
 
 class AttachmentPolicy
 {
@@ -29,6 +30,11 @@ class AttachmentPolicy
     public function view(User $user, Attachment $attachment): bool
     {
         $parent = $attachment->attachable;
+
+        // Approvers read the papers of what they decide, also without the permission for all of them.
+        if ($parent && in_array($parent::class, ApprovalService::TYPES, true) && app(ApprovalService::class)->mayRead($parent, $user)) {
+            return true;
+        }
 
         return match (true) {
             $parent instanceof Task => $user->can('view', $parent->project),

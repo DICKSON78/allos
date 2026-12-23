@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\Approvable;
 use App\Models\Concerns\Numbered;
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -68,5 +69,29 @@ class JobOffer extends Model
     public function approvalUrl(): string
     {
         return "/office/offers/{$this->id}";
+    }
+
+    public function approvalFields(): array
+    {
+        return ['job_application_id', 'job_title', 'department_id', 'contract_type', 'salary', 'starts_on', 'ends_on', 'probation_months', 'benefits', 'terms'];
+    }
+
+    public function approvalFacts(): array
+    {
+        return [
+            'Candidate' => $this->application->name, 'Position' => $this->job_title, 'Department' => $this->department?->name, 'Salary a month' => Money::format($this->salary, 'TZS'),
+            'Contract' => ucfirst(str_replace('_', ' ', $this->contract_type)), 'First day' => $this->starts_on->format('j M Y'), 'Last day' => $this->ends_on?->format('j M Y'), 'Benefits' => $this->benefits,
+        ];
+    }
+
+    public function approvalSize(): ?int
+    {
+        return $this->salary;
+    }
+
+    public function applyDecision(User $by, bool $approve, ?string $comment): void
+    {
+        $this->update(['status' => $approve ? 'approved' : 'rejected']);
+        $this->application->record("{$this->number} ".($approve ? 'approved' : 'not approved'));
     }
 }

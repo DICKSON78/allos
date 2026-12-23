@@ -84,6 +84,23 @@ return [
         ],
     ],
 
+    // What the "from" of an approval level is counted in. Kinds of requests without an entry have no size.
+    'approval_units' => ['leave' => 'days', 'overtime' => 'hours', 'expense' => 'TZS', 'purchase' => 'TZS', 'bill' => 'TZS', 'loan' => 'TZS', 'payroll' => 'TZS', 'offer' => 'TZS'],
+
+    // The usual levels in a company. A suggestion on the page Approval levels, not in force until somebody saves it.
+    'approval_levels' => [
+        'leave' => [['name' => 'Manager', 'kind' => 'manager'], ['name' => 'Human resources', 'kind' => 'role', 'role' => 'HR']],
+        'overtime' => [['name' => 'Manager', 'kind' => 'manager']],
+        'correction' => [['name' => 'Manager', 'kind' => 'manager']],
+        'expense' => [['name' => 'Manager', 'kind' => 'manager'], ['name' => 'Finance', 'kind' => 'role', 'role' => 'Finance'], ['name' => 'Director', 'kind' => 'role', 'role' => 'Director', 'min_size' => 1000000, 'signature' => true]],
+        'purchase' => [['name' => 'Manager', 'kind' => 'manager'], ['name' => 'Finance', 'kind' => 'role', 'role' => 'Finance'], ['name' => 'Director', 'kind' => 'role', 'role' => 'Director', 'min_size' => 5000000, 'signature' => true]],
+        'bill' => [['name' => 'Manager', 'kind' => 'role', 'role' => 'Manager'], ['name' => 'Director', 'kind' => 'role', 'role' => 'Director', 'min_size' => 5000000, 'signature' => true]],
+        'loan' => [['name' => 'Human resources', 'kind' => 'role', 'role' => 'HR'], ['name' => 'Director', 'kind' => 'role', 'role' => 'Director', 'signature' => true]],
+        'payroll' => [['name' => 'Finance', 'kind' => 'role', 'role' => 'Finance'], ['name' => 'Director', 'kind' => 'role', 'role' => 'Director', 'signature' => true]],
+        'offer' => [['name' => 'Director', 'kind' => 'role', 'role' => 'Director', 'signature' => true]],
+        'equipment' => [['name' => 'Manager', 'kind' => 'manager'], ['name' => 'Equipment desk', 'kind' => 'permission']],
+    ],
+
     'modules' => $modules,
     'permissions' => $permissions,
 

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Site\OfferController;
 use App\Http\Controllers\Site\QuotationController;
 use App\Http\Controllers\Site\SiteController;
+use App\Http\Controllers\Site\VerifyController;
 use Illuminate\Support\Facades\Route;
 
 foreach (array_keys(SiteController::PAGES) as $page) {
@@ -34,5 +35,7 @@ Route::controller(OfferController::class)->prefix('offer/{token}')->middleware('
     Route::post('accept', 'accept')->middleware('throttle:10,1');
     Route::post('decline', 'decline')->middleware('throttle:10,1');
 });
+
+Route::get('verify/{code}', VerifyController::class)->middleware('throttle:60,1');
 
 require __DIR__.'/settings.php';

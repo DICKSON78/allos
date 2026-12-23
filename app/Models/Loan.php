@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\Approvable;
 use App\Models\Concerns\MovesMoney;
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -46,5 +47,22 @@ class Loan extends Model
     public function approvalUrl(): string
     {
         return '/office/loans';
+    }
+
+    public function approvalFields(): array
+    {
+        return ['kind', 'amount', 'installment', 'starts_on'];
+    }
+
+    public function approvalFacts(): array
+    {
+        return [
+            'Amount' => Money::format($this->amount, 'TZS'), 'Paid back each month' => Money::format((int) $this->installment, 'TZS'), 'Starting' => $this->starts_on?->format('F Y'), 'Reason' => $this->reason,
+        ];
+    }
+
+    public function approvalSize(): ?int
+    {
+        return $this->amount;
     }
 }

@@ -219,7 +219,7 @@ class RecruitmentService
             AttachmentController::purge($application);
             $application->assessment()->get()->each(AttachmentController::purge(...));
             $application->interviews()->with('meeting')->get()->each(fn ($i) => $i->meeting->delete());
-            $application->offers()->get()->each(fn ($o) => $o->approvals()->delete());
+            $application->offers()->get()->each(fn ($o) => $o->delete());
             $application->activities()->delete();
             $application->delete();
         });

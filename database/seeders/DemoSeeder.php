@@ -32,7 +32,7 @@ class DemoSeeder extends Seeder
         $users = collect([
             ['Demo Admin', 'admin@allos.test', 'Admin', 1, 'Managing Director'], ['Demo Manager', 'manager@allos.test', 'Manager', 0, 'Engineering Manager'],
             ['Demo HR', 'hr@allos.test', 'HR', 3, 'HR Officer'], ['Demo Finance', 'finance@allos.test', 'Finance', 2, 'Accountant'],
-            ['Demo Staff', 'staff@allos.test', 'Staff', 0, 'Software Developer'],
+            ['Demo Staff', 'staff@allos.test', 'Staff', 0, 'Software Developer'], ['Demo Director', 'director@allos.test', 'Director', 1, 'Director'],
         ])->map(function ($u) use ($departments) {
             $user = User::create(['name' => $u[0], 'email' => $u[1], 'password' => 'password', 'email_verified_at' => now(), 'department_id' => $departments[$u[3]]->id, 'job_title' => $u[4], 'started_on' => '2026-01-05']);
 

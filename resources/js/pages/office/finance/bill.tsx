@@ -8,7 +8,7 @@ import { FormDialog } from '@/components/office/form';
 import { ActionButton, DataTable, DecideButtons, Decision, FileLinks, PageHeader, Panel, Status } from '@/components/office/ui';
 import { currencyDecimals, formatDate, formatMoney, isoDate } from '@/lib/format';
 import { label, t } from '@/lib/i18n';
-import type { Approval, Attachment, OfficeActivity, Option, Person } from '@/types/office';
+import type { Approval, ApprovalStep, Attachment, OfficeActivity, Option, Person } from '@/types/office';
 import type { BillSummary } from './bills';
 
 type Props = {
@@ -26,6 +26,7 @@ type Props = {
         items: { id: number; description: string; quantity: number; unit_price: number }[];
         attachments: Attachment[];
         approvals: Approval[];
+        approval_steps: ApprovalStep[];
         activities: OfficeActivity[];
         payments: { id: number; amount: number; withheld: number; paid_on: string; method: string; reference: string | null; recorder: Person | null; entry: { account: Person } | null }[];
     };
@@ -43,7 +44,7 @@ export default function BillPage({ bill: b, accounts, repeats }: Props) {
     return (
         <>
             <PageHeader title={b.number} subtitle={[b.supplier.name, b.supplier_reference].filter(Boolean).join(', ')} icon="Receipt" back="/office/bills" badge={<Status value={b.display_status} />}>
-                {b.status === 'pending' && b.user_id !== user.id && can.includes('spending.approve') && <DecideButtons href={`${url}/decide`} />}
+                {b.status === 'pending' && b.user_id !== user.id && can.includes('spending.approve') && <DecideButtons item={`bill:${b.id}`} href={`${url}/decide`} />}
                 {manage && (
                     <>
                         {open && (
@@ -126,7 +127,7 @@ export default function BillPage({ bill: b, accounts, repeats }: Props) {
                         ]}
                     />
                     <Panel title={t('History')} icon="Clock">
-                        <Decision approvals={b.approvals.filter((a) => a.comment)} />
+                        <Decision approvals={b.approvals.filter((a) => a.comment)} steps={b.status === 'pending' ? b.approval_steps : undefined} />
                         <ActivityList items={b.activities} />
                     </Panel>
                 </div>

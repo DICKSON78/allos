@@ -11,6 +11,7 @@ export type SignatureData = {
     name: string;
     strokes: number[][] | null;
     created_at: string;
+    code?: string | null;
 };
 
 /** The sheet people sign on. App\Rules\SignatureRule expects the same size. */
@@ -45,14 +46,19 @@ export function SignaturePad({
     onChange,
     label,
     name,
+    fresh = false,
 }: {
     value: string;
     onChange: (value: string) => void;
     label: string;
     /** Who signs, when it is not the person signed in. */
     name?: string;
+    /** Only by hand, without the saved signature. */
+    fresh?: boolean;
 }) {
-    const { user } = usePage().props.auth;
+    const { user, signature: hasSaved } = usePage().props.auth;
+    const canUseSaved = !!hasSaved && !name && !fresh;
+    const [saved, setSaved] = useState(canUseSaved);
     const signer = name ?? user?.name ?? '';
     const [strokes, setStrokes] = useState<number[][]>([]);
     const [typing, setTyping] = useState(false);
@@ -83,6 +89,37 @@ export function SignaturePad({
             set([...strokes.slice(0, -1), line]);
         }
     };
+
+    if (saved) {
+        const password = value ? (JSON.parse(value) as { password: string }).password : '';
+
+        return (
+            <div>
+                <p className="mb-2 flex items-center gap-2 text-sm">
+                    <Icon name="PenNib" /> {t('Your saved signature is used.')}
+                </p>
+                <input
+                    type="password"
+                    className="form-input"
+                    autoComplete="current-password"
+                    aria-label={t('Your password')}
+                    placeholder={t('Your password')}
+                    value={password}
+                    onChange={(e) => onChange(e.target.value ? JSON.stringify({ saved: true, password: e.target.value }) : '')}
+                />
+                <button
+                    type="button"
+                    className="mt-1.5 text-xs font-medium text-(--o-primary-dark) hover:underline"
+                    onClick={() => {
+                        setSaved(false);
+                        set([]);
+                    }}
+                >
+                    {t('Sign by hand instead')}
+                </button>
+            </div>
+        );
+    }
 
     if (typing) {
         const typed = value ? (JSON.parse(value) as { typed: string }).typed : '';
@@ -174,8 +211,20 @@ export function SignaturePad({
                     </span>
                 )}
             </div>
-            <div className="mt-1.5 flex justify-between text-xs font-medium text-(--o-primary-dark)">
-                <button
+            <div className="mt-1.5 flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs font-medium text-(--o-primary-dark)">
+                {canUseSaved && (
+                    <button
+                        type="button"
+                        className="hover:underline"
+                        onClick={() => {
+                            set([]);
+                            setSaved(true);
+                        }}
+                    >
+                        {t('Use my saved signature')}
+                    </button>
+                )}
+                {!fresh && <button
                     type="button"
                     className="hover:underline"
                     onClick={() => {
@@ -184,7 +233,7 @@ export function SignaturePad({
                     }}
                 >
                     {t('Type my name instead')}
-                </button>
+                </button>}
                 <button
                     type="button"
                     className="inline-flex items-center gap-1 hover:underline"
@@ -235,6 +284,7 @@ export function SignatureView({
                     </p>
                     <p className="text-xs text-(--o-muted)">
                         {formatDateTime(signature.created_at)}
+                        {signature.code && <> · <a href={`/verify/${signature.code}`} target="_blank" rel="noopener" className="text-(--o-primary-dark) hover:underline">{t('Check')}</a></>}
                     </p>
                 </>
             )}

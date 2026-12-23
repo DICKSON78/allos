@@ -17,7 +17,7 @@ import {
 } from '@/components/office/ui';
 import { formatDate, formatMonth, isoDate } from '@/lib/format';
 import { t } from '@/lib/i18n';
-import type { Approval, Option, Paginated, Person } from '@/types/office';
+import type { Approval, ApprovalStep, Option, Paginated, Person } from '@/types/office';
 
 type Loan = {
     id: number;
@@ -31,6 +31,7 @@ type Loan = {
     status: string;
     balance: number;
     approvals: Approval[];
+    approval_steps: ApprovalStep[];
     repayments: {
         id: number;
         amount: number;
@@ -172,7 +173,7 @@ export default function Loans({
                         cell: (l) => (
                             <>
                                 <Status value={l.status} />
-                                <Decision approvals={l.approvals} />
+                                <Decision approvals={l.approvals} steps={l.approval_steps} />
                             </>
                         ),
                     },
@@ -221,7 +222,7 @@ export default function Loans({
                                                 can.includes(
                                                     'payroll.approve',
                                                 ) && (
-                                                    <DecideButtons
+                                                    <DecideButtons item={`loan:${l.id}`}
                                                         href={`${url}/decide`}
                                                     />
                                                 )

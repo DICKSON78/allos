@@ -40,4 +40,21 @@ class LeaveRequest extends Model
     {
         return '/office/leave';
     }
+
+    public function approvalFields(): array
+    {
+        return ['leave_type_id', 'starts_on', 'ends_on', 'days'];
+    }
+
+    public function approvalFacts(): array
+    {
+        return [
+            'Leave' => $this->type->name, 'From' => $this->starts_on->format('j M Y'), 'To' => $this->ends_on->format('j M Y'), 'Days' => (string) $this->days, 'Reason' => $this->reason,
+        ];
+    }
+
+    public function approvalSize(): ?int
+    {
+        return (int) $this->days;
+    }
 }

@@ -12,7 +12,7 @@ import {
 } from '@/components/office/ui';
 import { formatDate } from '@/lib/format';
 import { t } from '@/lib/i18n';
-import type { Approval, Paginated, Person } from '@/types/office';
+import type { Approval, ApprovalStep, Paginated, Person } from '@/types/office';
 import { correctionFields } from './index';
 
 type Correction = {
@@ -25,6 +25,7 @@ type Correction = {
     reason: string;
     status: string;
     approvals: Approval[];
+    approval_steps: ApprovalStep[];
 };
 
 export default function Corrections({
@@ -74,7 +75,7 @@ export default function Corrections({
                         cell: (c) => (
                             <>
                                 <Status value={c.status} />
-                                <Decision approvals={c.approvals} />
+                                <Decision approvals={c.approvals} steps={c.approval_steps} />
                             </>
                         ),
                     },
@@ -92,7 +93,7 @@ export default function Corrections({
                                 </ActionButton>
                             ) : (
                                 can.includes('leave.approve') && (
-                                    <DecideButtons
+                                    <DecideButtons item={`correction:${c.id}`}
                                         href={`/office/attendance/corrections/${c.id}/decide`}
                                     />
                                 )

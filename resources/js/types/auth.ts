@@ -17,6 +17,10 @@ export type Auth = {
     /** Somebody who judges candidates for a department. */
     assesses: boolean;
     unread: number;
+    /** Requests that this person decides now, by "type:id". */
+    approvals: Record<string, { level: string; signature: boolean }> | null;
+    /** Whether this person has saved a signature. */
+    signature: boolean;
     status: {
         emoji: string | null;
         text: string | null;

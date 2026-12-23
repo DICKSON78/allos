@@ -74,7 +74,7 @@ class BillController extends Controller
 
     public function show(Bill $bill): Response
     {
-        $bill->load('supplier', 'project:id,name', 'department:id,name', 'purchase:id,title,total,currency,status', 'user:id,name', 'items', 'attachments.user:id,name', 'approvals.decider:id,name', 'activities.user:id,name', 'payments.recorder:id,name', 'payments.entry.account:id,name');
+        $bill->load('supplier', 'project:id,name', 'department:id,name', 'purchase:id,title,total,currency,status', 'user:id,name', 'items', 'attachments.user:id,name', 'approvals.decider:id,name', 'approvalSteps', 'activities.user:id,name', 'payments.recorder:id,name', 'payments.entry.account:id,name');
 
         return Inertia::render('office/finance/bill', ['bill' => [...$bill->toArray(), ...$this->summary($bill)], 'accounts' => Account::choices(), 'repeats' => array_keys(Repeats::MONTHS)]);
     }
@@ -129,9 +129,7 @@ class BillController extends Controller
 
     public function decide(Request $request, Bill $bill): RedirectResponse
     {
-        $data = $request->validate(['approve' => ['required', 'boolean'], 'comment' => ['nullable', 'string', 'max:1000']]);
-        $this->approvals->decide($bill->load('user'), $request->user(), (bool) $data['approve'], $data['comment'] ?? null);
-        $bill->record($data['approve'] ? 'approved the bill' : 'rejected the bill');
+        $this->approvals->decide($bill, $request);
 
         return $this->done('Decision saved.');
     }
@@ -155,7 +153,6 @@ class BillController extends Controller
         abort_unless(in_array($bill->status, ['pending', 'rejected'], true), 422, 'An approved bill can only be cancelled.');
         DB::transaction(function () use ($bill) {
             AttachmentController::purge($bill);
-            $bill->approvals()->delete();
             $bill->activities()->delete();
             $bill->delete();
         });

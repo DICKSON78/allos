@@ -22,8 +22,12 @@ export type Approval = {
     id: number;
     decision: string;
     comment: string | null;
+    level?: string | null;
     decider: Person;
 };
+
+/** One level of a request. */
+export type ApprovalStep = { id: number; name: string; status: string };
 
 export type Label = { id: number; name: string; color: string };
 export type TaskLink = {

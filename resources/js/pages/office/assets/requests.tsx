@@ -12,7 +12,7 @@ import {
 } from '@/components/office/ui';
 import { formatDate } from '@/lib/format';
 import { t } from '@/lib/i18n';
-import type { Approval, Option, Paginated, Person } from '@/types/office';
+import type { Approval, ApprovalStep, Option, Paginated, Person } from '@/types/office';
 
 type Item = {
     id: number;
@@ -25,6 +25,7 @@ type Item = {
     needed_on: string | null;
     status: string;
     approvals: Approval[];
+    approval_steps: ApprovalStep[];
 };
 
 export default function Requests({
@@ -95,7 +96,7 @@ export default function Requests({
                                         )}
                                     </p>
                                 )}
-                                <Decision approvals={r.approvals} />
+                                <Decision approvals={r.approvals} steps={r.approval_steps} />
                             </>
                         ),
                     },
@@ -131,7 +132,7 @@ export default function Requests({
                                     </span>
                                 ) : (
                                     manage && (
-                                        <DecideButtons
+                                        <DecideButtons item={`equipment:${r.id}`}
                                             href={`/office/asset-requests/${r.id}/decide`}
                                         />
                                     )

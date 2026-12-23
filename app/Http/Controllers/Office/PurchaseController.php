@@ -25,7 +25,7 @@ class PurchaseController extends Controller
         $all = $user->can('spending.approve') || $user->can('finance.manage');
 
         return Inertia::render('office/purchases', [
-            'purchases' => PurchaseRequest::with('user:id,name', 'supplier:id,name', 'project:id,name', 'attachments', 'items', 'approvals.decider:id,name', 'bills:id,purchase_request_id,number,status')
+            'purchases' => PurchaseRequest::with('user:id,name', 'supplier:id,name', 'project:id,name', 'attachments', 'items', 'approvals.decider:id,name', 'approvalSteps', 'bills:id,purchase_request_id,number,status')
                 ->when(! $all, fn ($q) => $q->where('user_id', $user->id))->latest('id')->paginate(30),
             'suppliers' => Supplier::orderBy('name')->get(['id', 'name']),
             'projects' => Project::visibleTo($user)->where('is_template', false)->orderBy('name')->get(['id', 'name']),
@@ -70,6 +70,8 @@ class PurchaseController extends Controller
             $purchase->attach($request->file('quote'), $request->user()->id);
         }
 
+        $this->approvals->changed($purchase);
+
         return $this->done('Purchase request changed.');
     }
 
@@ -78,7 +80,6 @@ class PurchaseController extends Controller
         abort_unless($purchase->user_id === $request->user()->id && in_array($purchase->status, ['pending', 'rejected', 'cancelled'], true), 403);
         DB::transaction(function () use ($purchase) {
             AttachmentController::purge($purchase);
-            $purchase->approvals()->delete();
             $purchase->delete();
         });
 
@@ -87,8 +88,7 @@ class PurchaseController extends Controller
 
     public function decide(Request $request, PurchaseRequest $purchase): RedirectResponse
     {
-        $data = $request->validate(['approve' => ['required', 'boolean'], 'comment' => ['nullable', 'string', 'max:1000']]);
-        $this->approvals->decide($purchase->load('user'), $request->user(), (bool) $data['approve'], $data['comment'] ?? null);
+        $this->approvals->decide($purchase, $request);
 
         return $this->done('Decision saved.');
     }

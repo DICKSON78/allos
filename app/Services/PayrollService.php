@@ -174,16 +174,12 @@ class PayrollService
 
         $run->update(['status' => 'submitted', 'submitted_at' => now(), 'prepared_by' => $by->id, 'note' => null]);
         $run->record('submitted the payroll for approval');
-        Notification::send(User::active()->permission('payroll.approve')->whereKeyNot($by->id)->get(), new OfficeNotification(
-            'Payroll needs approval', "{$by->name} submitted the payroll for {$run->title()}.", "/office/payroll/runs/{$run->id}", mail: true));
+        app(ApprovalService::class)->submitted($run);
     }
 
-    public function decide(PayrollRun $run, User $by, bool $approve, ?string $note): void
+    /** The last level of the approval has decided. Approving takes the loan repayments. */
+    public function finish(PayrollRun $run, User $by, bool $approve, ?string $note): void
     {
-        if ($run->prepared_by === $by->id) {
-            throw ValidationException::withMessages(['run' => 'Somebody else must approve a payroll you prepared.']);
-        }
-
         DB::transaction(function () use ($run, $by, $approve, $note) {
             $this->lock($run, 'submitted');
 
@@ -210,9 +206,6 @@ class PayrollService
             $run->update(['status' => 'approved', 'approved_by' => $by->id, 'approved_at' => now(), 'note' => $note]);
             $run->record('approved the payroll');
         });
-
-        User::find($run->prepared_by)?->notify(new OfficeNotification(
-            $approve ? 'Payroll approved' : 'Payroll sent back', trim("{$run->title()}. {$note}"), "/office/payroll/runs/{$run->id}", mail: true));
     }
 
     /** Undoes an approval while no money has been sent. */
