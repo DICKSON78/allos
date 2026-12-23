@@ -10,7 +10,6 @@ use App\Models\EmployeeFile;
 use App\Models\EmployeeProfile;
 use App\Models\Expense;
 use App\Models\Folder;
-use App\Models\Invitation;
 use App\Models\Lead;
 use App\Models\LeaveAdjustment;
 use App\Models\LeaveRequest;
@@ -306,14 +305,15 @@ class OfficeFilesTest extends TestCase
     {
         Department::firstOrCreate(['name' => 'Engineering']);
         $url = '/office/people/import';
-        $this->actingAs($this->hr)->post($url, ['file' => $this->csv("email,role\na@x.test,Staff")])->assertForbidden();
-        $this->actingAs($this->person('Admin'))->post($url, ['file' => $this->csv("mail,role\na@x.test,Staff")])->assertSessionHasErrors('file');
-        $this->post($url, ['file' => $this->csv("email,role\na@x.test,Staff\nb@x.test,King")])->assertSessionHasErrors('file');
-        $this->assertSame(0, Invitation::count());
+        $this->actingAs($this->hr)->post($url, ['file' => $this->csv("name,email,role\nA,a@x.test,Staff")])->assertForbidden();
+        $this->actingAs($this->person('Admin'))->post($url, ['file' => $this->csv("name,mail,role\nA,a@x.test,Staff")])->assertSessionHasErrors('file');
+        $this->post($url, ['file' => $this->csv("name,email,role\nA,a@x.test,Staff\nB,b@x.test,King")])->assertSessionHasErrors('file');
+        $this->assertSame(0, User::where('email', 'like', '%@x.test')->count());
         // Excel saves semicolons and a byte order mark in many countries.
-        $this->post($url, ['file' => $this->csv("\xEF\xBB\xBFEmail;Role;Department\r\nA@x.test;staff;engineering\r\n;;\r\nb@x.test;Finance;\r\n")])->assertSessionHasNoErrors();
-        $this->assertSame(['a@x.test', 'b@x.test'], Invitation::orderBy('email')->pluck('email')->all());
-        $this->assertNotNull(Invitation::firstWhere('email', 'a@x.test')->department_id);
+        $this->post($url, ['file' => $this->csv("\xEF\xBB\xBFName;Email;Role;Department\r\nAsha;A@x.test;staff;engineering\r\n;;;\r\nBaraka;b@x.test;Finance;\r\n")])->assertSessionHasNoErrors();
+        $this->assertSame(['Asha', 'Baraka'], User::where('email', 'like', '%@x.test')->orderBy('email')->pluck('name')->all());
+        $this->assertTrue(User::firstWhere('email', 'b@x.test')->hasRole('Finance'));
+        $this->assertNotNull(User::firstWhere('email', 'a@x.test')->department_id);
     }
 
     public function test_pay_details_are_imported_and_salaries_wait_for_approval(): void

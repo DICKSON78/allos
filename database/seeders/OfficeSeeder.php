@@ -22,8 +22,11 @@ class OfficeSeeder extends Seeder
             Permission::findOrCreate($name);
         }
 
-        foreach (config('office.roles') as $role => $permissions) {
-            Role::findOrCreate($role)->syncPermissions($permissions === ['*'] ? $all : $permissions);
+        foreach (config('office.roles') as $name => $permissions) {
+            // A role that is there already may have been changed on the page Access.
+            if ($permissions === ['*'] || Role::where('name', $name)->doesntExist()) {
+                Role::findOrCreate($name)->syncPermissions($permissions === ['*'] ? $all : $permissions);
+            }
         }
 
         if (LeaveType::doesntExist()) {

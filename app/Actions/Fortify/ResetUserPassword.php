@@ -23,7 +23,7 @@ class ResetUserPassword implements ResetsUserPasswords
         ])->validate();
 
         $user->forceFill([
-            'password' => $input['password'],
+            'password' => $input['password'], 'must_change_password' => false,
         ])->save();
     }
 }

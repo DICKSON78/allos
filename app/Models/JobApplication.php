@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /** One person who wants one job. */
 class JobApplication extends Model
@@ -51,6 +52,12 @@ class JobApplication extends Model
     public function interviews(): HasMany
     {
         return $this->hasMany(Interview::class);
+    }
+
+    /** What the department found out about the candidate. */
+    public function assessment(): HasOne
+    {
+        return $this->hasOne(Assessment::class);
     }
 
     public function offers(): HasMany

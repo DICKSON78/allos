@@ -13,6 +13,8 @@ Route::middleware(['auth', 'active'])->group(function () {
 });
 
 Route::middleware(['auth', 'active'])->group(function () {
+    Route::get('new-password', [SecurityController::class, 'first'])->name('new-password');
+    Route::post('new-password', [SecurityController::class, 'storeFirst'])->middleware('throttle:10,1')->name('new-password.store');
 
     Route::get('settings/security', [SecurityController::class, 'edit'])
         ->middleware(RequirePassword::class)

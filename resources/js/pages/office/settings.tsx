@@ -111,7 +111,7 @@ export default function Settings({ settings, mail, canSendMail }: Props) {
                     <p className="mb-4 text-(--o-muted)">
                         {canSendMail
                             ? t(
-                                  'Invitations, notifications and invoices are sent through this server. A test goes to :email.',
+                                  'Notifications, job offers and invoices are sent through this server. A test goes to :email.',
                                   { email: auth.user.email },
                               )
                             : t(

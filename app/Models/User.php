@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RecordsActivity;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
@@ -35,7 +36,7 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasRoles, Notifiable, TwoFactorAuthenticatable;
+    use HasFactory, HasRoles, Notifiable, RecordsActivity, TwoFactorAuthenticatable;
 
     /**
      * Get the attributes that should be cast.
@@ -52,6 +53,7 @@ class User extends Authenticatable
             'deactivated_at' => 'datetime',
             'status_until' => 'datetime',
             'dnd_until' => 'datetime',
+            'must_change_password' => 'boolean',
         ];
     }
 
@@ -111,6 +113,12 @@ class User extends Authenticatable
         return $this->quiet_from <= $this->quiet_to
             ? $now >= $this->quiet_from && $now < $this->quiet_to
             : $now >= $this->quiet_from || $now < $this->quiet_to;
+    }
+
+    /** The role, also of somebody whose access was changed by hand. */
+    public function roleName(): ?string
+    {
+        return $this->custom_role ?? $this->roles->first()?->name;
     }
 
     public function scopeActive(Builder $query): void

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Office;
 
 use App\Http\Controllers\Controller;
+use App\Models\Department;
 use App\Models\Interview;
 use App\Models\JobApplication;
 use App\Models\Setting;
@@ -33,16 +34,18 @@ class VacancyController extends Controller
         $user = $request->user();
         $vacancy->load('owner:id,name')->loadCount(['applications', 'applications as hired_count' => fn ($q) => $q->where('status', 'hired')]);
         $candidates = $vacancy->applications()->with('interviews.meeting.attendees:id,name', 'interviews.scorecards')
-            ->with(['offers' => fn ($q) => $q->select('id', 'job_application_id', 'status', 'valid_until')->latest('id')])->oldest('stage_at')->orderBy('id')->limit(2000)->get();
+            ->with(['offers' => fn ($q) => $q->select('id', 'job_application_id', 'status', 'valid_until')->latest('id')])->with('assessment:id,job_application_id,result')->oldest('stage_at')->orderBy('id')->limit(2000)->get();
 
         return Inertia::render('office/recruitment/vacancy', [
             'vacancy' => $this->summary($vacancy),
             'candidates' => $candidates->map(fn ($a) => [
                 ...$a->only('id', 'name', 'email', 'phone', 'status', 'source', 'closed_reason', 'stage_at', 'created_at'),
                 'rating' => self::rating($a, $user), 'offer' => $a->offers->first()?->displayStatus(),
+                'assessment' => $a->assessment ? ($a->assessment->result ?? 'assessing') : null,
                 'next' => $a->interviews->where('status', 'planned')->pluck('meeting.starts_at')->filter(fn ($d) => $d->isFuture())->min(),
             ]),
-            'canMail' => Setting::canSendMail(),
+            'canMail' => Setting::canSendMail(), 'departments' => Department::orderBy('name')->get(['id', 'name']), 'users' => User::options(),
+            'departmentId' => Department::where('name', $vacancy->department)->value('id'), 'passMark' => config('office.recruitment.pass_mark'),
             ...$this->choices(),
         ]);
     }

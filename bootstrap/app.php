@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\WebhookController;
 use App\Http\Middleware\EnsureActive;
+use App\Http\Middleware\EnsureModule;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -16,14 +17,14 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
         then: function () {
-            Route::middleware(['web', 'auth', 'active'])->prefix('office')->name('office.')->group(__DIR__.'/../routes/office.php');
+            Route::middleware(['web', 'auth', 'active', 'module'])->prefix('office')->name('office.')->group(__DIR__.'/../routes/office.php');
             // Other apps post here with the secret in the address, without a session.
             Route::post('hooks/{token}', WebhookController::class)->middleware('throttle:hooks');
         },
     )
     ->withBroadcasting(__DIR__.'/../routes/channels.php', ['middleware' => ['web', 'auth', 'active']])
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->alias(['active' => EnsureActive::class]);
+        $middleware->alias(['active' => EnsureActive::class, 'module' => EnsureModule::class]);
 
         $middleware->web(append: [
             HandleInertiaRequests::class,

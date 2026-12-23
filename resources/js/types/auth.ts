@@ -14,6 +14,8 @@ export type Auth = {
     user: User;
     can: string[];
     roles: string[];
+    /** Somebody who judges candidates for a department. */
+    assesses: boolean;
     unread: number;
     status: {
         emoji: string | null;

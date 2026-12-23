@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Models\Assessment;
 use App\Models\Asset;
 use App\Models\Attachment;
 use App\Models\Bill;
@@ -39,9 +40,11 @@ class AttachmentPolicy
             $parent instanceof Bill => $user->can('spending.approve') || $user->can('finance.manage'),
             $parent instanceof LeaveRequest => $parent->user_id === $user->id || $user->can('leave.approve') || $user->can('people.manage'),
             $parent instanceof Lead, $parent instanceof Client => $user->can('crm.manage'),
-            // Interviewers may read the CV, not the other papers of a candidate.
+            // Interviewers and assessors may read the CV, not the other papers of a candidate.
             $parent instanceof JobApplication => $user->can('careers.manage')
-                || ($parent->cv_id === $attachment->id && Interview::visibleTo($user)->where('job_application_id', $parent->id)->exists()),
+                || ($parent->cv_id === $attachment->id && (Interview::visibleTo($user)->where('job_application_id', $parent->id)->exists()
+                    || Assessment::visibleTo($user)->where('job_application_id', $parent->id)->exists())),
+            $parent instanceof Assessment => Assessment::visibleTo($user)->whereKey($parent->id)->exists(),
             $parent instanceof EmployeeFile => $parent->user_id === $user->id ? $parent->visible : $user->can('people.manage'),
             $parent instanceof Asset => $user->can('assets.manage'),
             default => false,

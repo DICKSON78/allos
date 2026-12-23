@@ -15,15 +15,15 @@ import { t } from '@/lib/i18n';
 import { useOfficeConnection, useRealtime } from '@/lib/realtime';
 import type { NotificationEvent } from '@/lib/realtime';
 
-type Item = { path: string; label: string; icon: IconName; can?: string };
+type Item = { path: string; label: string; icon: IconName; can?: string; when?: 'assesses' };
 
 const groups: { label: string; items: Item[] }[] = [
     {
         label: 'Overview',
         items: [
             { path: '/office', label: 'Dashboard', icon: 'SquaresFour' },
-            { path: '/office/chat', label: 'Chat', icon: 'ChatsCircle' },
-            { path: '/office/calendar', label: 'Calendar', icon: 'CalendarBlank' },
+            { path: '/office/chat', label: 'Chat', icon: 'ChatsCircle', can: 'open.chat' },
+            { path: '/office/calendar', label: 'Calendar', icon: 'CalendarBlank', can: 'open.meetings' },
             {
                 path: '/office/announcements',
                 label: 'Announcements',
@@ -34,17 +34,19 @@ const groups: { label: string; items: Item[] }[] = [
     {
         label: 'Work',
         items: [
-            { path: '/office/projects', label: 'Projects', icon: 'Kanban' },
-            { path: '/office/my-tasks', label: 'My tasks', icon: 'ListChecks' },
+            { path: '/office/projects', label: 'Projects', icon: 'Kanban', can: 'open.projects' },
+            { path: '/office/my-tasks', label: 'My tasks', icon: 'ListChecks', can: 'open.projects' },
         ],
     },
     {
         label: 'People',
         items: [
-            { path: '/office/people', label: 'Employees', icon: 'UsersThree' },
-            { path: '/office/attendance', label: 'Attendance', icon: 'ClockUser' },
-            { path: '/office/leave', label: 'Leave', icon: 'CalendarCheck' },
-            { path: '/office/overtime', label: 'Overtime', icon: 'Timer' },
+            { path: '/office/people', label: 'Employees', icon: 'UsersThree', can: 'open.people' },
+            { path: '/office/attendance', label: 'Attendance', icon: 'ClockUser', can: 'open.attendance' },
+            { path: '/office/leave', label: 'Leave', icon: 'CalendarCheck', can: 'open.leave' },
+            { path: '/office/overtime', label: 'Overtime', icon: 'Timer', can: 'open.overtime' },
+            { path: '/office/vacancies', label: 'Recruitment', icon: 'Briefcase', can: 'careers.manage' },
+            { path: '/office/assessments', label: 'Candidates to assess', icon: 'ClipboardText', when: 'assesses' },
         ],
     },
     {
@@ -57,18 +59,19 @@ const groups: { label: string; items: Item[] }[] = [
                 can: 'payroll.view',
             },
             { path: '/office/my-pay', label: 'My pay', icon: 'Wallet' },
-            { path: '/office/loans', label: 'Loans', icon: 'Bank' },
+            { path: '/office/loans', label: 'Loans', icon: 'Bank', can: 'open.loans' },
         ],
     },
     {
         label: 'Finance',
         items: [
             { path: '/office/finance', label: 'Accounts and report', icon: 'Gauge', can: 'finance.view' },
-            { path: '/office/expenses', label: 'Expenses', icon: 'Receipt' },
+            { path: '/office/expenses', label: 'Expenses', icon: 'Receipt', can: 'open.expenses' },
             {
                 path: '/office/purchases',
                 label: 'Purchases',
                 icon: 'ShoppingCart',
+                can: 'open.purchases',
             },
             {
                 path: '/office/bills',
@@ -116,12 +119,13 @@ const groups: { label: string; items: Item[] }[] = [
     {
         label: 'Office',
         items: [
-            { path: '/office/documents', label: 'Documents', icon: 'Folder' },
-            { path: '/office/assets', label: 'Assets', icon: 'Laptop' },
+            { path: '/office/documents', label: 'Documents', icon: 'Folder', can: 'open.documents' },
+            { path: '/office/assets', label: 'Assets', icon: 'Laptop', can: 'open.assets' },
             {
                 path: '/office/visitors',
                 label: 'Visitors',
                 icon: 'IdentificationCard',
+                can: 'open.visitors',
             },
             {
                 path: '/office/posts',
@@ -136,17 +140,12 @@ const groups: { label: string; items: Item[] }[] = [
                 can: 'content.manage',
             },
             {
-                path: '/office/vacancies',
-                label: 'Recruitment',
-                icon: 'Briefcase',
-                can: 'careers.manage',
-            },
-            {
                 path: '/office/reports',
                 label: 'Reports',
                 icon: 'ChartLineUp',
                 can: 'reports.view',
             },
+            { path: '/office/access', label: 'Access', icon: 'ShieldCheck', can: 'users.manage' },
             {
                 path: '/office/settings',
                 label: 'Settings',
@@ -159,7 +158,7 @@ const groups: { label: string; items: Item[] }[] = [
 
 export default function OfficeLayout({ children }: { children: ReactNode }) {
     const page = usePage();
-    const { user, can, roles, unread, status } = page.props.auth;
+    const { user, can, roles, assesses, unread, status } = page.props.auth;
     const path = page.url.split(/[?#]/)[0];
     const [menuOpen, setMenuOpen] = useState(false);
     const [profileOpen, setProfileOpen] = useState(false);
@@ -236,7 +235,7 @@ export default function OfficeLayout({ children }: { children: ReactNode }) {
               (p === '/office/leads' &&
                   /^\/office\/(follow-ups|price-list|sales-report)/.test(path)) ||
               (p === '/office/vacancies' &&
-                  /^\/office\/(candidates|interviews|offers|recruitment-report)/.test(path)) ||
+                  /^\/office\/(candidates|interviews|assessments|offers|recruitment-report)/.test(path)) ||
               (p === '/office/calendar' && path.startsWith('/office/meetings/'));
 
     const sidebar = (
@@ -267,7 +266,10 @@ export default function OfficeLayout({ children }: { children: ReactNode }) {
             >
                 {groups.map((g) => {
                     const items = g.items.filter(
-                        (i) => !i.can || can.includes(i.can),
+                        (i) =>
+                            (!i.can || can.includes(i.can)) &&
+                            // Recruiters have this inside Recruitment.
+                            (!i.when || (assesses && !can.includes('careers.manage'))),
                     );
 
                     return (

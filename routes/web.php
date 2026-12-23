@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\Site\OfferController;
 use App\Http\Controllers\Site\QuotationController;
 use App\Http\Controllers\Site\SiteController;
@@ -34,11 +33,6 @@ Route::controller(OfferController::class)->prefix('offer/{token}')->middleware('
     Route::get('pdf', 'pdf');
     Route::post('accept', 'accept')->middleware('throttle:10,1');
     Route::post('decline', 'decline')->middleware('throttle:10,1');
-});
-
-Route::middleware('guest')->group(function () {
-    Route::get('invitation/{token}', [InvitationController::class, 'show'])->name('invitation.show');
-    Route::post('invitation/{token}', [InvitationController::class, 'accept'])->middleware('throttle:10,1')->name('invitation.accept');
 });
 
 require __DIR__.'/settings.php';

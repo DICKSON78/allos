@@ -1,16 +1,18 @@
 import { Link, router, useForm, usePage } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
-import type { FormEvent, ReactNode } from 'react';
-import { toast } from 'sonner';
+import { useState } from 'react';
+import type { FormEvent } from 'react';
 import { Icon } from '@/components/icon';
+import { Accounts } from '@/components/office/accounts';
 import { ActivityList } from '@/components/office/activity-list';
 import { FilesPanel } from '@/components/office/files-panel';
 import { Facts } from '@/components/office/finance';
 import { DialogForm, FormDialog } from '@/components/office/form';
-import { RecruitmentNav, RejectDialog, ScoreTable, candidateFields, interviewFields, interviewTime, linkClass, offerFields, stages } from '@/components/office/recruitment';
-import type { Interview } from '@/components/office/recruitment';
+import type { FieldDef } from '@/components/office/form';
+import { RecruitmentNav, RejectDialog, ScoreTable, assessmentFields, candidateFields, interviewFields, interviewTime, linkClass, named, offerFields, stages } from '@/components/office/recruitment';
+import { AssessmentResult } from '@/components/office/assessment-result';
+import type { Assessment, Interview } from '@/components/office/recruitment';
 import { ActionButton, Empty, FileLinks, Modal, PageHeader, Panel, Status, showErrors } from '@/components/office/ui';
-import { formatDate, formatDateTime, formatMoney, toLocalInput } from '@/lib/format';
+import { formatDate, formatDateTime, formatMoney, isoDate, toLocalInput } from '@/lib/format';
 import { label, t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { Attachment, OfficeActivity, Option, Person } from '@/types/office';
@@ -36,6 +38,7 @@ type Props = {
         attachments: Attachment[];
         user: Person | null;
         rating: number | null;
+        interviewed: boolean;
         vacancy: { id: number; title: string; type: string; location: string; display_status: string; criteria: string[] };
     };
     interviews: Interview[];
@@ -45,7 +48,9 @@ type Props = {
     notes: Note[];
     activities: OfficeActivity[];
     others: { id: number; name: string; status: string; created_at: string; vacancy: { title: string } }[];
-    invitation: { email: string; expires_at: string } | null;
+    assessment: Assessment | null;
+    passMark: number;
+    departmentId: number | null;
     emails: Record<string, Template>;
     canMail: boolean;
     kinds: string[];
@@ -67,6 +72,7 @@ export default function CandidatePage(p: Props) {
     const open = stages.includes(c.status);
     const at = stages.indexOf(c.status);
     const seesPay = can.includes('payroll.view');
+    const employs = can.includes('people.manage') || can.includes('users.manage');
     const accepted = offers.some((o) => o.display_status === 'accepted');
 
     return (
@@ -89,7 +95,7 @@ export default function CandidatePage(p: Props) {
                     <>
                         <FormDialog trigger={t('Withdrew')} icon="SignOut" small variant="outline" title={t('The candidate withdrew')} fields={[{ name: 'note', label: 'Why?', type: 'textarea', rows: 2 }]} action={`${url}/withdraw`} />
                         <button type="button" className="btn-outline btn-xs" onClick={() => setRejecting(true)}><Icon name="XCircle" size={14} /> {t('Reject')}</button>
-                        <ActionButton href={`${url}/hire`} icon="Handshake" variant="primary" confirm={accepted ? t('Hire :name?', { name: c.name }) : t('Hire :name without a signed job offer?', { name: c.name })}>{t('Hire')}</ActionButton>
+                        {p.assessment?.result === 'passed' && employs && <CreateEmployee {...p} />}
                     </>
                 )}
             </PageHeader>
@@ -117,7 +123,14 @@ export default function CandidatePage(p: Props) {
                     <button type="button" className="ml-auto font-medium underline" onClick={() => router.post(`${url}/move`, { status: 'received' }, { preserveScroll: true, onError: showErrors })}>{t('Open again')}</button>
                 </p>
             )}
-            {c.status === 'hired' && <Hired {...p} canInvite={can.includes('users.manage')} canOpen={can.includes('people.manage')} />}
+            <Accounts />
+            {c.status === 'hired' && (
+                <p className="mb-5 flex flex-wrap items-center gap-2.5 rounded-2xl bg-(--o-tint) px-4 py-3">
+                    <Icon name="Handshake" size={18} />
+                    {t('Hired, and works here now.')}
+                    {c.user && can.includes('people.manage') && <Link href={`/office/people/${c.user.id}`} className="font-medium underline">{t('Open the employee file')}</Link>}
+                </p>
+            )}
             {p.others.length > 0 && (
                 <p className="mb-5 flex flex-wrap items-center gap-2.5 rounded-2xl bg-amber-50 px-4 py-3 text-amber-900">
                     <Icon name="Info" size={18} />
@@ -139,6 +152,7 @@ export default function CandidatePage(p: Props) {
                             {interviews.map((i) => <InterviewRow key={i.id} interview={i} open={open} {...p} />)}
                         </ul>
                     </Panel>
+                    <AssessmentPanel {...p} open={open} url={url} />
                     {(seesPay || offers.length > 0) && (
                         <Panel
                             title={t('Job offer')}
@@ -296,64 +310,76 @@ function EmailButton({ url, emails, to }: { url: string; emails: Record<string, 
     );
 }
 
-/** After hiring: the link for the account, once, and then the way to the employee file. */
-function Hired({ candidate: c, invitation, offers, offerStart, roles, departments, canInvite, canOpen }: Props & { canInvite: boolean; canOpen: boolean }) {
-    const [link, setLink] = useState<{ url: string; email: string; sent: boolean } | null>(null);
-    const from = offers.find((o) => o.display_status === 'accepted');
-
-    useEffect(
-        () =>
-            router.on('flash', (event) => {
-                const flash = (event as CustomEvent).detail?.flash;
-
-                if (flash?.invitation) {
-                    setLink(flash.invitation);
-                }
-            }),
-        [],
+/** The department answers after the interviews. Its pass opens the way to the job. */
+function AssessmentPanel({ candidate: c, assessment: a, departments, users, departmentId, passMark, open, url }: Props & { open: boolean; url: string }) {
+    const form = (edit: boolean) => (
+        <FormDialog
+            trigger={edit ? t('Edit') : t('Send to a department')}
+            icon={edit ? 'PencilSimple' : 'PaperPlaneTilt'}
+            small
+            variant={edit ? 'outline' : 'primary'}
+            title={t('Assessment by a department')}
+            subtitle={t('The department puts its result into the system. Only a candidate who passes can be hired.')}
+            fields={assessmentFields(departments, users)}
+            initial={a ? { department_id: a.department_id, assessor_id: a.assessor_id, pass_mark: a.pass_mark, due_on: a.due_on, instructions: a.instructions } : { department_id: departmentId, pass_mark: passMark }}
+            action={`${url}/assessment`}
+            submit={edit ? 'Save' : 'Send'}
+        />
     );
 
-    let text: ReactNode = canInvite ? t('Hired. Create the invitation so the new colleague can open an account.') : t('Hired. An administrator creates the account.');
+    return (
+        <Panel
+            title={t('Department assessment')}
+            icon="ClipboardText"
+            actions={open && !a?.submitted_at && (
+                <span className="inline-flex gap-1.5">
+                    {form(!!a)}
+                    {a && <ActionButton href={`${url}/assessment`} method="delete" icon="Trash" title={t('Withdraw')} confirm={t('Withdraw this assessment?')} />}
+                </span>
+            )}
+        >
+            {!a && <Empty icon="ClipboardText" message={c.interviewed ? t('Interviewed. Now a department has to assess the candidate.') : t('After the interview, send the candidate to a department.')} />}
+            {a && !a.submitted_at && <p>{t('Waiting for :person, :department.', { person: a.person?.name ?? '–', department: a.department ?? '–' })} {a.due_on && t('Due :date.', { date: formatDate(a.due_on) })}</p>}
+            {a?.submitted_at && <AssessmentResult assessment={a} />}
+            {a?.mine && open && <p className="mt-3"><Link href={`/office/assessments/${a.id}`} className={linkClass}>{a.submitted_at ? t('Change the result') : t('Enter the result')}</Link></p>}
+        </Panel>
+    );
+}
 
-    if (c.user) {
-        text = <>{t('Hired, and works here now.')} {canOpen && <Link href={`/office/people/${c.user.id}`} className="font-medium underline">{t('Open the employee file')}</Link>}</>;
-    } else if (invitation) {
-        text = t('Hired. The invitation for :email is valid until :date.', { email: invitation.email, date: formatDate(invitation.expires_at) });
-    }
+/** From candidate to employee in one step, without a link or an invitation. */
+function CreateEmployee({ candidate: c, assessment, offers, offerStart, contracts, roles, departments, departmentId }: Props) {
+    const { can } = usePage().props.auth;
+    const offer = offers.find((o) => o.display_status === 'accepted');
+    const pays = !offer && can.includes('payroll.manage');
+    const fields: FieldDef[] = [
+        { name: 'name', label: 'Full name', required: true },
+        { name: 'email', label: 'Work email, to sign in', type: 'email', required: true, half: true },
+        { name: 'phone', label: 'Phone', half: true },
+        { name: 'job_title', label: 'Job title', required: true, half: true },
+        { name: 'department_id', label: 'Department', type: 'select', options: departments, none: 'No department', half: true },
+        ...(offer ? [] : [{ name: 'started_on', label: 'First day', type: 'date', required: true, half: true } as FieldDef]),
+        ...(can.includes('users.manage') ? [{ name: 'role', label: 'Role', type: 'select', options: roles.map((r) => ({ id: r, name: t(r) })), half: true } as FieldDef] : []),
+        ...(pays
+            ? ([
+                  { name: 'contract_type', label: 'Contract', type: 'select', options: named(contracts), half: true },
+                  { name: 'contract_ends_on', label: 'Last day', type: 'date', half: true, hint: 'Only for fixed-term contracts and internships.' },
+                  { name: 'salary', label: 'Basic salary a month (TZS)', half: true, hint: 'Somebody else approves it before payroll uses it.' },
+              ] as FieldDef[])
+            : []),
+    ];
 
     return (
-        <div className="mb-5 rounded-2xl bg-(--o-tint) px-4 py-3">
-            <div className="flex flex-wrap items-center gap-2.5">
-                <Icon name="Handshake" size={18} />
-                <span className="min-w-0 flex-1">{text}</span>
-                {canInvite && !c.user && (
-                    <FormDialog
-                        trigger={invitation ? t('New invitation') : t('Create invitation')}
-                        icon="UserPlus"
-                        small
-                        title={t('Create invitation')}
-                        subtitle={t('When the account is opened, the contract dates, salary and signed offer go into the employee file.')}
-                        fields={[
-                            { name: 'email', label: 'Email for the account', type: 'email', required: true, hint: 'The work email, if there is one already.' },
-                            { name: 'role', label: 'Role', type: 'select', options: roles.map((r) => ({ id: r, name: t(r) })), half: true },
-                            { name: 'department_id', label: 'Department', type: 'select', options: departments, none: 'No department', half: true },
-                            { name: 'job_title', label: 'Job title' },
-                        ]}
-                        initial={{ email: c.email, role: 'Staff', job_title: from?.job_title ?? c.vacancy.title, department_id: offerStart?.department_id ?? null }}
-                        action={`/office/candidates/${c.id}/invite`}
-                        submit="Create invitation"
-                    />
-                )}
-            </div>
-            {link && (
-                <div className="mt-3">
-                    <p className="mb-2 text-xs">{link.sent ? t('We sent this link to :email. You can also share it yourself.', { email: link.email }) : t('Email is not working yet, so send this link to :email yourself, for example by WhatsApp. It is shown only once.', { email: link.email })}</p>
-                    <div className="flex gap-2">
-                        <input readOnly className="form-input" aria-label={t('Invitation link')} value={link.url} onFocus={(e) => e.target.select()} />
-                        <button type="button" className="btn-primary shrink-0" onClick={() => void navigator.clipboard.writeText(link.url).then(() => toast.success(t('Link copied.')))}><Icon name="Copy" size={16} /> {t('Copy')}</button>
-                    </div>
-                </div>
-            )}
-        </div>
+        <FormDialog
+            trigger={t('Create employee')}
+            icon="UserPlus"
+            small
+            wide
+            title={t('Create the employee')}
+            subtitle={offer ? t('The first day, contract and salary come from the signed offer :number.', { number: offer.number }) : t('The account opens at once. You get a first password to hand over.')}
+            fields={fields}
+            initial={{ name: c.name, email: c.email, phone: c.phone, job_title: offer?.job_title ?? c.vacancy.title, department_id: offerStart?.department_id ?? departmentId ?? assessment?.department_id ?? null, role: 'Staff', started_on: isoDate() }}
+            action={`/office/candidates/${c.id}/employee`}
+            submit="Create employee"
+        />
     );
 }

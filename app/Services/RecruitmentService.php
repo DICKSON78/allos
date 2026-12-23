@@ -92,6 +92,10 @@ class RecruitmentService
                 $this->refuse('This application is closed already.');
             }
 
+            if ($locked->assessment()->value('result') !== 'passed') {
+                $this->refuse('A department has to assess this candidate first, and the result must be a pass.');
+            }
+
             if ($locked->offers()->live()->where('status', '!=', 'accepted')->exists()) {
                 $this->refuse('The job offer is not accepted yet.');
             }
@@ -107,9 +111,6 @@ class RecruitmentService
                 $vacancy->update(['closed_at' => $vacancy->closed_at ?? now()]);
             }
         });
-
-        Notification::send(User::active()->permission('users.manage')->whereKeyNot(auth()->id() ?? 0)->get(),
-            new OfficeNotification('A new employee needs an account', "{$application->name}, {$application->vacancy->title}", "/office/candidates/{$application->id}", mail: true));
     }
 
     /** @param array<string, mixed> $data */
@@ -131,11 +132,15 @@ class RecruitmentService
         Notification::send($people, new OfficeNotification($accept ? 'Job offer accepted' : 'Job offer declined', "{$data['decided_name']}, {$offer->job_title}", "/office/candidates/{$offer->job_application_id}", mail: true));
     }
 
-    /** The account was opened from the invitation: what was agreed goes into the employee file and the payroll. */
-    public function join(JobApplication $application, User $user): void
+    /**
+     * The account is open: what was agreed goes into the employee file and the payroll.
+     *
+     * @param  array{type: string, ends_on: ?string, salary: ?int}|null  $contract  only without a signed offer
+     */
+    public function join(JobApplication $application, User $user, User $by, ?array $contract = null): void
     {
         $application->update(['user_id' => $user->id]);
-        $application->record('opened the account');
+        $application->record('created the employee');
 
         foreach (config('office.joining') as $title) {
             EmployeeStep::create(['user_id' => $user->id, 'kind' => 'joining', 'title' => $title]);
@@ -152,9 +157,19 @@ class RecruitmentService
                 'status' => $approval ? 'approved' : 'pending', 'proposed_by' => $offer->user_id, 'decided_by' => $approval?->decided_by, 'decided_at' => $approval?->created_at,
             ]);
             $this->fileLetter($offer, $user);
+        } elseif ($contract) {
+            PayProfile::create(['user_id' => $user->id, 'contract_type' => $contract['type'], 'contract_starts_on' => $user->started_on, 'contract_ends_on' => $contract['ends_on']]);
+
+            if ($contract['salary']) {
+                SalaryRevision::create([
+                    'user_id' => $user->id, 'basic_salary' => $contract['salary'], 'effective_on' => $user->started_on->copy()->startOfMonth(), 'reason' => 'New employee', 'status' => 'pending', 'proposed_by' => $by->id,
+                ]);
+                Notification::send(User::active()->permission('payroll.approve')->whereKeyNot($by->id)->get(),
+                    new OfficeNotification('Salaries to approve', "{$user->name}, new employee", '/office/payroll/salaries', mail: true));
+            }
         }
 
-        Notification::send(User::active()->permission('people.manage')->whereKeyNot($user->id)->get(),
+        Notification::send(User::active()->permission('people.manage')->whereKeyNot([$user->id, $by->id])->get(),
             new OfficeNotification('A new employee has joined', "{$user->name}. Complete the employee file and pay details.", "/office/people/{$user->id}", mail: true));
     }
 
@@ -202,6 +217,7 @@ class RecruitmentService
 
         DB::transaction(function () use ($application) {
             AttachmentController::purge($application);
+            $application->assessment()->get()->each(AttachmentController::purge(...));
             $application->interviews()->with('meeting')->get()->each(fn ($i) => $i->meeting->delete());
             $application->offers()->get()->each(fn ($o) => $o->approvals()->delete());
             $application->activities()->delete();

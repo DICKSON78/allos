@@ -6,12 +6,13 @@ import type { ReactNode } from 'react';
 import { Icon } from '@/components/icon';
 import { FormDialog } from '@/components/office/form';
 import type { FieldDef } from '@/components/office/form';
-import { CandidateLink, RecruitmentNav, RejectDialog, candidateFields, named, stages, vacancyFields, vacancyValues } from '@/components/office/recruitment';
+import { CandidateLink, RecruitmentNav, RejectDialog, assessmentFields, candidateFields, named, stages, vacancyFields, vacancyValues } from '@/components/office/recruitment';
 import type { Vacancy, VacancyChoices } from '@/components/office/recruitment';
 import { ActionButton, DataTable, PageHeader, StatTile, Status, Tabs, showErrors } from '@/components/office/ui';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { label, t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import type { Option } from '@/types/office';
 
 type Candidate = {
     id: number;
@@ -26,9 +27,10 @@ type Candidate = {
     rating: number | null;
     offer: string | null;
     next: string | null;
+    assessment: string | null;
 };
 
-type Props = VacancyChoices & { vacancy: Vacancy; candidates: Candidate[]; canMail: boolean };
+type Props = VacancyChoices & { vacancy: Vacancy; candidates: Candidate[]; canMail: boolean; departments: Option[]; departmentId: number | null; users: Option[]; passMark: number };
 
 const days = (from: string | null) => Math.floor((Date.now() - new Date(from ?? Date.now()).getTime()) / 86_400_000);
 
@@ -39,6 +41,7 @@ export default function VacancyPage(props: Props) {
     const url = `/office/vacancies/${v.id}`;
     const shown = candidates.filter((c) => [c.name, c.email, c.phone].join(' ').toLowerCase().includes(query.toLowerCase()));
     const waiting = candidates.filter((c) => stages.includes(c.status));
+    const toAssess = candidates.filter((c) => c.status === 'interview' && !c.assessment).length;
 
     return (
         <>
@@ -76,6 +79,19 @@ export default function VacancyPage(props: Props) {
                     ]}
                 />
                 {view !== 'advert' && <input type="search" className="form-input max-w-56" placeholder={t('Find a candidate')} aria-label={t('Find a candidate')} value={query} onChange={(e) => setQuery(e.target.value)} />}
+                {toAssess > 0 && (
+                    <FormDialog
+                        trigger={t('Send :count to a department', { count: toAssess })}
+                        icon="ClipboardText"
+                        small
+                        title={t('Send the interviewed candidates to a department')}
+                        subtitle={t('The department puts its results into the system, one by one or as a table. Only those who pass can be hired.')}
+                        fields={assessmentFields(props.departments, props.users)}
+                        initial={{ department_id: props.departmentId, pass_mark: props.passMark }}
+                        action={`${url}/assessments`}
+                        submit="Send"
+                    />
+                )}
                 {v.closed_at && waiting.length > 0 && (
                     <FormDialog
                         trigger={t('Reject the other :count', { count: waiting.length })}
@@ -106,6 +122,7 @@ export default function VacancyPage(props: Props) {
                         { label: 'Applied', cell: (c) => formatDate(c.created_at) },
                         { label: 'Interview', cell: (c) => formatDateTime(c.next) },
                         { label: 'Points', className: 'text-right tabular-nums', cell: (c) => c.rating?.toFixed(1) ?? '–' },
+                        { label: 'Assessment', cell: (c) => (c.assessment ? <Status value={c.assessment} /> : '–') },
                         { label: 'Status', cell: (c) => <><Status value={c.status} />{c.closed_reason && <span className="block text-xs text-(--o-muted)">{label(c.closed_reason)}</span>}</> },
                     ]}
                 />
@@ -153,8 +170,16 @@ function Board({ candidates: saved, reasons, canMail }: { candidates: Candidate[
         }
 
         const url = `/office/candidates/${candidate.id}`;
+
+        // Hiring creates the employee, and that needs a few more answers.
+        if (status === 'hired') {
+            router.visit(url);
+
+            return;
+        }
+
         setDraft(candidates.map((c) => (c.id === candidate.id ? { ...c, status } : c)));
-        router.post(status === 'hired' ? `${url}/hire` : `${url}/move`, status === 'hired' ? {} : { status }, {
+        router.post(`${url}/move`, { status }, {
             preserveScroll: true,
             preserveState: true,
             onError: showErrors,
@@ -230,6 +255,7 @@ function Card({ candidate: c, lifted }: { candidate: Candidate; lifted?: boolean
             <div className="mt-2.5 flex flex-wrap items-center gap-2.5 text-xs text-(--o-muted)">
                 {c.next && <span className="inline-flex items-center gap-1"><Icon name="CalendarBlank" /> {formatDateTime(c.next)}</span>}
                 {c.rating !== null && <span className="inline-flex items-center gap-1" title={t('Average points of the interviewers')}><Icon name="Gauge" /> {c.rating.toFixed(1)}</span>}
+                {c.assessment && <Status value={c.assessment} />}
                 {c.offer && <Status value={c.offer} />}
                 {stages.includes(c.status) && (
                     <span className={cn('ml-auto', age >= 14 && 'text-(--o-danger)')} title={t('Days in this stage')}>

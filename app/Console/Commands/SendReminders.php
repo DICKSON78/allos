@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Assessment;
 use App\Models\AssetAssignment;
 use App\Models\AssetMaintenance;
 use App\Models\Bill;
@@ -95,6 +96,12 @@ class SendReminders extends Command
 
         foreach ($cards as $id => $count) {
             User::find($id)->notify(new OfficeNotification('Interview scorecards to fill in', "Waiting for your points: {$count}.", '/office/interviews', mail: true));
+        }
+
+        $late = Assessment::with('assessor', 'department.lead')->waiting()->whereDate('due_on', '<=', today())->get()->groupBy(fn ($a) => $a->responsible()?->id ?? 0)->forget(0);
+
+        foreach ($late as $id => $assessments) {
+            User::active()->find($id)?->notify(new OfficeNotification('Candidates to assess', "Due by today: {$assessments->count()}.", '/office/assessments', mail: true));
         }
 
         foreach (JobOffer::with('user', 'application:id,name')->where('status', 'sent')->whereDate('valid_until', today()->addDays(2))->get() as $offer) {

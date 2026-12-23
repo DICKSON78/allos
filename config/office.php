@@ -1,5 +1,38 @@
 <?php
 
+/*
+ * The modules of the office, and what somebody may do in each. "open" is what lets a person into the module at all,
+ * and "paths" are its addresses. The page Access shows this list, and administrators choose from it for a role or for one person.
+ */
+$modules = [
+    'chat' => ['label' => 'Chat', 'icon' => 'ChatsCircle', 'open' => 'open.chat', 'paths' => ['chat']],
+    'meetings' => ['label' => 'Meetings and calendar', 'icon' => 'CalendarBlank', 'open' => 'open.meetings', 'paths' => ['calendar', 'meetings', 'rooms']],
+    'projects' => ['label' => 'Projects and tasks', 'icon' => 'Kanban', 'open' => 'open.projects', 'paths' => ['projects', 'my-tasks', 'tasks', 'project-time', 'workload', 'timer'],
+        'permissions' => ['projects.create' => 'Start projects', 'projects.view-all' => 'See every project and the workload']],
+    'people' => ['label' => 'Employees', 'icon' => 'UsersThree', 'open' => 'open.people', 'paths' => ['people', 'departments'],
+        'permissions' => ['people.manage' => 'Employee files, departments, attendance and leave settings', 'users.manage' => 'Accounts and access']],
+    'attendance' => ['label' => 'Attendance', 'icon' => 'ClockUser', 'open' => 'open.attendance', 'paths' => ['attendance', 'timesheets', 'schedule']],
+    'leave' => ['label' => 'Leave', 'icon' => 'CalendarCheck', 'open' => 'open.leave', 'paths' => ['leave', 'leave-types', 'leave-adjustments'],
+        'permissions' => ['leave.approve' => 'Approve leave, overtime and timesheets']],
+    'overtime' => ['label' => 'Overtime', 'icon' => 'Timer', 'open' => 'open.overtime', 'paths' => ['overtime']],
+    'recruitment' => ['label' => 'Recruitment', 'icon' => 'Briefcase', 'open' => 'careers.manage'],
+    'payroll' => ['label' => 'Payroll', 'icon' => 'Money', 'open' => 'payroll.view', 'permissions' => ['payroll.manage' => 'Prepare payroll and salaries', 'payroll.approve' => 'Approve payroll, salaries and job offers']],
+    'loans' => ['label' => 'Loans', 'icon' => 'Bank', 'open' => 'open.loans', 'paths' => ['loans']],
+    'expenses' => ['label' => 'Expenses', 'icon' => 'Receipt', 'open' => 'open.expenses', 'paths' => ['expenses'], 'permissions' => ['spending.approve' => 'Approve expenses, purchases and bills, and see budgets']],
+    'purchases' => ['label' => 'Purchases', 'icon' => 'ShoppingCart', 'open' => 'open.purchases', 'paths' => ['purchases']],
+    'finance' => ['label' => 'Finance', 'icon' => 'Gauge', 'open' => 'finance.view', 'permissions' => ['finance.manage' => 'Invoices, bills, payments and suppliers']],
+    'sales' => ['label' => 'Sales and clients', 'icon' => 'Funnel', 'open' => 'crm.manage'],
+    'documents' => ['label' => 'Documents', 'icon' => 'Folder', 'open' => 'open.documents', 'paths' => ['documents', 'folders'], 'permissions' => ['documents.manage' => 'Folders and all documents']],
+    'assets' => ['label' => 'Assets and equipment', 'icon' => 'Laptop', 'open' => 'open.assets', 'paths' => ['assets', 'my-equipment', 'asset-requests', 'asset-assignments'], 'permissions' => ['assets.manage' => 'Asset register, stock and audits']],
+    'reception' => ['label' => 'Reception', 'icon' => 'IdentificationCard', 'open' => 'open.visitors', 'paths' => ['visitors'], 'permissions' => ['reception.manage' => 'Work at the front desk']],
+    'office' => ['label' => 'Office', 'icon' => 'Buildings', 'open' => null, 'permissions' => ['office.manage' => 'Announcements, meeting rooms and chat groups']],
+    'website' => ['label' => 'Website', 'icon' => 'Globe', 'open' => 'content.manage'],
+    'reports' => ['label' => 'Reports', 'icon' => 'ChartLineUp', 'open' => 'reports.view'],
+    'settings' => ['label' => 'Settings', 'icon' => 'GearSix', 'open' => 'settings.manage'],
+];
+$permissions = array_values(array_filter(array_merge(...array_map(fn ($m) => [$m['open'], ...array_keys($m['permissions'] ?? [])], array_values($modules)))));
+$everybody = array_values(array_filter($permissions, fn ($p) => str_starts_with($p, 'open.')));
+
 return [
     // Starting values. Administrators change them under Office > Settings.
     'company' => [
@@ -40,6 +73,8 @@ return [
 
     // Hiring. Each vacancy can have its own list of what interviewers give points for.
     'recruitment' => [
+        // Percent that a candidate needs in the assessment of the department.
+        'pass_mark' => 50,
         'criteria' => ['Skills for the job', 'Experience', 'Communication', 'Problem solving', 'Working with others'],
         'emails' => [
             'received' => ['subject' => 'We received your application: :job', 'body' => "Dear :name,\n\nThank you for applying for the position of :job at :company. We have received your application and CV. We will contact you if we would like to talk with you."],
@@ -49,22 +84,18 @@ return [
         ],
     ],
 
-    'permissions' => [
-        'users.manage', 'people.manage', 'leave.approve',
-        'finance.view', 'finance.manage', 'spending.approve',
-        'crm.manage', 'projects.create', 'projects.view-all',
-        'assets.manage', 'documents.manage', 'content.manage', 'careers.manage',
-        'office.manage', 'reports.view', 'settings.manage',
-        'payroll.view', 'payroll.manage', 'payroll.approve',
-    ],
+    'modules' => $modules,
+    'permissions' => $permissions,
 
-    // Admin always receives every permission.
+    // What a new installation starts with. Administrators change roles and add new ones on the page Access.
+    // Admin always has everything.
     'roles' => [
         'Admin' => ['*'],
-        'Director' => ['finance.view', 'leave.approve', 'spending.approve', 'projects.view-all', 'reports.view', 'payroll.view', 'payroll.approve'],
-        'Manager' => ['leave.approve', 'spending.approve', 'crm.manage', 'projects.create', 'projects.view-all', 'content.manage', 'careers.manage', 'office.manage', 'documents.manage', 'reports.view'],
-        'HR' => ['people.manage', 'careers.manage', 'leave.approve', 'documents.manage', 'assets.manage', 'office.manage', 'reports.view', 'payroll.view', 'payroll.manage'],
-        'Finance' => ['finance.view', 'finance.manage', 'spending.approve', 'assets.manage', 'reports.view', 'payroll.view', 'payroll.manage'],
-        'Staff' => [],
+        'Director' => [...$everybody, 'finance.view', 'leave.approve', 'spending.approve', 'projects.view-all', 'reports.view', 'payroll.view', 'payroll.approve'],
+        'Manager' => [...$everybody, 'leave.approve', 'spending.approve', 'crm.manage', 'projects.create', 'projects.view-all', 'content.manage', 'careers.manage', 'office.manage', 'reception.manage', 'documents.manage', 'reports.view'],
+        'HR' => [...$everybody, 'people.manage', 'careers.manage', 'leave.approve', 'documents.manage', 'assets.manage', 'office.manage', 'reception.manage', 'reports.view', 'payroll.view', 'payroll.manage'],
+        'Finance' => [...$everybody, 'finance.view', 'finance.manage', 'spending.approve', 'assets.manage', 'reports.view', 'payroll.view', 'payroll.manage'],
+        'Receptionist' => [...$everybody, 'reception.manage'],
+        'Staff' => $everybody,
     ],
 ];

@@ -15,6 +15,7 @@ export const RecruitmentNav = () => (
             { path: '/office/vacancies', label: 'Vacancies', icon: 'Briefcase', can: 'careers.manage', also: ['/office/vacancies/'] },
             { path: '/office/candidates', label: 'Candidates', icon: 'Users', can: 'careers.manage', also: ['/office/candidates/'] },
             { path: '/office/interviews', label: 'Interviews', icon: 'ChatsCircle', also: ['/office/interviews/'] },
+            { path: '/office/assessments', label: 'Assessments', icon: 'ClipboardText', also: ['/office/assessments/'] },
             { path: '/office/offers', label: 'Offers', icon: 'FileText', can: 'payroll.view', also: ['/office/offers/'] },
             { path: '/office/recruitment-report', label: 'Report', icon: 'ChartLineUp', can: 'careers.manage' },
         ]}
@@ -211,3 +212,30 @@ export function CandidateLink({ id, children }: { id: number; children: ReactNod
         </Link>
     );
 }
+
+export type Assessment = {
+    id: number;
+    department_id: number | null;
+    department: string | null;
+    assessor_id: number | null;
+    /** Who answers: the chosen person, or the head of the department. */
+    person: Person | null;
+    due_on: string | null;
+    instructions: string | null;
+    pass_mark: number;
+    score: number | null;
+    result: 'passed' | 'failed' | null;
+    comment: string | null;
+    submitted_at: string | null;
+    submitted_by: string | null;
+    files: Attachment[];
+    mine: boolean;
+};
+
+export const assessmentFields = (departments: Option[], users: Option[]): FieldDef[] => [
+    { name: 'department_id', label: 'Department', type: 'select', options: departments, half: true },
+    { name: 'assessor_id', label: 'Who assesses?', type: 'select', options: users, none: 'Head of department', half: true },
+    { name: 'pass_mark', label: 'Pass mark (%)', type: 'number', min: '1', max: '100', required: true, half: true },
+    { name: 'due_on', label: 'Result by', type: 'date', min: isoDate(), half: true },
+    { name: 'instructions', label: 'What should they look at?', type: 'textarea', rows: 3 },
+];

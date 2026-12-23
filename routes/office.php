@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\Office\AccessController;
 use App\Http\Controllers\Office\AccountController;
+use App\Http\Controllers\Office\AssessmentController;
 use App\Http\Controllers\Office\AssetCareController;
 use App\Http\Controllers\Office\AssetController;
 use App\Http\Controllers\Office\AttachmentController;
@@ -194,18 +196,25 @@ Route::controller(PushController::class)->group(function () {
 Route::controller(PeopleController::class)->group(function () {
     Route::get('people', 'index');
     Route::middleware('can:people.manage')->group(function () {
+        Route::post('people', 'store');
         Route::put('people/{user}', 'update')->whereNumber('user');
         Route::post('departments', 'storeDepartment');
         Route::put('departments/{department}', 'updateDepartment');
         Route::delete('departments/{department}', 'destroyDepartment');
     });
     Route::middleware('can:users.manage')->group(function () {
-        Route::put('people/{user}/access', 'updateAccess');
         Route::post('people/import', 'import');
         Route::get('people/import-template', 'importTemplate');
-        Route::post('invitations', 'invite');
-        Route::delete('invitations/{invitation}', 'revoke');
     });
+});
+// Who may open which module, and the accounts.
+Route::controller(AccessController::class)->middleware('can:users.manage')->prefix('access')->group(function () {
+    Route::get('/', 'index');
+    Route::post('roles', 'storeRole');
+    Route::put('roles/{role}', 'updateRole');
+    Route::delete('roles/{role}', 'destroyRole');
+    Route::put('people/{user}', 'updatePerson');
+    Route::post('people/{user}/password', 'password');
 });
 Route::controller(AttendanceController::class)->group(function () {
     Route::get('attendance', 'index');
@@ -656,8 +665,7 @@ Route::middleware('can:careers.manage')->group(function () {
         Route::post('{candidate}/move', 'move');
         Route::post('{candidate}/reject', 'reject');
         Route::post('{candidate}/withdraw', 'withdraw');
-        Route::post('{candidate}/hire', 'hire');
-        Route::post('{candidate}/invite', 'invite')->middleware('can:users.manage');
+        Route::post('{candidate}/employee', 'employ');
         Route::post('{candidate}/email', 'email')->middleware('throttle:20,1');
         Route::post('{candidate}/notes', 'storeNote');
         Route::post('{candidate}/files', 'attach');
@@ -669,12 +677,26 @@ Route::middleware('can:careers.manage')->group(function () {
         Route::post('interviews/{interview}/mark', 'mark');
         Route::delete('interviews/{interview}', 'destroy');
     });
+    Route::controller(AssessmentController::class)->group(function () {
+        Route::post('candidates/{candidate}/assessment', 'ask');
+        Route::delete('candidates/{candidate}/assessment', 'withdraw');
+        Route::post('vacancies/{vacancy}/assessments', 'askAll');
+    });
     Route::get('recruitment-report', [RecruitmentReportController::class, 'index']);
 });
 Route::controller(InterviewController::class)->prefix('interviews')->group(function () {
     Route::get('/', 'index');
     Route::get('{interview}', 'show');
     Route::post('{interview}/score', 'score');
+});
+// Departments put their results here. AssessmentController decides who sees which candidate.
+Route::controller(AssessmentController::class)->prefix('assessments')->group(function () {
+    Route::get('/', 'index');
+    Route::get('template/{vacancy}', 'template');
+    Route::post('import/{vacancy}', 'import');
+    Route::get('{assessment}', 'show')->whereNumber('assessment');
+    Route::post('{assessment}', 'submit')->whereNumber('assessment');
+    Route::delete('{assessment}/files/{file}', 'detach')->whereNumber(['assessment', 'file']);
 });
 // Offers show pay, so only those who see salaries open them.
 Route::controller(OfferController::class)->middleware('can:payroll.view')->group(function () {

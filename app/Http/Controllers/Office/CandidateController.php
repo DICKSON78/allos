@@ -7,15 +7,15 @@ use App\Mail\CandidateMail;
 use App\Models\ApplicationNote;
 use App\Models\Department;
 use App\Models\Interview;
-use App\Models\Invitation;
 use App\Models\JobApplication;
 use App\Models\PayProfile;
 use App\Models\Room;
 use App\Models\Setting;
 use App\Models\User;
 use App\Models\Vacancy;
-use App\Services\InvitationService;
+use App\Services\EmployeeService;
 use App\Services\RecruitmentService;
+use App\Support\Access;
 use App\Support\Csv;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -55,13 +55,13 @@ class CandidateController extends Controller
         $pay = $user->can('payroll.view');
         $candidate->load('vacancy', 'cv:id,name,mime,size', 'attachments.user:id,name', 'user:id,name', 'interviews.meeting.room:id,name', 'interviews.meeting.attendees:id,name', 'interviews.scorecards.user:id,name');
         $offers = $candidate->offers()->with('department:id,name')->latest('id')->get();
-        $invitation = Invitation::where('job_application_id', $candidate->id)->where('expires_at', '>', now())->first();
+        $assessment = $candidate->assessment()->with('department:id,name,lead_id', 'department.lead:id,name', 'assessor:id,name', 'submitter:id,name', 'attachments')->first();
 
         return Inertia::render('office/recruitment/candidate', [
             'candidate' => [
                 ...$candidate->only('id', 'vacancy_id', 'name', 'email', 'phone', 'message', 'status', 'source', 'referred_by', 'stage_at', 'created_at', 'closed_at', 'closed_reason', 'closed_note', 'cv', 'attachments', 'user'),
                 'vacancy' => [...$candidate->vacancy->only('id', 'title', 'type', 'location'), 'display_status' => $candidate->vacancy->displayStatus(), 'criteria' => $candidate->vacancy->criteria()],
-                'rating' => VacancyController::rating($candidate, $user),
+                'rating' => VacancyController::rating($candidate, $user), 'interviewed' => $candidate->interviews->contains(fn ($i) => $i->status === 'held' || $i->scorecards->isNotEmpty()),
             ],
             'interviews' => $candidate->interviews->sortBy('meeting.starts_at')->values()->map(fn ($i) => InterviewController::summary($i, $user)),
             // Pay is for those who see salaries anyway. The others only learn how far it is.
@@ -71,10 +71,12 @@ class CandidateController extends Controller
             'notes' => $candidate->notes()->with('user:id,name')->latest('id')->get(),
             'activities' => $candidate->activities()->with('user:id,name')->latest('id')->limit(100)->get(),
             'others' => JobApplication::with('vacancy:id,title')->whereKeyNot($candidate->id)->where(fn ($q) => $q->where('email', $candidate->email)->orWhere('phone', $candidate->phone))->latest('id')->limit(10)->get(['id', 'vacancy_id', 'name', 'status', 'created_at']),
-            'invitation' => $invitation?->only('email', 'expires_at'),
+            'assessment' => $assessment ? AssessmentController::summary($assessment, $user) : null,
+            'passMark' => config('office.recruitment.pass_mark'),
             'emails' => collect(['interview', 'more', 'rejected'])->mapWithKeys(fn ($k) => [$k => RecruitmentService::text($k, $candidate)]),
-            'canMail' => Setting::canSendMail(), 'kinds' => Interview::KINDS, 'contracts' => PayProfile::CONTRACTS, 'roles' => array_keys(config('office.roles')),
+            'canMail' => Setting::canSendMail(), 'kinds' => Interview::KINDS, 'contracts' => PayProfile::CONTRACTS, 'roles' => Access::roles(),
             'users' => User::options(), 'rooms' => Room::orderBy('name')->get(['id', 'name']), 'departments' => Department::orderBy('name')->get(['id', 'name']),
+            'departmentId' => Department::where('name', $candidate->vacancy->department)->value('id'),
             ...$this->choices(),
         ]);
     }
@@ -144,28 +146,35 @@ class CandidateController extends Controller
         return $this->done('Saved.');
     }
 
-    public function hire(JobApplication $candidate): RedirectResponse
+    /** Hires the candidate and opens the account at once. The department must have passed the candidate before. */
+    public function employ(Request $request, JobApplication $candidate, EmployeeService $employees): RedirectResponse
     {
-        $this->recruitment->hire($candidate);
-
-        return $this->done('Candidate hired.');
-    }
-
-    /** The link that opens the account of the new employee. */
-    public function invite(Request $request, JobApplication $candidate, InvitationService $invitations): RedirectResponse
-    {
-        abort_unless($candidate->status === 'hired' && ! $candidate->user_id, 422, 'Only hired candidates without an account can be invited.');
+        $user = $request->user();
+        abort_unless($user->canAny(['people.manage', 'users.manage']), 403);
+        $access = $user->can('users.manage');
+        $offer = $candidate->offers()->where('status', 'accepted')->latest('id')->first();
+        // What was agreed in a signed offer is not typed again.
+        $pays = ! $offer && $user->can('payroll.manage');
         $data = $request->validate([
-            'email' => ['required', 'email', 'max:255', Rule::unique('users')], 'role' => ['required', Rule::in(array_keys(config('office.roles')))],
-            'department_id' => ['nullable', 'exists:departments,id'], 'job_title' => ['nullable', 'string', 'max:255'],
-        ]);
-        // A wrong address must not leave an older link working.
-        Invitation::where('job_application_id', $candidate->id)->delete();
-        $made = $invitations->make($request->user(), [...$data, 'job_application_id' => $candidate->id]);
-        $candidate->record('created the invitation');
-        Inertia::flash('invitation', $made);
+            'name' => ['required', 'string', 'max:255'], 'email' => ['required', 'email', 'max:255', Rule::unique('users')], 'phone' => ['nullable', 'string', 'max:40'],
+            'job_title' => ['required', 'string', 'max:255'], 'department_id' => ['nullable', 'exists:departments,id'],
+            ...($access ? ['role' => ['required', Rule::in(Access::roles())]] : []),
+            ...($offer ? [] : ['started_on' => ['required', 'date']]),
+            ...($pays ? ['contract_type' => ['required', Rule::in(PayProfile::CONTRACTS)], 'contract_ends_on' => ['nullable', 'date', 'required_if:contract_type,fixed_term', 'after:started_on'], 'salary' => ['nullable']] : []),
+        ], ['contract_ends_on.required_if' => 'A fixed-term contract needs a last day.']);
+        $contract = $pays ? ['type' => $data['contract_type'], 'ends_on' => $data['contract_ends_on'] ?? null, 'salary' => filled($data['salary'] ?? null) ? $this->money($data['salary'], 'TZS', 'salary') : null] : null;
+        $role = $access ? $data['role'] : null;
+        unset($data['role'], $data['contract_type'], $data['contract_ends_on'], $data['salary']);
+        $made = DB::transaction(function () use ($candidate, $employees, $user, $data, $role, $contract) {
+            $this->recruitment->hire($candidate);
+            $made = $employees->create($user, $data, $role);
+            $this->recruitment->join($candidate, $made['user'], $user, $contract);
 
-        return $this->done('Invitation created.');
+            return $made;
+        });
+        Inertia::flash('accounts', [$made['account']]);
+
+        return $this->done('Employee created.');
     }
 
     public function email(Request $request, JobApplication $candidate): RedirectResponse

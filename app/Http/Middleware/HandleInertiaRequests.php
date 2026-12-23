@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Assessment;
 use App\Models\Setting;
 use App\Models\TaskTimer;
 use Illuminate\Http\Request;
@@ -43,7 +44,9 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user()?->only('id', 'name', 'email', 'job_title', 'phone', 'two_factor_enabled', 'created_at'),
                 'can' => fn () => $request->user()?->getAllPermissions()->pluck('name') ?? [],
-                'roles' => fn () => $request->user()?->getRoleNames() ?? [],
+                'roles' => fn () => array_filter([$request->user()?->roleName()]),
+                // Heads of department and others who judge candidates find them in the menu.
+                'assesses' => fn () => $request->user() && Assessment::givenTo($request->user())->exists(),
                 'status' => fn () => ($u = $request->user()) ? [
                     'emoji' => $u->status_until?->isPast() ? null : $u->status_emoji,
                     'text' => $u->status_until?->isPast() ? null : $u->status_text,

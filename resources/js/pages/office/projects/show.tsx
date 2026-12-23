@@ -52,7 +52,7 @@ const noFilter = {
 };
 
 export default function ProjectPage(props: ProjectProps) {
-    const { user } = usePage().props.auth;
+    const { user, can } = usePage().props.auth;
     const { project, tasks, milestones, sprints, canManage, canContribute } =
         props;
     const url = `/office/projects/${project.id}`;
@@ -187,7 +187,7 @@ export default function ProjectPage(props: ProjectProps) {
                 className="mb-5"
                 active={view}
                 onChange={open}
-                items={(Object.keys(views) as View[]).map((key) => ({
+                items={(Object.keys(views) as View[]).filter((key) => key !== 'chat' || can.includes('open.chat')).map((key) => ({
                     key,
                     label: views[key][0],
                     icon: views[key][1],
@@ -306,7 +306,7 @@ export default function ProjectPage(props: ProjectProps) {
                     />
                 </>
             )}
-            {view === 'chat' && project.channel && (
+            {view === 'chat' && project.channel && can.includes('open.chat') && (
                 <ProjectChat channelId={project.channel.id} />
             )}
             {view === 'files' && <Files {...props} />}

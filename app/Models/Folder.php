@@ -27,7 +27,7 @@ class Folder extends Model
         $query->where(function ($q) use ($user) {
             $q->whereNull('roles');
 
-            foreach ($user->getRoleNames() as $role) {
+            foreach (array_filter([$user->roleName()]) as $role) {
                 $q->orWhereJsonContains('roles', $role);
             }
         });

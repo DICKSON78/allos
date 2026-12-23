@@ -22,6 +22,11 @@ class EnsureActive
             return $request->expectsJson() ? abort(401) : redirect()->route('login');
         }
 
+        // Somebody else knows the first password, so nothing opens before it is replaced.
+        if ($user->must_change_password && ! $request->is('new-password')) {
+            return $request->expectsJson() ? abort(403, 'Choose your own password first.') : redirect('/new-password');
+        }
+
         Cache::put("seen:{$user->id}", true, now()->addMinutes(10));
 
         return $next($request);

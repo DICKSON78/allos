@@ -3,10 +3,10 @@
 namespace Tests\Feature;
 
 use App\Mail\CandidateMail;
+use App\Models\Assessment;
 use App\Models\Department;
 use App\Models\EmployeeFile;
 use App\Models\Interview;
-use App\Models\Invitation;
 use App\Models\JobApplication;
 use App\Models\JobOffer;
 use App\Models\Meeting;
@@ -72,6 +72,19 @@ class RecruitmentTest extends TestCase
         $this->actingAs($this->hr)->post("/office/offers/{$offer->id}/send")->assertSessionHasNoErrors();
 
         return $offer->fresh();
+    }
+
+    /** The department gives its result, and HR carries on. */
+    private function assessed(JobApplication $candidate, float $score = 80): Assessment
+    {
+        $lead = $this->person();
+        $department = Department::firstOrCreate(['name' => 'Software'], ['lead_id' => $lead->id]);
+        $this->post("/office/candidates/{$candidate->id}/assessment", ['department_id' => $department->id, 'pass_mark' => 50])->assertSessionHasNoErrors();
+        $assessment = $candidate->assessment()->sole();
+        $this->actingAs($department->lead)->post("/office/assessments/{$assessment->id}", ['score' => $score])->assertSessionHasNoErrors();
+        $this->actingAs($this->hr);
+
+        return $assessment->fresh();
     }
 
     private function asOutsider(): void
@@ -244,7 +257,8 @@ class RecruitmentTest extends TestCase
         $this->actingAs($this->hr)->post("/office/offers/{$offer->id}/send")->assertSessionHasNoErrors();
         $this->assertSame('offer', $candidate->fresh()->status);
         $this->post("{$url}/reject", ['reason' => 'salary'])->assertSessionHasErrors('status');
-        $this->post("{$url}/hire")->assertSessionHasErrors('status');
+        $this->assessed($candidate);
+        $this->post("{$url}/employee", ['name' => 'Asha', 'email' => 'asha@allos.example', 'job_title' => 'Developer', 'started_on' => today()->toDateString(), 'contract_type' => 'permanent'])->assertSessionHasErrors('status');
         $this->assertStringStartsWith('%PDF', $this->get("/office/offers/{$offer->id}/pdf")->getContent());
 
         $this->asOutsider();
@@ -287,22 +301,25 @@ class RecruitmentTest extends TestCase
         $this->post("/offer/{$offer->token}/accept", ['name' => 'Asha Juma', 'signature' => json_encode([[10, 10, 20, 20, 30, 30, 40, 40, 50, 50, 60, 60, 70, 70, 80, 80]])])->assertSessionHasNoErrors();
         $url = "/office/candidates/{$candidate->id}";
         $second = $this->candidate('Late Person');
-        $this->actingAs($this->hr)->post("{$url}/hire")->assertSessionHasNoErrors();
+        $department = Department::create(['name' => 'Software', 'lead_id' => $this->person()->id]);
+        $employee = ['name' => 'Asha Juma', 'email' => 'asha@allos.example', 'department_id' => $department->id, 'job_title' => 'Developer'];
+        $this->actingAs($this->person('Manager'))->post("{$url}/employee", $employee)->assertForbidden();
+        // The department speaks first.
+        $this->actingAs($this->hr)->post("{$url}/employee", $employee)->assertSessionHasErrors('status');
+        $this->assessed($candidate, 40);
+        $this->post("{$url}/employee", $employee)->assertSessionHasErrors('status');
+        $this->assertFalse(User::where('email', 'asha@allos.example')->exists());
+        $this->actingAs($department->lead)->post("/office/assessments/{$candidate->assessment->id}", ['score' => 75])->assertSessionHasNoErrors();
+        $this->actingAs($this->hr)->post("{$url}/employee", $employee)->assertSessionHasNoErrors();
         $this->assertSame('hired', $candidate->fresh()->status);
         $this->assertNotNull($this->vacancy->fresh()->closed_at);
-        $this->post("/office/candidates/{$second->id}/hire")->assertSessionHasErrors('status');
+        $this->post("{$url}/employee", [...$employee, 'email' => 'again@allos.example'])->assertSessionHasErrors('status');
+        $this->assessed($second);
+        $this->post("/office/candidates/{$second->id}/employee", [...$employee, 'email' => 'late@allos.example', 'started_on' => today()->toDateString(), 'contract_type' => 'permanent'])->assertSessionHasErrors('status');
+        $this->assertFalse(User::where('email', 'late@allos.example')->exists());
         $this->delete($url)->assertSessionHasErrors('status');
         $this->delete("/office/vacancies/{$this->vacancy->id}")->assertSessionHasErrors('status');
         $this->assertDatabaseCount('job_applications', 2);
-
-        $department = Department::create(['name' => 'Software']);
-        $invite = ['email' => 'asha@allos.example', 'role' => 'Staff', 'department_id' => $department->id, 'job_title' => 'Developer'];
-        $this->post("{$url}/invite", $invite)->assertForbidden();
-        $this->actingAs($this->person('Admin'))->post("/office/candidates/{$second->id}/invite", $invite)->assertStatus(422);
-        $this->post("{$url}/invite", $invite)->assertSessionHasNoErrors();
-        Invitation::sole()->update(['token' => hash('sha256', 'secret'), 'expires_at' => now()->addDay()]);
-        $this->asOutsider();
-        $this->post('/invitation/secret', ['name' => 'Asha Juma', 'password' => 'Long-enough-2026', 'password_confirmation' => 'Long-enough-2026'])->assertRedirect('/office');
 
         $user = User::where('email', 'asha@allos.example')->sole();
         $this->assertSame($user->id, $candidate->fresh()->user_id);
@@ -314,7 +331,72 @@ class RecruitmentTest extends TestCase
         $this->assertDatabaseCount('employee_steps', count(config('office.joining')));
         $file = EmployeeFile::where('user_id', $user->id)->sole()->attachments()->sole();
         Storage::disk('local')->assertExists($file->path);
-        $this->get("/office/attachments/{$file->id}")->assertOk();
+        $this->actingAs(tap($user)->update(['must_change_password' => false]))->get("/office/attachments/{$file->id}")->assertOk();
+    }
+
+    public function test_a_department_uploads_its_results_and_hr_creates_the_employee(): void
+    {
+        [$lead, $other] = [$this->person(), $this->person()];
+        $department = Department::create(['name' => 'Software']);
+        [$asha, $juma, $late] = [$this->candidate('Asha Juma', ['status' => 'interview']), $this->candidate('Juma Ali', ['status' => 'interview']), $this->candidate('Late One')];
+        $asha->update(['cv_id' => $asha->attach(UploadedFile::fake()->create('cv.pdf', 5, 'application/pdf'), null)->id]);
+        $ask = "/office/vacancies/{$this->vacancy->id}/assessments";
+        $form = ['department_id' => $department->id, 'pass_mark' => 60, 'due_on' => today()->addDay()->toDateString(), 'instructions' => 'Write a small program'];
+        $this->post($ask, $form)->assertSessionHasErrors('assessor_id'); // nobody leads this department yet
+        $department->update(['lead_id' => $lead->id]);
+        $this->post($ask, $form)->assertSessionHasNoErrors();
+        $this->post($ask, $form)->assertSessionHasErrors('department_id');
+        $this->assertSame(2, Assessment::count());
+        $this->assertSame('/office/assessments', $lead->notifications()->sole()->data['url']);
+        $one = $asha->assessment;
+
+        // Only the department answers, not HR and not a colleague.
+        $this->post("/office/assessments/{$one->id}", ['score' => 90])->assertNotFound();
+        $this->actingAs($other)->get("/office/assessments/{$one->id}")->assertNotFound();
+        $this->get("/office/attachments/{$asha->cv_id}")->assertForbidden();
+        $this->actingAs($lead)->get('/office')->assertInertia(fn ($page) => $page->where('stats.Candidates to assess', 2)->where('auth.assesses', true));
+        $this->get('/office/assessments')->assertInertia(fn ($page) => $page->has('waiting', 2)->where('waiting.0.mine', true));
+        $this->get("/office/assessments/{$one->id}")->assertOk();
+        $this->get("/office/attachments/{$asha->cv_id}")->assertOk();
+        $this->get("/office/candidates/{$asha->id}")->assertForbidden();
+        $this->post("/office/assessments/{$one->id}", ['score' => 101])->assertSessionHasErrors('score');
+
+        $table = $this->get("/office/assessments/template/{$this->vacancy->id}")->streamedContent();
+        $this->assertStringContainsString($asha->email, $table);
+        $this->assertStringNotContainsString($late->email, $table);
+        $url = "/office/assessments/import/{$this->vacancy->id}";
+        $csv = fn (string $text) => ['file' => UploadedFile::fake()->createWithContent('results.csv', $text)];
+        $this->post($url, $csv("email,score\n{$asha->email},80\n{$late->email},70"))->assertSessionHasErrors('file');
+        $this->post($url, $csv("email,score\n{$asha->email},eighty"))->assertSessionHasErrors('file');
+        $this->assertSame(0, Assessment::whereNotNull('submitted_at')->count());
+        $this->post($url, $csv("candidate;email;score;comment\nAsha;{$asha->email};72,5;Clean code\nJuma;{$juma->email};;"))->assertSessionHasNoErrors();
+        $this->assertSame([72.5, 'passed', 'Clean code'], array_values($one->refresh()->only('score', 'result', 'comment')));
+        $this->post("/office/assessments/{$juma->assessment->id}", ['score' => 59.5, 'file' => UploadedFile::fake()->create('answers.pdf', 5, 'application/pdf')])->assertSessionHasNoErrors();
+        $this->assertSame('failed', $juma->assessment->fresh()->result);
+        $answers = $juma->assessment->attachments()->sole();
+        $this->get("/office/attachments/{$answers->id}")->assertOk();
+        $this->actingAs($other)->get("/office/attachments/{$answers->id}")->assertForbidden();
+        $this->actingAs($this->hr);
+        $this->assertSame(2, $this->hr->notifications()->where('data', 'like', '%Assessment results%')->count());
+        $this->delete("/office/candidates/{$asha->id}/assessment")->assertStatus(422);
+        $this->post("/office/candidates/{$asha->id}/assessment", $form)->assertSessionHasErrors('department_id');
+        $this->get("/office/vacancies/{$this->vacancy->id}")->assertInertia(fn ($page) => $page->has('candidates', 3));
+
+        // Without a signed offer HR enters the contract, and the salary waits for somebody else.
+        $director = $this->person('Director');
+        $employee = ['name' => 'Asha Juma', 'email' => 'asha@allos.example', 'department_id' => $department->id, 'job_title' => 'Developer', 'started_on' => today()->toDateString(), 'contract_type' => 'fixed_term', 'salary' => '900,000'];
+        $this->post("/office/candidates/{$asha->id}/employee", $employee)->assertSessionHasErrors('contract_ends_on');
+        $this->post("/office/candidates/{$asha->id}/employee", [...$employee, 'contract_ends_on' => today()->addYear()->toDateString()])->assertSessionHasNoErrors();
+        $user = User::where('email', 'asha@allos.example')->sole();
+        $this->assertSame([true, 'Staff', $department->id], [$user->must_change_password, $user->roleName(), $user->department_id]);
+        $salary = SalaryRevision::where('user_id', $user->id)->sole();
+        $this->assertSame([900000, 'pending'], [$salary->basic_salary, $salary->status]);
+        $this->assertSame('/office/payroll/salaries', $director->notifications()->sole()->data['url']);
+        $this->get("/office/candidates/{$asha->id}")->assertInertia(fn ($page) => $page->where('candidate.user.id', $user->id)->where('assessment.result', 'passed'));
+        // The result is part of the record now.
+        $this->actingAs($lead)->post("/office/assessments/{$one->id}", ['score' => 10])->assertStatus(422);
+        $this->actingAs($this->hr)->delete("/office/candidates/{$juma->id}")->assertSessionHasNoErrors();
+        Storage::disk('local')->assertMissing($answers->path);
     }
 
     public function test_reminders_and_report(): void

@@ -40,17 +40,25 @@ All use the password `password`. They are created only when `APP_ENV=local`.
 | --- | --- |
 | Chat | Channels, direct messages, threads, mentions and groups (`@developers`, `@here`), formatting, any emoji, files by paste or drop, drafts, messages sent later, saved messages and reminders, status and do not disturb, search with filters, `/task`, voice and video calls with screen sharing, messages from other apps (GitHub or any webhook), notifications on phones and computers, installable as an app |
 | Projects | Tasks to tick off from My tasks, the board or the list, a line on every project that says whether the work moves, is behind or stands still, progress of each person, board, list, timeline, sprints, subtasks, dependencies, risks, budget, time tracking, workload, templates |
-| Employees | Employee files, contracts to sign, performance reviews, joining and leaving lists, departments, invitations, import from CSV |
+| Employees | Employee files, contracts to sign, performance reviews, joining and leaving lists, departments, accounts with a first password that its owner replaces, import from CSV |
+| Access | Which modules open for each role or for one person, what they may do there, roles of your own, new first passwords, history of changes |
 | Attendance | Signed check-in and check-out, shifts, public holidays, corrections, signed monthly timesheets |
 | Leave and overtime | Requests, approval, balances, days carried over |
 | Payroll | Grades, allowances and deductions, salary planning, loans, monthly runs with approval, payslips, PAYE, NSSF, HESLB, SDL and WCF |
 | Sales | Leads with a board and follow-ups, quotations that clients accept online, price list, targets, sales report, clients |
 | Finance | Bank, cash and mobile money accounts with a bank check, expenses, purchases, supplier bills with approval, invoices, credit notes and refunds, recurring invoices and bills, client statements, who owes by age, budgets, income and spending with VAT and withholding tax, closing the books |
-| Recruitment | Vacancies on the website, candidates on a board, interviews with rooms and calendars, scorecards that stay hidden until everybody has given theirs, job offers with approval and online signature, hiring into the employee file and payroll, report |
+| Recruitment | Vacancies on the website, candidates on a board, interviews with rooms and calendars, scorecards that stay hidden until everybody has given theirs, assessment by the department (results entered one by one or uploaded as a table, with a pass mark), job offers with approval and online signature, the employee created in one step with account, contract and salary, report |
 | Clients | Leads with value and next contact, clients, contacts |
 | Office | Documents with versions and signatures, assets, stock, maintenance, audits, calendar, meetings, visitors, reports |
 
-Roles are Admin, Director, Manager, HR, Finance and Staff. `config/office.php` lists what each may do. After changing it, run `php artisan db:seed --class=OfficeSeeder --force`.
+Roles start as Admin, Director, Manager, HR, Finance, Receptionist and Staff. Administrators change them, add new ones and choose modules for one person on the page **Access**. `config/office.php` lists the modules and what a new installation starts with. Later changes to that file do not touch roles that exist already.
+
+### From candidate to employee
+
+1. HR plans interviews, and the interviewers give their points.
+2. HR sends the candidates to a department. Its head, or somebody HR chooses, sees them under **Candidates to assess**.
+3. The department enters the results, or uploads them as a table. The pass mark decides who passes.
+4. HR presses **Create employee** on the page of a candidate who passed. The account is open at once and the first password is shown one time. There are no invitations.
 
 ### Payroll rules
 
@@ -62,19 +70,21 @@ Roles are Admin, Director, Manager, HR, Finance and Staff. `config/office.php` l
 1. Back up: `scripts/db.sh backup`. Backups are saved in `storage/backups`. Copy them to another machine and repeat this regularly: nothing makes backups by itself.
 2. `php artisan office:go-live "Full Name" name@example.com` deletes all sample accounts and records and creates the first administrator. It refuses to run when real accounts exist.
 3. Fill in **Settings**: company details, email server, bank details and social links.
-4. Invite employees one by one, or many from a CSV file. Enter pay details, also possible from CSV.
+4. Add employees one by one, or many from a CSV file. Enter pay details, also possible from CSV.
 5. Serve the site over https. Calls, device notifications and installing the office as an app do not work without it. Calls go straight between browsers and use a public STUN server (`STUN_URL`). For people behind strict office or phone networks, run a TURN server (for example coturn) and set `TURN_URL`, `TURN_USERNAME` and `TURN_PASSWORD`.
 6. Keep the queue (`php artisan queue:work`), Reverb (`php artisan reverb:start`) and the scheduler (`php artisan schedule:work`, or cron) running. The scheduler sends the reminders and planned chat messages and makes the invoices and bills that repeat.
 
 ## Real accounts
 
-There is no public registration. Create the first administrator from the command line, then invite everyone else from **Employees → Invite**:
+There is no public registration. Create the first administrator from the command line, then add everyone else from **Employees → New employee**, or through recruitment:
 
 ```bash
 php artisan office:admin "Full Name" name@example.com
 ```
 
-Invitations are sent by email. With `MAIL_MAILER=log`, the default, they are written to `storage/logs/laravel.log` instead. Enter the email server under **Settings** to send real email.
+The first password of a new account is shown once, to whoever opened it. Its owner has to choose another one at the first sign-in. If it gets lost, make a new one under **Access**.
+
+With `MAIL_MAILER=log`, the default, email is written to `storage/logs/laravel.log`. Enter the email server under **Settings** to send real email.
 
 ## Database
 
@@ -95,7 +105,7 @@ pnpm build
 | --- | --- |
 | `routes/web.php`, `routes/office.php` | Website and office routes |
 | `routes/channels.php` | Who may listen to live updates |
-| `config/office.php` | Roles, permissions, currencies, upload limit |
+| `config/office.php` | Modules, starting roles, currencies, upload limit |
 | `app/Http/Controllers/{Site,Office}` | Controllers |
 | `resources/js/pages/{site,office}` | Pages |
 | `resources/js/data/site.ts` | Website text, technologies, contact details and social links |

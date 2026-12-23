@@ -11,6 +11,7 @@ use App\Models\Signature;
 use App\Models\User;
 use App\Notifications\OfficeNotification;
 use App\Rules\SignatureRule;
+use App\Support\Access;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -34,7 +35,7 @@ class DocumentController extends Controller
             'folder' => $folder,
             'toSign' => DocumentSigner::with('document:id,name')->where('user_id', $request->user()->id)->whereNull('signed_at')->latest('id')->get(['id', 'document_id']),
             'documents' => $folder ? $folder->documents()->withCount(['signers', 'signers as signed_count' => fn ($q) => $q->whereNotNull('signed_at')])->with(['creator:id,name', 'attachments' => fn ($q) => $q->orderByDesc('version')->with('user:id,name')])->orderBy('name')->get() : [],
-            'roles' => array_keys(config('office.roles')),
+            'roles' => Access::roles(),
         ]);
     }
 
@@ -195,7 +196,7 @@ class DocumentController extends Controller
 
     private function folder(Request $request): array
     {
-        $data = $request->validate(['name' => ['required', 'string', 'max:255'], 'roles' => ['array'], 'roles.*' => [Rule::in(array_keys(config('office.roles')))]]);
+        $data = $request->validate(['name' => ['required', 'string', 'max:255'], 'roles' => ['array'], 'roles.*' => [Rule::in(Access::roles())]]);
 
         return ['name' => $data['name'], 'roles' => ($data['roles'] ?? []) ?: null];
     }

@@ -56,7 +56,7 @@ class AttendanceTest extends TestCase
         $this->assertSame([25, 90, 545, 'field'], [$record->late(), $record->extra(), $record->worked(), $record->place]);
         $this->assertSame(['check_in', 'check_out'], $record->signatures->pluck('purpose')->all());
         $this->assertNull($record->signatures[1]->strokes);
-        $this->actingAs($this->person('HR'))->get('/office/attendance/team?date=2026-11-10')->assertInertia(fn ($p) => $p->has('people.0.signatures', 2)->missing('people.0.signatures.0.ip'));
+        $this->actingAs($this->person('HR', ['name' => 'ZZ last in the list']))->get('/office/attendance/team?date=2026-11-10')->assertInertia(fn ($p) => $p->has('people.0.signatures', 2)->missing('people.0.signatures.0.ip'));
     }
 
     public function test_night_shift_belongs_to_the_day_it_started(): void

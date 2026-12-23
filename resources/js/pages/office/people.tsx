@@ -1,19 +1,18 @@
-import { Link, router, usePage } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
-import { toast } from 'sonner';
+import { Link, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 import { Icon } from '@/components/icon';
+import { Accounts } from '@/components/office/accounts';
 import { FormDialog } from '@/components/office/form';
 import type { FieldDef } from '@/components/office/form';
 import {
     ActionButton,
     Avatar,
-    Modal,
     DataTable,
     PageHeader,
     Status,
     Tabs,
 } from '@/components/office/ui';
-import { formatDate } from '@/lib/format';
+import { formatDate, isoDate } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { useOnline } from '@/lib/realtime';
 import type { Option, Person } from '@/types/office';
@@ -29,6 +28,8 @@ type Employee = {
     started_on?: string | null;
     active?: boolean;
     role?: string;
+    /** Has access of their own instead of exactly what the role gives. */
+    custom?: boolean;
     staff_number?: string | null;
     /** Whether the viewer may open this person's file. */
     file: boolean;
@@ -43,24 +44,15 @@ type Props = {
         lead: Person | null;
         members_count: number;
     }[];
-    invitations: {
-        id: number;
-        email: string;
-        role: string;
-        expires_at: string;
-    }[];
     roles: string[];
     users: Option[];
 };
 
-type Invited = { url: string; email: string; sent: boolean };
-
-type View = 'people' | 'departments' | 'invitations';
+type View = 'people' | 'departments';
 
 export default function People({
     people,
     departments,
-    invitations,
     roles,
     users,
 }: Props) {
@@ -70,24 +62,6 @@ export default function People({
     const online = useOnline();
     const [view, setView] = useState<View>('people');
     const [query, setQuery] = useState('');
-    const [invited, setInvited] = useState<Invited | null>(null);
-    const [imported, setImported] = useState<Invited[]>([]);
-
-    useEffect(
-        () =>
-            router.on('flash', (event) => {
-                const flash = (event as CustomEvent).detail?.flash;
-
-                if (flash?.invitation) {
-                    setInvited(flash.invitation as Invited);
-                }
-
-                if (flash?.invitations) {
-                    setImported(flash.invitations as Invited[]);
-                }
-            }),
-        [],
-    );
 
     const roleOptions = [...roles]
         .reverse()
@@ -133,12 +107,12 @@ export default function People({
                             {t('Sample file')}
                         </a>
                         <FormDialog
-                            trigger={t('Invite many')}
+                            trigger={t('Add many')}
                             icon="UploadSimple"
                             variant="outline"
-                            title={t('Invite many employees')}
+                            title={t('Add many employees')}
                             subtitle={t(
-                                'Upload a CSV file with the columns email, role, department and job_title. If one line is wrong, nobody is invited.',
+                                'Upload a CSV file with the columns name, email, role, phone, department, job_title and started_on. If one line is wrong, nobody is added.',
                             )}
                             fields={[
                                 {
@@ -149,37 +123,28 @@ export default function People({
                                 },
                             ]}
                             action="/office/people/import"
-                            submit="Create invitations"
+                            submit="Add employees"
                         />
                     </>
                 )}
-                {access && (
+                {manage && (
                     <FormDialog
-                        trigger={t('Invite')}
+                        trigger={t('New employee')}
                         icon="UserPlus"
-                        title={t('Invite an employee')}
-                        subtitle={t(
-                            'The link to join works for 7 days.',
-                        )}
+                        title={t('New employee')}
+                        subtitle={t('The account opens at once. You get a first password to hand over.')}
                         fields={[
-                            {
-                                name: 'email',
-                                label: 'Email',
-                                type: 'email',
-                                required: true,
-                            },
-                            {
-                                name: 'role',
-                                label: 'Role',
-                                type: 'select',
-                                options: roleOptions,
-                                half: true,
-                            },
+                            { name: 'name', label: 'Full name', required: true },
+                            { name: 'email', label: 'Work email, to sign in', type: 'email', required: true, half: true },
+                            { name: 'phone', label: 'Phone', half: true },
+                            { name: 'job_title', label: 'Job title', half: true },
                             departmentField,
-                            { name: 'job_title', label: 'Job title' },
+                            { name: 'started_on', label: 'First day', type: 'date', half: true },
+                            ...(access ? [{ name: 'role', label: 'Role', type: 'select', options: roleOptions, half: true } as FieldDef] : []),
                         ]}
-                        action="/office/invitations"
-                        submit="Create invitation"
+                        initial={{ role: 'Staff', started_on: isoDate() }}
+                        action="/office/people"
+                        submit="Add employee"
                     />
                 )}
             </PageHeader>
@@ -195,15 +160,6 @@ export default function People({
                             label: 'Departments',
                             icon: 'TreeStructure',
                         },
-                        ...(access
-                            ? [
-                                  {
-                                      key: 'invitations' as const,
-                                      label: 'Invitations',
-                                      icon: 'EnvelopeSimple' as const,
-                                  },
-                              ]
-                            : []),
                     ]}
                 />
                 {view === 'people' && (
@@ -218,86 +174,7 @@ export default function People({
                 )}
             </div>
 
-            <Modal
-                open={!!invited}
-                onClose={() => setInvited(null)}
-                title={t('Invitation created')}
-                subtitle={
-                    invited?.sent
-                        ? t(
-                              'We sent this link to :email. You can also share it yourself.',
-                              { email: invited.email },
-                          )
-                        : t(
-                              'Email is not working yet, so send this link to :email yourself, for example by WhatsApp. It is shown only once.',
-                              { email: invited?.email ?? '' },
-                          )
-                }
-            >
-                <div className="flex gap-2">
-                    <input
-                        readOnly
-                        className="form-input"
-                        aria-label={t('Invitation link')}
-                        value={invited?.url ?? ''}
-                        onFocus={(e) => e.target.select()}
-                    />
-                    <button
-                        type="button"
-                        className="btn-primary shrink-0"
-                        onClick={() =>
-                            navigator.clipboard
-                                .writeText(invited?.url ?? '')
-                                .then(() => toast.success(t('Link copied.')))
-                        }
-                    >
-                        <Icon name="Copy" size={16} /> {t('Copy')}
-                    </button>
-                </div>
-            </Modal>
-
-            <Modal
-                open={imported.length > 0}
-                onClose={() => setImported([])}
-                title={t('Invitations created')}
-                subtitle={t(
-                    'The links are shown only once. People marked "not emailed" need theirs from you.',
-                )}
-                wide
-            >
-                <ul className="max-h-80 divide-y divide-(--o-border) overflow-y-auto">
-                    {imported.map((i) => (
-                        <li key={i.email} className="py-2.5">
-                            <span className="font-medium">{i.email}</span>
-                            {!i.sent && (
-                                <span className="badge badge-warning ml-2">
-                                    {t('not emailed')}
-                                </span>
-                            )}
-                            <span className="block text-xs break-all text-(--o-muted)">
-                                {i.url}
-                            </span>
-                        </li>
-                    ))}
-                </ul>
-                <div className="modal-footer">
-                    <button
-                        type="button"
-                        className="btn-primary"
-                        onClick={() =>
-                            navigator.clipboard
-                                .writeText(
-                                    imported
-                                        .map((i) => `${i.email}\t${i.url}`)
-                                        .join('\n'),
-                                )
-                                .then(() => toast.success(t('Links copied.')))
-                        }
-                    >
-                        <Icon name="Copy" size={16} /> {t('Copy all')}
-                    </button>
-                </div>
-            </Modal>
+            <Accounts />
 
             {view === 'people' && (
                 <DataTable
@@ -372,7 +249,7 @@ export default function People({
                                   {
                                       label: 'Role',
                                       cell: (p: Employee) =>
-                                          t(p.role ?? '–'),
+                                          p.custom ? t(':role, changed', { role: t(p.role ?? '–') }) : t(p.role ?? '–'),
                                   },
                                   {
                                       label: 'Status',
@@ -434,38 +311,9 @@ export default function People({
                                                   method="put"
                                               />
                                               {access && p.id !== user.id && (
-                                                  <FormDialog
-                                                      icon="Key"
-                                                      small
-                                                      variant="outline"
-                                                      triggerTitle={t('Access')}
-                                                      title={t(
-                                                          'Access for :name',
-                                                          { name: p.name },
-                                                      )}
-                                                      fields={[
-                                                          {
-                                                              name: 'role',
-                                                              label: 'Role',
-                                                              type: 'select',
-                                                              options:
-                                                                  roleOptions,
-                                                          },
-                                                          {
-                                                              name: 'active',
-                                                              label: 'Can sign in',
-                                                              type: 'checkbox',
-                                                              hint: 'Turning this off signs the person out and keeps their records.',
-                                                          },
-                                                      ]}
-                                                      initial={{
-                                                          role:
-                                                              p.role ?? 'Staff',
-                                                          active: !!p.active,
-                                                      }}
-                                                      action={`/office/people/${p.id}/access`}
-                                                      method="put"
-                                                  />
+                                                  <Link href={`/office/access?person=${p.id}`} className="btn-outline btn-xs" title={t('Access')} aria-label={t('Access')}>
+                                                      <Icon name="Key" size={14} />
+                                                  </Link>
                                               )}
                                           </span>
                                       ),
@@ -551,38 +399,6 @@ export default function People({
                 </>
             )}
 
-            {view === 'invitations' && (
-                <DataTable
-                    rows={invitations}
-                    empty={t('No open invitations.')}
-                    columns={[
-                        { label: 'Email', cell: (i) => i.email },
-                        { label: 'Role', cell: (i) => t(i.role) },
-                        {
-                            label: 'Valid until',
-                            cell: (i) =>
-                                new Date(i.expires_at) < new Date() ? (
-                                    <Status value="expired" />
-                                ) : (
-                                    formatDate(i.expires_at)
-                                ),
-                        },
-                        {
-                            label: 'Actions',
-                            className: 'text-right',
-                            cell: (i) => (
-                                <ActionButton
-                                    href={`/office/invitations/${i.id}`}
-                                    method="delete"
-                                    icon="X"
-                                >
-                                    {t('Revoke')}
-                                </ActionButton>
-                            ),
-                        },
-                    ]}
-                />
-            )}
         </>
     );
 }

@@ -19,6 +19,7 @@ type Props = {
         checked_out_at: string | null;
     } | null;
     signature: boolean;
+    open: { projects: boolean; meetings: boolean; attendance: boolean };
     tasks: Task[];
     meetings: Meeting[];
     announcements: {
@@ -53,12 +54,14 @@ const tiles: Record<string, [IconName, string]> = {
     'New applications': ['Tray', '/office/candidates?status=received'],
     'Offers to approve': ['FileText', '/office/offers?status=pending'],
     'Scorecards to fill in': ['ClipboardText', '/office/interviews'],
+    'Candidates to assess': ['ClipboardText', '/office/assessments'],
     'Visitors in office': ['IdentificationCard', '/office/visitors'],
 };
 
 export default function Dashboard({
     attendance,
     signature,
+    open,
     tasks,
     meetings,
     announcements,
@@ -79,7 +82,9 @@ export default function Dashboard({
             <PageHeader
                 title={t('Welcome, :name', { name: user.name.split(' ')[0] })}
                 subtitle={
-                    attendance
+                    !open.attendance
+                        ? undefined
+                        : attendance
                         ? attendance.checked_out_at
                             ? t('You worked from :in to :out today', {
                                   in: formatTime(attendance.checked_in_at),
@@ -92,7 +97,7 @@ export default function Dashboard({
                 }
                 icon="SquaresFour"
             >
-                <CheckInOut today={attendance} signature={signature} />
+                {open.attendance && <CheckInOut today={attendance} signature={signature} />}
             </PageHeader>
 
             <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
@@ -108,7 +113,7 @@ export default function Dashboard({
             </div>
 
             <div className="mt-5 grid items-start gap-5 xl:grid-cols-2">
-                <div className="grid gap-5">
+                {open.projects && <div className="grid gap-5">
                     <Panel title={t('Project tasks by status')} icon="Kanban">
                         {taskTotal === 0 ? (
                             <Empty message={t('No tasks in your projects yet.')} />
@@ -166,7 +171,7 @@ export default function Dashboard({
                             ))}
                         </ul>
                     </Panel>
-                </div>
+                </div>}
                 <div className="grid gap-5">
                     {team && (
                         <Panel title={t('Team today')} icon="Users">
@@ -194,7 +199,7 @@ export default function Dashboard({
                             />
                         </Panel>
                     )}
-                    <Panel title={t('Meetings this week')} icon="CalendarBlank">
+                    {open.meetings && <Panel title={t('Meetings this week')} icon="CalendarBlank">
                         {meetings.length === 0 && (
                             <Empty
                                 message={t('No meetings in the next 7 days.')}
@@ -218,7 +223,7 @@ export default function Dashboard({
                                 </li>
                             ))}
                         </ul>
-                    </Panel>
+                    </Panel>}
                     <Panel title={t('Announcements')} icon="Megaphone">
                         {announcements.length === 0 && (
                             <Empty message={t('No announcements.')} />
