@@ -8,16 +8,19 @@ use App\Models\Channel;
 use App\Models\LeaveRequest;
 use App\Models\LeaveType;
 use App\Models\Message;
+use App\Models\PushSubscription;
 use App\Models\ScheduledMessage;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Webhook;
 use App\Notifications\OfficeNotification;
+use App\Notifications\PushChannel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Minishlink\WebPush\VAPID;
 use Tests\TestCase;
 
 class ChatDeskTest extends TestCase
@@ -313,5 +316,32 @@ class ChatDeskTest extends TestCase
         foreach (['a', '👍👍', '1', '<b>', ''] as $bad) {
             $this->postJson("/office/chat/messages/{$id}/react", ['emoji' => $bad])->assertStatus(422);
         }
+    }
+
+    public function test_devices_get_notifications_until_they_are_gone(): void
+    {
+        $me = $this->person();
+        $this->actingAs($me);
+        $key = $this->getJson('/office/push')->assertOk()->json('key');
+        $this->assertSame($key, $this->getJson('/office/push')->json('key'));
+        $this->assertStringNotContainsString('PRIVATE', $me->toJson());
+        $device = ['endpoint' => 'https://fcm.googleapis.com/fcm/send/abc', 'keys' => ['p256dh' => VAPID::createVapidKeys()['publicKey'], 'auth' => 'AAAAAAAAAAAAAAAAAAAAAA']];
+        $this->postJson('/office/push', [...$device, 'endpoint' => 'https://127.0.0.1/x'])->assertStatus(422);
+        $this->postJson('/office/push', [...$device, 'endpoint' => 'https://evil.example/fcm.googleapis.com/'])->assertStatus(422);
+        $this->postJson('/office/push', $device)->assertCreated();
+
+        $note = new OfficeNotification('a', 'b', '/office');
+        $this->assertContains(PushChannel::class, $note->via($me));
+        $me->update(['dnd_until' => now()->addHour()]);
+        $this->assertNotContains(PushChannel::class, $note->via($me));
+
+        // The device belongs to whoever signed in on it last.
+        $other = $this->person();
+        $this->actingAs($other)->postJson('/office/push', $device)->assertCreated();
+        $this->assertSame($other->id, PushSubscription::sole()->user_id);
+        $this->actingAs($me)->deleteJson('/office/push', ['endpoint' => $device['endpoint']])->assertOk();
+        $this->assertDatabaseCount('push_subscriptions', 1);
+        $this->actingAs($other)->deleteJson('/office/push', ['endpoint' => $device['endpoint']])->assertOk();
+        $this->assertDatabaseCount('push_subscriptions', 0);
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Models\PushSubscription;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -25,7 +26,9 @@ class OfficeNotification extends Notification implements ShouldQueue
     /** @return list<string> */
     public function via(object $notifiable): array
     {
-        return ['database', 'broadcast', ...($this->mail ? ['mail'] : [])];
+        $devices = $notifiable instanceof User && ! $notifiable->isQuiet() && PushSubscription::where('user_id', $notifiable->id)->exists();
+
+        return ['database', 'broadcast', ...($devices ? [PushChannel::class] : []), ...($this->mail ? ['mail'] : [])];
     }
 
     /** @return array<string, string> */

@@ -38,7 +38,7 @@ All use the password `password`. They are created only when `APP_ENV=local`.
 
 | Module | Contents |
 | --- | --- |
-| Chat | Channels, direct messages, threads, mentions and groups (`@developers`, `@here`), formatting, any emoji, files by paste or drop, drafts, messages sent later, saved messages and reminders, status and do not disturb, search with filters, `/task`, voice and video calls with screen sharing, messages from other apps (GitHub or any webhook) |
+| Chat | Channels, direct messages, threads, mentions and groups (`@developers`, `@here`), formatting, any emoji, files by paste or drop, drafts, messages sent later, saved messages and reminders, status and do not disturb, search with filters, `/task`, voice and video calls with screen sharing, messages from other apps (GitHub or any webhook), notifications on phones and computers, installable as an app |
 | Projects | Board, list, timeline, sprints, subtasks, dependencies, risks, budget, time tracking, workload, templates |
 | Employees | Employee files, contracts to sign, performance reviews, joining and leaving lists, departments, invitations, import from CSV |
 | Attendance | Signed check-in and check-out, shifts, public holidays, corrections, signed monthly timesheets |
@@ -63,7 +63,8 @@ Roles are Admin, Director, Manager, HR, Finance and Staff. `config/office.php` l
 2. `php artisan office:go-live "Full Name" name@example.com` deletes all sample accounts and records and creates the first administrator. It refuses to run when real accounts exist.
 3. Fill in **Settings**: company details, email server, bank details and social links.
 4. Invite employees one by one, or many from a CSV file. Enter pay details, also possible from CSV.
-5. Keep the queue (`php artisan queue:work`), Reverb (`php artisan reverb:start`) and the scheduler (`php artisan schedule:work`, or cron) running. The scheduler sends the reminders and makes the invoices and bills that repeat.
+5. Serve the site over https. Calls, device notifications and installing the office as an app do not work without it. Calls go straight between browsers and use a public STUN server (`STUN_URL`). For people behind strict office or phone networks, run a TURN server (for example coturn) and set `TURN_URL`, `TURN_USERNAME` and `TURN_PASSWORD`.
+6. Keep the queue (`php artisan queue:work`), Reverb (`php artisan reverb:start`) and the scheduler (`php artisan schedule:work`, or cron) running. The scheduler sends the reminders and planned chat messages and makes the invoices and bills that repeat.
 
 ## Real accounts
 

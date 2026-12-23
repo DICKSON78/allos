@@ -10,6 +10,7 @@ import {
     StatusDialog,
 } from '@/components/office/chat/status';
 import { setCaller } from '@/lib/call';
+import { prepareDevice, turnPushOff, useInstall } from '@/lib/device';
 import { t } from '@/lib/i18n';
 import { useOfficeConnection, useRealtime } from '@/lib/realtime';
 import type { NotificationEvent } from '@/lib/realtime';
@@ -172,6 +173,8 @@ export default function OfficeLayout({ children }: { children: ReactNode }) {
 
     useOfficeConnection(user.id);
     useEffect(() => setCaller(user.id), [user.id]);
+    useEffect(prepareDevice, []);
+    const install = useInstall();
     useRealtime(
         'notification',
         useCallback((n: NotificationEvent) => {
@@ -420,11 +423,14 @@ export default function OfficeLayout({ children }: { children: ReactNode }) {
                                             setDialog('quiet');
                                         }}
                                     >
-                                        <Icon name="Moon" size={18} />
+                                        <Icon
+                                            name={status?.quiet ? 'Moon' : 'Bell'}
+                                            size={18}
+                                        />
                                         {t(
                                             status?.quiet
                                                 ? 'Do not disturb is on'
-                                                : 'Do not disturb',
+                                                : 'Notifications',
                                         )}
                                     </button>
                                     <div className="dropdown-divider" />
@@ -452,20 +458,37 @@ export default function OfficeLayout({ children }: { children: ReactNode }) {
                                         <Icon name="ShieldCheck" size={18} />
                                         {t('Security')}
                                     </Link>
+                                    {install && (
+                                        <button
+                                            type="button"
+                                            className="dropdown-item"
+                                            onClick={install}
+                                        >
+                                            <Icon
+                                                name="DeviceMobile"
+                                                size={18}
+                                            />
+                                            {t('Install as an app')}
+                                        </button>
+                                    )}
                                     <Link href="/" className="dropdown-item">
                                         <Icon name="Globe" size={18} />
                                         {t('Website')}
                                     </Link>
                                     <div className="dropdown-divider" />
-                                    <Link
-                                        href="/logout"
-                                        method="post"
-                                        as="button"
+                                    <button
+                                        type="button"
                                         className="dropdown-item"
+                                        onClick={() => {
+                                            // This device must not show the next person my messages.
+                                            const out = () =>
+                                                router.post('/logout');
+                                            turnPushOff().then(out, out);
+                                        }}
                                     >
                                         <Icon name="SignOut" size={18} />
                                         {t('Sign out')}
-                                    </Link>
+                                    </button>
                                 </div>
                             )}
                         </div>

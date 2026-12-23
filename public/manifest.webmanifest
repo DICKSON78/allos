@@ -1,0 +1,20 @@
+{
+    "id": "/office",
+    "name": "Allos Office",
+    "short_name": "Allos",
+    "description": "Projects, chat and office work of Allos Company Limited",
+    "start_url": "/office",
+    "scope": "/",
+    "display": "standalone",
+    "background_color": "#0b1147",
+    "theme_color": "#0b1147",
+    "icons": [
+        { "src": "/images/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+        { "src": "/images/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+        { "src": "/images/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    ],
+    "shortcuts": [
+        { "name": "Chat", "url": "/office/chat" },
+        { "name": "My tasks", "url": "/office/my-tasks" }
+    ]
+}

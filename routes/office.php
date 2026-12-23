@@ -36,6 +36,7 @@ use App\Http\Controllers\Office\PostController;
 use App\Http\Controllers\Office\ProjectController;
 use App\Http\Controllers\Office\ProjectPlanController;
 use App\Http\Controllers\Office\PurchaseController;
+use App\Http\Controllers\Office\PushController;
 use App\Http\Controllers\Office\QuotationController;
 use App\Http\Controllers\Office\RecruitmentReportController;
 use App\Http\Controllers\Office\RecurringInvoiceController;
@@ -180,6 +181,12 @@ Route::controller(ChatController::class)->prefix('chat')->group(function () {
         Route::put('members', 'updateMembers');
         Route::post('archive', 'archive');
     });
+});
+
+Route::controller(PushController::class)->group(function () {
+    Route::get('push', 'key');
+    Route::post('push', 'store');
+    Route::delete('push', 'destroy');
 });
 
 // People

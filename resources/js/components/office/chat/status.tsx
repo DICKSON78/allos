@@ -1,10 +1,12 @@
 import { router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 import { Icon } from '@/components/icon';
 import { EmojiPicker } from '@/components/office/chat/emoji';
 import { useShared } from '@/components/office/chat/types';
 import type { PersonStatus } from '@/components/office/chat/types';
 import { Modal, showErrors } from '@/components/office/ui';
+import { canPush, pushIsOn, turnPushOff, turnPushOn } from '@/lib/device';
 import { formatDateTime } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -202,11 +204,17 @@ export function QuietDialog({ onClose }: { onClose: () => void }) {
         <Modal
             open
             onClose={onClose}
-            title={t('Do not disturb')}
-            subtitle={t(
-                'Nothing pops up and no chat emails are sent. Everything still waits for you under the bell.',
-            )}
+            title={t('Notifications')}
         >
+            <ThisDevice />
+            <h3 className="mt-6 border-t border-(--o-border) pt-4 font-semibold">
+                {t('Do not disturb')}
+            </h3>
+            <p className="mb-4 text-xs text-(--o-muted)">
+                {t(
+                    'Nothing pops up and no chat emails are sent. Everything still waits for you under the bell.',
+                )}
+            </p>
             {status?.quiet && (
                 <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl bg-(--o-tint) p-4">
                     <span>
@@ -285,5 +293,53 @@ export function QuietDialog({ onClose }: { onClose: () => void }) {
                 </div>
             </form>
         </Modal>
+    );
+}
+
+/** Notifications that arrive while the office is closed. */
+function ThisDevice() {
+    const [on, setOn] = useState<boolean | null>(null);
+    const [busy, setBusy] = useState(false);
+    useEffect(() => {
+        void pushIsOn().then(setOn);
+    }, []);
+    const change = async () => {
+        setBusy(true);
+
+        try {
+            await (on ? turnPushOff() : turnPushOn());
+            setOn(!on);
+        } catch (e) {
+            toast.error(
+                e instanceof Error ? e.message : t('Something went wrong.'),
+            );
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    return (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-48 flex-1">
+                <h3 className="font-semibold">{t('On this device')}</h3>
+                <p className="text-xs text-(--o-muted)">
+                    {t(
+                        canPush()
+                            ? 'Shows messages on this phone or computer, also when the office is closed.'
+                            : 'This browser cannot do it. On an iPhone, first add the office to the home screen from the share menu.',
+                    )}
+                </p>
+            </div>
+            {canPush() && (
+                <button
+                    type="button"
+                    disabled={busy || on === null}
+                    className={on ? 'btn-outline' : 'btn-primary'}
+                    onClick={() => void change()}
+                >
+                    {t(on ? 'Turn off' : 'Turn on')}
+                </button>
+            )}
+        </div>
     );
 }
