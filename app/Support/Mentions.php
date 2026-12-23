@@ -15,8 +15,11 @@ class Mentions
      */
     public static function in(string $text, Collection $people): Collection
     {
-        $text = mb_strtolower($text);
+        return $people->filter(fn (User $u) => self::has($text, $u->name))->values();
+    }
 
-        return $people->filter(fn (User $u) => preg_match('/@'.preg_quote(mb_strtolower($u->name), '/').'(?![\p{L}\p{N}])/u', $text) === 1)->values();
+    public static function has(string $text, string $name): bool
+    {
+        return preg_match('/@'.preg_quote(mb_strtolower($name), '/').'(?![\p{L}\p{N}]|-[\p{L}\p{N}])/u', mb_strtolower($text)) === 1;
     }
 }

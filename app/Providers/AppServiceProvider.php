@@ -47,6 +47,7 @@ class AppServiceProvider extends ServiceProvider
             Limit::perDay(20)->by($request->ip()),
         ]);
         RateLimiter::for('apply', fn (Request $request) => Limit::perHour(10)->by($request->ip()));
+        RateLimiter::for('hooks', fn (Request $request) => [Limit::perMinute(60)->by($request->route('token')), Limit::perMinute(120)->by($request->ip())]);
         RateLimiter::for('chat', fn (Request $request) => Limit::perMinute(60)->by($request->user()?->id));
 
         DB::prohibitDestructiveCommands(

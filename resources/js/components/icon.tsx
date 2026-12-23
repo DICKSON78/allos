@@ -119,9 +119,55 @@ import { HeartbeatIcon } from '@phosphor-icons/react/dist/csr/Heartbeat';
 import { PenNibIcon } from '@phosphor-icons/react/dist/csr/PenNib';
 import { RocketLaunchIcon } from '@phosphor-icons/react/dist/csr/RocketLaunch';
 import { TractorIcon } from '@phosphor-icons/react/dist/csr/Tractor';
+import { BellSlashIcon } from '@phosphor-icons/react/dist/csr/BellSlash';
+import { BookmarkSimpleIcon } from '@phosphor-icons/react/dist/csr/BookmarkSimple';
+import { TextBIcon } from '@phosphor-icons/react/dist/csr/TextB';
+import { TextItalicIcon } from '@phosphor-icons/react/dist/csr/TextItalic';
+import { TextStrikethroughIcon } from '@phosphor-icons/react/dist/csr/TextStrikethrough';
+import { CodeBlockIcon } from '@phosphor-icons/react/dist/csr/CodeBlock';
+import { QuotesIcon } from '@phosphor-icons/react/dist/csr/Quotes';
+import { ListBulletsIcon } from '@phosphor-icons/react/dist/csr/ListBullets';
+import { ClockCountdownIcon } from '@phosphor-icons/react/dist/csr/ClockCountdown';
+import { MicrophoneIcon } from '@phosphor-icons/react/dist/csr/Microphone';
+import { MicrophoneSlashIcon } from '@phosphor-icons/react/dist/csr/MicrophoneSlash';
+import { VideoCameraSlashIcon } from '@phosphor-icons/react/dist/csr/VideoCameraSlash';
+import { ScreencastIcon } from '@phosphor-icons/react/dist/csr/Screencast';
+import { PhoneDisconnectIcon } from '@phosphor-icons/react/dist/csr/PhoneDisconnect';
+import { PhoneCallIcon } from '@phosphor-icons/react/dist/csr/PhoneCall';
+import { MoonIcon } from '@phosphor-icons/react/dist/csr/Moon';
+import { CornersOutIcon } from '@phosphor-icons/react/dist/csr/CornersOut';
+import { CornersInIcon } from '@phosphor-icons/react/dist/csr/CornersIn';
+import { LinkSimpleIcon } from '@phosphor-icons/react/dist/csr/LinkSimple';
+import { CaretUpIcon } from '@phosphor-icons/react/dist/csr/CaretUp';
+import { CompassIcon } from '@phosphor-icons/react/dist/csr/Compass';
+import { DeviceMobileIcon } from '@phosphor-icons/react/dist/csr/DeviceMobile';
+import { RobotIcon } from '@phosphor-icons/react/dist/csr/Robot';
 
 /** Every icon in the website and the office comes from here, in Phosphor's duotone weight. */
 const registry = {
+    BellSlash: BellSlashIcon,
+    BookmarkSimple: BookmarkSimpleIcon,
+    TextB: TextBIcon,
+    TextItalic: TextItalicIcon,
+    TextStrikethrough: TextStrikethroughIcon,
+    CodeBlock: CodeBlockIcon,
+    Quotes: QuotesIcon,
+    ListBullets: ListBulletsIcon,
+    ClockCountdown: ClockCountdownIcon,
+    Microphone: MicrophoneIcon,
+    MicrophoneSlash: MicrophoneSlashIcon,
+    VideoCameraSlash: VideoCameraSlashIcon,
+    Screencast: ScreencastIcon,
+    PhoneDisconnect: PhoneDisconnectIcon,
+    PhoneCall: PhoneCallIcon,
+    Moon: MoonIcon,
+    CornersOut: CornersOutIcon,
+    CornersIn: CornersInIcon,
+    LinkSimple: LinkSimpleIcon,
+    CaretUp: CaretUpIcon,
+    Compass: CompassIcon,
+    DeviceMobile: DeviceMobileIcon,
+    Robot: RobotIcon,
     Tractor: TractorIcon,
     RocketLaunch: RocketLaunchIcon,
     PenNib: PenNibIcon,
@@ -246,7 +292,7 @@ const registry = {
 export type IconName = keyof typeof registry;
 
 /** Line-only shapes. Their duotone version is a shaded square that hides the sign. */
-const signs = /^(Plus|Minus|X|Check|Caret\w+|Arrow\w+)$/;
+const signs = /^(Plus|Minus|X|Check|Caret\w+|Arrow\w+|Text\w+)$/;
 
 export function Icon({
     name,

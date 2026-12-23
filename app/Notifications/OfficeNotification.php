@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\BroadcastMessage;
@@ -35,7 +36,8 @@ class OfficeNotification extends Notification implements ShouldQueue
 
     public function toBroadcast(object $notifiable): BroadcastMessage
     {
-        return new BroadcastMessage($this->toArray($notifiable));
+        // With "do not disturb" on, the bell still counts it but nothing pops up.
+        return new BroadcastMessage([...$this->toArray($notifiable), 'quiet' => $notifiable instanceof User && $notifiable->isQuiet()]);
     }
 
     public function toMail(object $notifiable): MailMessage

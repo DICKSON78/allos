@@ -47,6 +47,11 @@ class ChatTest extends TestCase
         }
 
         $this->actingAs($owner)->getJson('/office/chat/search?q=secretwo')->assertJsonCount(1);
+        $this->getJson('/office/chat/search?q=plan.pdf')->assertJsonCount(1);
+        $this->getJson("/office/chat/search?channel_id={$channel->id}&files=1")->assertJsonCount(1);
+        $this->getJson("/office/chat/search?q=secretword&user_id={$outsider->id}")->assertJsonCount(0);
+        $this->getJson('/office/chat/search?q=secretword&from='.today()->toDateString().'&to='.today()->toDateString())->assertJsonCount(1);
+        $this->getJson('/office/chat/search?q=secretword&to='.today()->subDay()->toDateString())->assertJsonCount(0);
     }
 
     public function test_websocket_authorisation_follows_membership(): void

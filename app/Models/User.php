@@ -50,6 +50,8 @@ class User extends Authenticatable
             'two_factor_confirmed_at' => 'datetime',
             'started_on' => 'date:Y-m-d',
             'deactivated_at' => 'datetime',
+            'status_until' => 'datetime',
+            'dnd_until' => 'datetime',
         ];
     }
 
@@ -91,6 +93,24 @@ class User extends Authenticatable
     public function loans(): HasMany
     {
         return $this->hasMany(Loan::class);
+    }
+
+    /** Do not disturb: switched on by hand for a while, or every day between two times. */
+    public function isQuiet(): bool
+    {
+        if ($this->dnd_until?->isFuture()) {
+            return true;
+        }
+
+        if (! $this->quiet_from || ! $this->quiet_to) {
+            return false;
+        }
+
+        $now = now()->format('H:i');
+
+        return $this->quiet_from <= $this->quiet_to
+            ? $now >= $this->quiet_from && $now < $this->quiet_to
+            : $now >= $this->quiet_from || $now < $this->quiet_to;
     }
 
     public function scopeActive(Builder $query): void

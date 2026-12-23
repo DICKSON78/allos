@@ -4,6 +4,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/components/icon';
+import { CallDock } from '@/components/office/chat/call-dock';
+import {
+    QuietDialog,
+    StatusDialog,
+} from '@/components/office/chat/status';
+import { setCaller } from '@/lib/call';
 import { t } from '@/lib/i18n';
 import { useOfficeConnection, useRealtime } from '@/lib/realtime';
 import type { NotificationEvent } from '@/lib/realtime';
@@ -152,10 +158,11 @@ const groups: { label: string; items: Item[] }[] = [
 
 export default function OfficeLayout({ children }: { children: ReactNode }) {
     const page = usePage();
-    const { user, can, roles, unread } = page.props.auth;
+    const { user, can, roles, unread, status } = page.props.auth;
     const path = page.url.split(/[?#]/)[0];
     const [menuOpen, setMenuOpen] = useState(false);
     const [profileOpen, setProfileOpen] = useState(false);
+    const [dialog, setDialog] = useState<'status' | 'quiet' | null>(null);
     const profile = useRef<HTMLDivElement>(null);
     const initials = user.name
         .split(/\s+/)
@@ -164,11 +171,12 @@ export default function OfficeLayout({ children }: { children: ReactNode }) {
         .join('');
 
     useOfficeConnection(user.id);
+    useEffect(() => setCaller(user.id), [user.id]);
     useRealtime(
         'notification',
         useCallback((n: NotificationEvent) => {
             // The chat already shows messages for the conversation that is open.
-            if (window.location.pathname !== n.url) {
+            if (!n.quiet && window.location.pathname !== n.url.split('?')[0]) {
                 toast(n.title, {
                     description: n.body,
                     action: { label: t('Open'), onClick: () => router.visit(n.url) },
@@ -342,7 +350,10 @@ export default function OfficeLayout({ children }: { children: ReactNode }) {
                                     : t('Notifications')
                             }
                         >
-                            <Icon name="Bell" size={20} />
+                            <Icon
+                                name={status?.quiet ? 'BellSlash' : 'Bell'}
+                                size={20}
+                            />
                             {unread > 0 && (
                                 <span className="notification-badge" />
                             )}
@@ -381,6 +392,42 @@ export default function OfficeLayout({ children }: { children: ReactNode }) {
                                             </p>
                                         </div>
                                     </div>
+                                    <button
+                                        type="button"
+                                        className="dropdown-item"
+                                        onClick={() => {
+                                            setProfileOpen(false);
+                                            setDialog('status');
+                                        }}
+                                    >
+                                        {status?.emoji ? (
+                                            <span className="w-[18px] text-center">
+                                                {status.emoji}
+                                            </span>
+                                        ) : (
+                                            <Icon name="Smiley" size={18} />
+                                        )}
+                                        <span className="truncate">
+                                            {status?.text ||
+                                                t('Set your status')}
+                                        </span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="dropdown-item"
+                                        onClick={() => {
+                                            setProfileOpen(false);
+                                            setDialog('quiet');
+                                        }}
+                                    >
+                                        <Icon name="Moon" size={18} />
+                                        {t(
+                                            status?.quiet
+                                                ? 'Do not disturb is on'
+                                                : 'Do not disturb',
+                                        )}
+                                    </button>
+                                    <div className="dropdown-divider" />
                                     <Link
                                         href={`/office/people/${user.id}`}
                                         className="dropdown-item"
@@ -429,6 +476,13 @@ export default function OfficeLayout({ children }: { children: ReactNode }) {
                     {children}
                 </main>
             </div>
+            <CallDock />
+            {dialog === 'status' && (
+                <StatusDialog onClose={() => setDialog(null)} />
+            )}
+            {dialog === 'quiet' && (
+                <QuietDialog onClose={() => setDialog(null)} />
+            )}
         </div>
     );
 }

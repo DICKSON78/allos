@@ -2,82 +2,77 @@
 
 namespace App\Http\Controllers\Office;
 
-use App\Events\ChannelActivity;
 use App\Http\Controllers\Controller;
+use App\Models\Attachment;
 use App\Models\Channel;
+use App\Models\Draft;
 use App\Models\Message;
 use App\Models\Project;
 use App\Models\User;
-use App\Notifications\OfficeNotification;
+use App\Rules\EmojiRule;
+use App\Services\ChatService;
 use App\Services\TaskService;
 use App\Support\Mentions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class ChatController extends Controller
 {
-    private const PAGE = 40;
-
-    public const EMOJI = ['👍', '❤️', '😂', '🎉', '👀', '✅', '🙏', '🔥'];
+    public function __construct(private ChatService $chat) {}
 
     public function index(Request $request): RedirectResponse|Response
     {
         $first = Channel::whereHas('members', fn ($q) => $q->whereKey($request->user()->id))->whereNull('archived_at')->oldest('id')->first();
 
-        return $first && ! $request->boolean('list') ? redirect("/office/chat/{$first->id}") : $this->page($request, null);
+        return $first && ! $request->boolean('list') ? redirect("/office/chat/{$first->id}") : Inertia::render('office/chat', $this->chat->frame($request->user()));
     }
 
     public function show(Request $request, Channel $channel): Response
     {
         $this->authorize('view', $channel);
+        $focus = $request->integer('message') ? $channel->messages()->find($request->integer('message')) : null;
 
-        return $this->page($request, $channel);
+        return Inertia::render('office/chat', [...$this->chat->frame($request->user()), 'open' => $this->chat->conversation($channel, $request->user(), $focus)]);
     }
 
-    private function page(Request $request, ?Channel $channel): Response
+    /** The conversation alone, for the project page. */
+    public function open(Request $request, Channel $channel): JsonResponse
     {
-        $user = $request->user();
+        $this->authorize('view', $channel);
 
-        return Inertia::render('office/chat', [
-            'channels' => fn () => $this->channelList($user),
-            'channel' => $channel ? [
-                ...$channel->only('id', 'topic', 'type', 'project_id', 'archived_at'),
-                'name' => $this->displayName($channel->load('members:id,name,job_title'), $user),
-                'members' => $channel->members->map->only('id', 'name', 'job_title')->sortBy('name')->values(),
-                'joined' => $channel->members->contains($user),
-                'can_manage' => $user->can('manage', $channel),
-            ] : null,
-            'messages' => $channel ? $this->history($channel, null, null) : [],
-            'users' => User::options(),
-            'projects' => Project::visibleTo($user)->where('status', '!=', 'archived')->orderBy('name')->get(['id', 'name']),
-            'emoji' => self::EMOJI,
-        ]);
+        return response()->json([...$this->chat->conversation($channel, $request->user()), 'shared' => $this->chat->shared($request->user())]);
     }
 
     public function messages(Request $request, Channel $channel): JsonResponse
     {
         $this->authorize('view', $channel);
-        $data = $request->validate(['before' => ['nullable', 'integer'], 'parent' => ['nullable', 'integer'], 'pinned' => ['nullable', 'boolean']]);
+        $data = $request->validate(['before' => ['nullable', 'integer'], 'after' => ['nullable', 'integer'], 'parent' => ['nullable', 'integer'], 'pinned' => ['nullable', 'boolean']]);
+        $query = $this->chat->query()->where('channel_id', $channel->id);
 
         if ($request->boolean('pinned')) {
-            return response()->json($this->query($channel)->whereNotNull('pinned_at')->latest('pinned_at')->limit(100)->get()->map($this->present(...)));
+            return response()->json($this->chat->present($query->whereNotNull('pinned_at')->latest('pinned_at')->limit(100)->get(), $request->user()));
         }
 
-        return response()->json($this->history($channel, $data['before'] ?? null, $data['parent'] ?? null));
+        $query->where('parent_id', $data['parent'] ?? null)->limit(isset($data['parent']) ? 500 : ChatService::PAGE);
+        $found = isset($data['after'])
+            ? $query->where('id', '>', $data['after'])->oldest('id')->get()
+            : $query->when($data['before'] ?? null, fn ($q, $before) => $q->where('id', '<', $before))->latest('id')->get()->reverse();
+
+        return response()->json($this->chat->present($found, $request->user()));
     }
 
-    public function message(Message $message): JsonResponse
+    public function message(Request $request, Message $message): JsonResponse
     {
         $this->authorize('view', $message->channel);
 
-        return response()->json($this->fresh($message));
+        return response()->json($this->chat->fresh($message, $request->user()));
     }
 
     public function store(Request $request, Channel $channel): JsonResponse
@@ -85,40 +80,31 @@ class ChatController extends Controller
         $this->authorize('post', $channel);
         $data = $request->validate([
             'body' => ['nullable', 'required_without:files', 'string', 'max:8000'],
-            'parent_id' => ['nullable', Rule::exists('messages', 'id')->where('channel_id', $channel->id)->whereNull('parent_id')->whereNull('deleted_at')],
+            'parent_id' => ['nullable', $this->rootIn($channel)],
             'files' => ['array', 'max:10'],
             'files.*' => ['file', 'max:'.config('office.max_upload_kb')],
         ]);
         $user = $request->user();
+        $message = $this->chat->send($channel, $user, $data['body'] ?? '', isset($data['parent_id']) ? (int) $data['parent_id'] : null, $request->file('files', []));
+        Draft::where(['user_id' => $user->id, 'channel_id' => $channel->id, 'parent_id' => $data['parent_id'] ?? 0])->delete();
 
-        [$message, $mentioned] = DB::transaction(function () use ($channel, $data, $request, $user) {
-            $message = $channel->messages()->create(['user_id' => $user->id, 'parent_id' => $data['parent_id'] ?? null, 'body' => trim($data['body'] ?? '')]);
+        return response()->json($this->chat->fresh($message, $user), 201);
+    }
 
-            foreach ($request->file('files', []) as $file) {
-                $message->attach($file, $user->id);
-            }
-
-            $mentioned = $this->syncMentions($message, $channel);
-            $channel->members()->updateExistingPivot($user->id, ['last_read_id' => $message->id]);
-
-            return [$message, $mentioned];
-        });
-
-        $this->broadcast($message, 'created');
-        $this->notifyPeople($message, $channel, $mentioned, $user);
-
-        return response()->json($this->fresh($message), 201);
+    private function rootIn(Channel $channel): mixed
+    {
+        return Rule::exists('messages', 'id')->where('channel_id', $channel->id)->whereNull('parent_id')->whereNull('deleted_at');
     }
 
     public function update(Request $request, Message $message): JsonResponse
     {
         $this->authorize('post', $message->channel);
-        abort_unless($message->user_id === $request->user()->id, 403);
+        abort_unless($message->user_id === $request->user()->id && ! $message->bot_name && ! $message->call_id, 403);
         $message->update([...$request->validate(['body' => ['required', 'string', 'max:8000']]), 'edited_at' => now()]);
-        $this->syncMentions($message, $message->channel);
-        $this->broadcast($message, 'updated');
+        $this->chat->syncMentions($message, $message->channel);
+        $this->chat->broadcast($message, 'updated');
 
-        return response()->json($this->fresh($message));
+        return response()->json($this->chat->fresh($message, $request->user()));
     }
 
     public function destroy(Request $request, Message $message): JsonResponse
@@ -128,7 +114,7 @@ class ChatController extends Controller
         AttachmentController::purge($message);
         $message->update(['pinned_at' => null]);
         $message->delete();
-        $this->broadcast($message, 'deleted');
+        $this->chat->broadcast($message, 'deleted');
 
         return response()->json(['ok' => true]);
     }
@@ -136,24 +122,24 @@ class ChatController extends Controller
     public function react(Request $request, Message $message): JsonResponse
     {
         $this->authorize('post', $message->channel);
-        $key = [...$request->validate(['emoji' => ['required', Rule::in(self::EMOJI)]]), 'user_id' => $request->user()->id];
+        $key = [...$request->validate(['emoji' => ['required', new EmojiRule]]), 'user_id' => $request->user()->id];
 
         if (! $message->reactions()->where($key)->delete()) {
             $message->reactions()->firstOrCreate($key);
         }
 
-        $this->broadcast($message, 'updated');
+        $this->chat->broadcast($message, 'updated');
 
-        return response()->json($this->fresh($message));
+        return response()->json($this->chat->fresh($message, $request->user()));
     }
 
-    public function pin(Message $message): JsonResponse
+    public function pin(Request $request, Message $message): JsonResponse
     {
         $this->authorize('post', $message->channel);
         $message->update(['pinned_at' => $message->pinned_at ? null : now()]);
-        $this->broadcast($message, 'updated');
+        $this->chat->broadcast($message, 'updated');
 
-        return response()->json($this->fresh($message));
+        return response()->json($this->chat->fresh($message, $request->user()));
     }
 
     public function read(Request $request, Channel $channel): JsonResponse
@@ -165,26 +151,64 @@ class ChatController extends Controller
         return response()->json(['ok' => true]);
     }
 
+    public function readThread(Request $request, Message $message): JsonResponse
+    {
+        $this->authorize('view', $message->channel);
+        abort_if($message->parent_id, 404);
+        $this->chat->readThread($request->user(), $message->id, (int) $message->replies()->max('id'));
+
+        return response()->json(['ok' => true]);
+    }
+
+    /** This message and everything after it count as new again. */
+    public function unread(Request $request, Message $message): JsonResponse
+    {
+        $this->authorize('view', $message->channel);
+
+        if ($message->parent_id) {
+            $this->chat->readThread($request->user(), $message->parent_id, $message->id - 1);
+        } else {
+            DB::table('channel_user')->where(['channel_id' => $message->channel_id, 'user_id' => $request->user()->id])->update(['last_read_id' => $message->id - 1]);
+        }
+
+        return response()->json(['ok' => true]);
+    }
+
     public function search(Request $request): JsonResponse
     {
-        $q = $request->validate(['q' => ['required', 'string', 'min:2', 'max:100']])['q'];
+        $data = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'user_id' => ['nullable', 'integer'],
+            'channel_id' => ['nullable', 'integer'],
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date'],
+            'files' => ['nullable', 'boolean'],
+        ]);
         // Drop boolean-mode operators so input is always treated as plain words.
-        $terms = collect(preg_split('/[^\p{L}\p{N}_]+/u', $q, -1, PREG_SPLIT_NO_EMPTY))->map(fn ($w) => "+{$w}*")->implode(' ');
+        $terms = collect(preg_split('/[^\p{L}\p{N}_]+/u', $data['q'] ?? '', -1, PREG_SPLIT_NO_EMPTY))->map(fn ($w) => "+{$w}*")->implode(' ');
+        $filtered = $request->boolean('files') || array_filter([$data['user_id'] ?? null, $data['channel_id'] ?? null, $data['from'] ?? null, $data['to'] ?? null]);
 
-        if ($terms === '') {
+        if (($terms === '' || mb_strlen($data['q']) < 2) && ! $filtered) {
             return response()->json([]);
         }
 
         $user = $request->user();
-        $found = Message::with('user:id,name', 'channel.members:id,name')
+        $found = Message::with('user:id,name', 'channel.members:id,name', 'attachments:id,attachable_type,attachable_id,name')
             ->whereIn('channel_id', Channel::visibleTo($user)->select('id'))
-            ->whereFullText('body', $terms, ['mode' => 'boolean'])
+            ->when($terms !== '', fn ($q) => $q->where(fn ($w) => $w->whereFullText('body', $terms, ['mode' => 'boolean'])
+                ->orWhereIn('id', Attachment::where('attachable_type', Message::class)->where('name', 'like', '%'.addcslashes($data['q'], '%_\\').'%')->select('attachable_id'))))
+            ->when($data['user_id'] ?? null, fn ($q, $id) => $q->where('user_id', $id)->whereNull('bot_name'))
+            ->when($data['channel_id'] ?? null, fn ($q, $id) => $q->where('channel_id', $id))
+            ->when($data['from'] ?? null, fn ($q, $day) => $q->whereDate('created_at', '>=', $day))
+            ->when($data['to'] ?? null, fn ($q, $day) => $q->whereDate('created_at', '<=', $day))
+            ->when($request->boolean('files'), fn ($q) => $q->has('attachments'))
             ->latest('id')->limit(40)->get();
 
         return response()->json($found->map(fn (Message $m) => [
             ...$m->only('id', 'channel_id', 'parent_id', 'body', 'created_at'),
-            'user' => $m->user->name,
-            'channel' => $this->displayName($m->channel, $user),
+            'user' => $m->bot_name ?? $m->user->name,
+            'channel' => $this->chat->displayName($m->channel, $user),
+            'files' => $m->attachments->pluck('name'),
         ]));
     }
 
@@ -206,6 +230,48 @@ class ChatController extends Controller
         });
 
         return $this->done('Channel created.', "/office/chat/{$channel->id}");
+    }
+
+    public function updateChannel(Request $request, Channel $channel): RedirectResponse
+    {
+        $this->authorize('configure', $channel);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:60', 'regex:/^[a-z0-9][a-z0-9-]*$/', Rule::unique('channels')->ignore($channel)],
+            'topic' => ['nullable', 'string', 'max:255'],
+        ], ['name.regex' => 'Use lowercase letters, numbers and dashes.']);
+        $channel->update($data);
+
+        if ($channel->wasChanged('name')) {
+            $channel->post($request->user(), "Renamed this channel to #{$channel->name}");
+        }
+
+        return $this->done('Channel updated.');
+    }
+
+    /** Only an archived channel can go for good, so nobody loses a conversation with one click. */
+    public function destroyChannel(Channel $channel): RedirectResponse
+    {
+        $this->authorize('manage', $channel);
+        abort_unless($channel->archived_at, 422, 'Archive the channel first.');
+        $files = Attachment::where('attachable_type', Message::class)->whereIn('attachable_id', $channel->messages()->withTrashed()->select('id'));
+        $paths = $files->pluck('path')->all();
+        DB::transaction(function () use ($files, $channel) {
+            $files->delete();
+            $channel->delete();
+        });
+        Storage::disk('local')->delete($paths);
+
+        return $this->done('Channel deleted.', '/office/chat/browse');
+    }
+
+    /** How much this person wants to hear from the channel. */
+    public function settings(Request $request, Channel $channel): RedirectResponse
+    {
+        $this->authorize('view', $channel);
+        $data = $request->validate(['notify' => ['required', Rule::in(['all', 'mentions', 'nothing'])], 'muted' => ['required', 'boolean']]);
+        $channel->members()->updateExistingPivot($request->user()->id, $data);
+
+        return $this->done('Notifications for this conversation were changed.');
     }
 
     public function direct(Request $request): RedirectResponse
@@ -268,101 +334,25 @@ class ChatController extends Controller
         return $this->done('Task created from message.', $task->url());
     }
 
-    private function channelList(User $user): Collection
+    /** "/task Write the report @Ana One" typed in a conversation. */
+    public function task(Request $request, Channel $channel, TaskService $tasks): JsonResponse
     {
-        $unread = DB::table('messages')->join('channel_user as cu', fn ($j) => $j->on('cu.channel_id', 'messages.channel_id')->where('cu.user_id', $user->id))
-            ->whereColumn('messages.id', '>', 'cu.last_read_id')->where('messages.user_id', '!=', $user->id)->whereNull('messages.deleted_at')
-            ->groupBy('messages.channel_id')->selectRaw('messages.channel_id, count(*) as total')->pluck('total', 'channel_id');
+        $this->authorize('post', $channel);
+        $data = $request->validate(['title' => ['required', 'string', 'max:255'], 'project_id' => ['nullable', 'integer'], 'due_on' => ['nullable', 'date'], 'parent_id' => ['nullable', $this->rootIn($channel)]]);
+        $project = Project::find($data['project_id'] ?? $channel->project_id) ?? throw ValidationException::withMessages(['project_id' => 'Choose the project of this task.']);
+        $this->authorize('contribute', $project);
+        $user = $request->user();
+        $assignee = Mentions::in($data['title'], $project->members()->whereNull('deactivated_at')->get())->sortByDesc(fn (User $u) => mb_strlen($u->name))->first();
+        $title = trim(preg_replace('/\s+/', ' ', $assignee ? str_ireplace("@{$assignee->name}", '', $data['title']) : $data['title']));
 
-        return Channel::visibleTo($user)->whereNull('archived_at')->with('members:id,name')->orderBy('name')->get()->map(fn (Channel $c) => [
-            ...$c->only('id', 'type', 'project_id'),
-            'name' => $this->displayName($c, $user),
-            'joined' => $c->members->contains($user),
-            'unread' => (int) ($unread[$c->id] ?? 0),
-            'user_ids' => $c->type === 'dm' ? $c->members->pluck('id')->reject($user->id)->values() : [],
-        ])->values();
-    }
-
-    private function displayName(Channel $channel, User $user): string
-    {
-        return $channel->type === 'dm'
-            ? $channel->members->where('id', '!=', $user->id)->pluck('name')->join(', ')
-            : (string) $channel->name;
-    }
-
-    private function query(Channel $channel): mixed
-    {
-        return $channel->messages()->with('user:id,name', 'attachments', 'reactions.user:id,name')->withCount('replies')->withMax('replies', 'created_at');
-    }
-
-    private function history(Channel $channel, ?int $before, ?int $parent): Collection
-    {
-        return $this->query($channel)->where('parent_id', $parent)
-            ->when($before, fn ($q) => $q->where('id', '<', $before))
-            ->latest('id')->limit($parent ? 500 : self::PAGE)->get()->reverse()->values()->map($this->present(...));
-    }
-
-    private function fresh(Message $message): array
-    {
-        return $this->present($this->query($message->channel)->findOrFail($message->id));
-    }
-
-    private function present(Message $m): array
-    {
-        return [
-            ...$m->only('id', 'channel_id', 'parent_id', 'body', 'edited_at', 'pinned_at', 'created_at', 'replies_count', 'replies_max_created_at'),
-            'user' => $m->user->only('id', 'name'),
-            'attachments' => $m->attachments->map->only('id', 'name', 'mime', 'size'),
-            'reactions' => $m->reactions->groupBy('emoji')->map(fn ($r, $emoji) => [
-                'emoji' => $emoji, 'user_ids' => $r->pluck('user_id'), 'names' => $r->pluck('user.name'),
-            ])->values(),
-        ];
-    }
-
-    private function broadcast(Message $message, string $action): void
-    {
-        $ids = DB::table('channel_user')->where('channel_id', $message->channel_id)->pluck('user_id')->all();
-        broadcast(new ChannelActivity($message, $action, $ids));
-    }
-
-    /** Matches "@Full Name" against channel members; "@channel" reaches everyone. */
-    private function syncMentions(Message $message, Channel $channel): Collection
-    {
-        $body = mb_strtolower($message->body);
-
-        if (! str_contains($body, '@')) {
-            $message->mentioned()->detach();
-
-            return collect();
+        if ($title === '') {
+            throw ValidationException::withMessages(['title' => 'Write what has to be done.']);
         }
 
-        $all = (bool) preg_match('/@channel\b/', $body);
-        $people = $channel->members()->whereKeyNot($message->user_id)->get();
-        $people = $all ? $people : Mentions::in($body, $people);
-        $message->mentioned()->sync($people->pluck('id'));
+        $task = $tasks->create($project, ['title' => $title, 'assignee_id' => $assignee?->id, 'due_on' => $data['due_on'] ?? null], $user->id);
+        $message = $this->chat->send($channel, $user, 'New task: '.url($task->url()), isset($data['parent_id']) ? (int) $data['parent_id'] : null);
+        $task->update(['message_id' => $message->id]);
 
-        return $people->values();
-    }
-
-    private function notifyPeople(Message $message, Channel $channel, Collection $mentioned, User $from): void
-    {
-        $isDm = $channel->type === 'dm';
-        $targets = $isDm ? $channel->members()->whereNull('deactivated_at')->whereKeyNot($from->id)->get() : $mentioned->whereNull('deactivated_at');
-
-        // A thread reply also reaches whoever started the thread.
-        if (! $isDm && $message->parent_id && $message->parent->user_id !== $from->id) {
-            $targets = $targets->merge($channel->members()->whereNull('deactivated_at')->whereKey($message->parent->user_id)->get())->unique('id');
-        }
-
-        foreach ($targets as $person) {
-            // Email only people who are away, at most once per half hour per conversation.
-            $mail = ! Cache::has("seen:{$person->id}") && Cache::add("chat-mail:{$channel->id}:{$person->id}", true, now()->addMinutes(30));
-            $person->notify(new OfficeNotification(
-                $isDm ? "Message from {$from->name}" : "{$from->name} in #{$channel->name}",
-                mb_strimwidth($message->body ?: 'Sent a file', 0, 140, '…'),
-                "/office/chat/{$channel->id}",
-                $mail,
-            ));
-        }
+        return response()->json($this->chat->fresh($message, $user), 201);
     }
 }

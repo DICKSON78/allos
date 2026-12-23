@@ -24,4 +24,12 @@ class ChannelPolicy
             && $channel->project_id === null
             && ($channel->created_by === $user->id || $user->hasRole('Admin'));
     }
+
+    /** Name, topic and connected apps. In a project channel this belongs to whoever runs the project. */
+    public function configure(User $user, Channel $channel): bool
+    {
+        return $channel->project_id
+            ? $channel->hasMember($user) && $user->can('manage', $channel->project)
+            : $this->manage($user, $channel);
+    }
 }

@@ -10,7 +10,13 @@ export type ChatEvent = {
     user_id: number;
 };
 
-export type NotificationEvent = { title: string; body: string; url: string };
+export type NotificationEvent = {
+    title: string;
+    body: string;
+    url: string;
+    /** "Do not disturb" is on, so nothing pops up. */
+    quiet?: boolean;
+};
 
 let echo: Echo<'reverb'> | null = null;
 
@@ -34,12 +40,14 @@ type Listeners = {
     chat: (event: ChatEvent) => void;
     notification: (event: NotificationEvent) => void;
     reconnected: () => void;
+    status: () => void;
 };
 
 const listeners: { [K in keyof Listeners]: Set<Listeners[K]> } = {
     chat: new Set(),
     notification: new Set(),
     reconnected: new Set(),
+    status: new Set(),
 };
 
 export function useRealtime<K extends keyof Listeners>(
@@ -89,6 +97,7 @@ export function useOfficeConnection(userId: number): void {
             );
         connection
             .join('office')
+            .listen('.status', () => listeners.status.forEach((fn) => fn()))
             .here((people: { id: number }[]) =>
                 setOnline(people.map((p) => p.id)),
             )

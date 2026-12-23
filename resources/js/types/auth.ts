@@ -15,6 +15,15 @@ export type Auth = {
     can: string[];
     roles: string[];
     unread: number;
+    status: {
+        emoji: string | null;
+        text: string | null;
+        until: string | null;
+        quiet: boolean;
+        dnd_until: string | null;
+        quiet_from: string | null;
+        quiet_to: string | null;
+    } | null;
 };
 
 

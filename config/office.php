@@ -15,6 +15,13 @@ return [
     'currencies' => ['TZS', 'USD'],
     'max_upload_kb' => 20480,
 
+    // Calls go straight between browsers. STUN tells a browser its own public address.
+    // A TURN server carries the call when an office or phone network blocks direct connections.
+    'calls' => [
+        'stun' => env('STUN_URL', 'stun:stun.l.google.com:19302'),
+        'turn' => env('TURN_URL'), 'turn_username' => env('TURN_USERNAME'), 'turn_password' => env('TURN_PASSWORD'),
+    ],
+
     // Usual leave in mainland Tanzania, from the Employment and Labour Relations Act as amended in 2025.
     // Only the starting values: HR changes them on the Leave page.
     'leave' => [

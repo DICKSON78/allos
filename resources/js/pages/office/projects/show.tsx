@@ -5,6 +5,7 @@ import type { IconName } from '@/components/icon';
 import { FormDialog } from '@/components/office/form';
 import { MonthGrid, MonthNav } from '@/components/office/month';
 import { Board } from '@/components/office/project/board';
+import { ProjectChat } from '@/components/office/project/chat';
 import {
     choices,
     projectFields,
@@ -35,6 +36,7 @@ const views = {
     sprints: ['Sprints', 'Target'],
     timeline: ['Timeline', 'Path'],
     calendar: ['Calendar', 'CalendarBlank'],
+    chat: ['Chat', 'ChatsCircle'],
     files: ['Files', 'Paperclip'],
 } satisfies Record<string, [string, IconName]>;
 
@@ -121,14 +123,6 @@ export default function ProjectPage(props: ProjectProps) {
                     </>
                 }
             >
-                {project.channel && (
-                    <Link
-                        href={`/office/chat/${project.channel.id}`}
-                        className="btn-outline"
-                    >
-                        <Icon name="ChatsCircle" /> {t('Chat')}
-                    </Link>
-                )}
                 <a href={`${url}/export`} className="btn-outline">
                     <Icon name="DownloadSimple" size={16} />
                     CSV
@@ -281,6 +275,9 @@ export default function ProjectPage(props: ProjectProps) {
                         ]}
                     />
                 </>
+            )}
+            {view === 'chat' && project.channel && (
+                <ProjectChat channelId={project.channel.id} />
             )}
             {view === 'files' && <Files {...props} />}
         </>

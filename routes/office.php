@@ -8,8 +8,10 @@ use App\Http\Controllers\Office\AttendanceController;
 use App\Http\Controllers\Office\BillController;
 use App\Http\Controllers\Office\BudgetController;
 use App\Http\Controllers\Office\CalendarController;
+use App\Http\Controllers\Office\CallController;
 use App\Http\Controllers\Office\CandidateController;
 use App\Http\Controllers\Office\ChatController;
+use App\Http\Controllers\Office\ChatDeskController;
 use App\Http\Controllers\Office\ClientController;
 use App\Http\Controllers\Office\CreditNoteController;
 use App\Http\Controllers\Office\DashboardController;
@@ -115,6 +117,41 @@ Route::controller(TimeController::class)->group(function () {
     Route::post('timer/stop', 'stop');
 });
 // Chat. Access is checked by ChannelPolicy.
+Route::controller(ChatDeskController::class)->prefix('chat')->group(function () {
+    Route::get('threads', 'threads');
+    Route::get('mentions', 'mentions');
+    Route::get('saved', 'saved');
+    Route::get('drafts', 'drafts');
+    Route::get('browse', 'browse');
+    Route::post('messages/{message}/save', 'save');
+    Route::delete('messages/{message}/save', 'unsave');
+    Route::post('messages/{message}/done', 'finishSaved');
+    Route::post('{channel}/draft', 'draft')->whereNumber('channel');
+    Route::delete('drafts/{draft}', 'destroyDraft');
+    Route::post('{channel}/schedule', 'schedule')->whereNumber('channel')->middleware('throttle:chat');
+    Route::put('scheduled/{scheduled}', 'updateScheduled');
+    Route::post('scheduled/{scheduled}/send', 'sendScheduled');
+    Route::delete('scheduled/{scheduled}', 'destroyScheduled');
+    Route::put('status', 'status');
+    Route::put('quiet', 'quiet');
+    Route::get('groups', 'groups');
+    Route::middleware('can:office.manage')->group(function () {
+        Route::post('groups', 'storeGroup');
+        Route::put('groups/{group}', 'updateGroup');
+        Route::delete('groups/{group}', 'destroyGroup');
+    });
+    Route::get('apps', 'apps');
+    Route::post('apps', 'storeApp');
+    Route::put('apps/{webhook}', 'updateApp');
+    Route::post('apps/{webhook}/renew', 'renewApp');
+    Route::delete('apps/{webhook}', 'destroyApp');
+});
+Route::controller(CallController::class)->prefix('chat')->group(function () {
+    Route::post('{channel}/call', 'start')->whereNumber('channel')->middleware('throttle:chat');
+    Route::post('calls/{call}/join', 'join');
+    Route::post('calls/{call}/alive', 'alive');
+    Route::post('calls/{call}/leave', 'leave');
+});
 Route::controller(ChatController::class)->prefix('chat')->group(function () {
     Route::get('/', 'index');
     Route::get('search', 'search');
@@ -126,14 +163,23 @@ Route::controller(ChatController::class)->prefix('chat')->group(function () {
     Route::post('messages/{message}/react', 'react')->middleware('throttle:chat');
     Route::post('messages/{message}/pin', 'pin');
     Route::post('messages/{message}/task', 'toTask');
-    Route::get('{channel}', 'show')->whereNumber('channel');
-    Route::get('{channel}/messages', 'messages');
-    Route::post('{channel}/messages', 'store')->middleware('throttle:chat');
-    Route::post('{channel}/read', 'read');
-    Route::post('{channel}/join', 'join');
-    Route::post('{channel}/leave', 'leave');
-    Route::put('{channel}/members', 'updateMembers');
-    Route::post('{channel}/archive', 'archive');
+    Route::post('messages/{message}/read', 'readThread');
+    Route::post('messages/{message}/unread', 'unread');
+    Route::prefix('{channel}')->whereNumber('channel')->group(function () {
+        Route::get('/', 'show');
+        Route::put('/', 'updateChannel');
+        Route::delete('/', 'destroyChannel');
+        Route::get('open', 'open');
+        Route::put('settings', 'settings');
+        Route::get('messages', 'messages');
+        Route::post('messages', 'store')->middleware('throttle:chat');
+        Route::post('task', 'task')->middleware('throttle:chat');
+        Route::post('read', 'read');
+        Route::post('join', 'join');
+        Route::post('leave', 'leave');
+        Route::put('members', 'updateMembers');
+        Route::post('archive', 'archive');
+    });
 });
 
 // People

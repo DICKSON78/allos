@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\WebhookController;
 use App\Http\Middleware\EnsureActive;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
@@ -14,8 +15,11 @@ return Application::configure(basePath: dirname(__DIR__))
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
-        then: fn () => Route::middleware(['web', 'auth', 'active'])
-            ->prefix('office')->name('office.')->group(__DIR__.'/../routes/office.php'),
+        then: function () {
+            Route::middleware(['web', 'auth', 'active'])->prefix('office')->name('office.')->group(__DIR__.'/../routes/office.php');
+            // Other apps post here with the secret in the address, without a session.
+            Route::post('hooks/{token}', WebhookController::class)->middleware('throttle:hooks');
+        },
     )
     ->withBroadcasting(__DIR__.'/../routes/channels.php', ['middleware' => ['web', 'auth', 'active']])
     ->withMiddleware(function (Middleware $middleware): void {

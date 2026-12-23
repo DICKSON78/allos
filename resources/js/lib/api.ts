@@ -1,7 +1,7 @@
 /** Small JSON client for the chat, which updates without a page visit. */
 export async function api<T>(
     url: string,
-    method: 'GET' | 'POST' | 'PATCH' | 'DELETE' = 'GET',
+    method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' = 'GET',
     body?: FormData | Record<string, unknown>,
 ): Promise<T> {
     const token = document.cookie
@@ -18,6 +18,8 @@ export async function api<T>(
             ...(token ? { 'X-XSRF-TOKEN': decodeURIComponent(token) } : {}),
             ...(body && !isForm ? { 'Content-Type': 'application/json' } : {}),
         },
+        // Lets a last request finish while the page is closing.
+        keepalive: method !== 'GET' && !isForm,
         body: isForm ? body : body ? JSON.stringify(body) : undefined,
     });
 

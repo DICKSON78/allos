@@ -42,6 +42,11 @@ class Message extends Model
         return $this->hasMany(Reaction::class);
     }
 
+    public function call(): BelongsTo
+    {
+        return $this->belongsTo(Call::class);
+    }
+
     public function mentioned(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'mentions');

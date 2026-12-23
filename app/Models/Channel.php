@@ -24,7 +24,7 @@ class Channel extends Model
 
     public function members(): BelongsToMany
     {
-        return $this->belongsToMany(User::class)->withPivot('last_read_id')->withTimestamps();
+        return $this->belongsToMany(User::class)->withPivot('last_read_id', 'notify', 'muted')->withTimestamps();
     }
 
     public function messages(): HasMany

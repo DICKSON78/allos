@@ -17,6 +17,7 @@ use App\Models\LeaveRequest;
 use App\Models\Message;
 use App\Models\Project;
 use App\Models\PurchaseRequest;
+use App\Models\ScheduledMessage;
 use App\Models\Task;
 use App\Models\User;
 
@@ -31,6 +32,7 @@ class AttachmentPolicy
             $parent instanceof Task => $user->can('view', $parent->project),
             $parent instanceof Project => $user->can('view', $parent),
             $parent instanceof Message => $user->can('view', $parent->channel),
+            $parent instanceof ScheduledMessage => $parent->user_id === $user->id,
             $parent instanceof Document => Folder::visibleTo($user)->whereKey($parent->folder_id)->exists(),
             $parent instanceof Expense, $parent instanceof PurchaseRequest => $parent->user_id === $user->id
                 || $user->can('spending.approve') || $user->can('finance.manage'),
