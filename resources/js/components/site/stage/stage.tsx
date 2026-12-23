@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 import { Container, Infinity, Room } from '@/components/site/ui';
-import { calm } from '@/lib/calm';
 import { onScroll } from '@/lib/on-scroll';
 import { cn } from '@/lib/utils';
 import type { Engine, Place } from './engine';
@@ -50,7 +49,7 @@ function Picture({ wide, narrow, progress, leaves, high }: { wide: Place[]; narr
                 canvas = document.createElement('canvas');
                 canvas.className = 'block size-full';
                 holder.append(canvas);
-                engine = createEngine(canvas, places.current, calm(), () => setState('ready'));
+                engine = createEngine(canvas, places.current, () => setState('ready'));
                 engine.go(read.current());
                 play();
             } catch {
@@ -143,10 +142,6 @@ function Pinned({ acts }: { acts: Act[] }) {
     };
 
     useEffect(() => {
-        if (calm()) {
-            return;
-        }
-
         // The words of an act fade while the blocks move, so they never fight each other.
         const fade = () => {
             const now = progress();

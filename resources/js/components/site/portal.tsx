@@ -5,7 +5,6 @@ import { Icon } from '@/components/icon';
 import { Film } from '@/components/site/film';
 import { Room } from '@/components/site/ui';
 import { Words } from '@/components/site/words';
-import { calm } from '@/lib/calm';
 import { onScroll } from '@/lib/on-scroll';
 import { cn } from '@/lib/utils';
 
@@ -46,12 +45,6 @@ export function Portal({ film, title, accent, children }: { film: string; title:
 
     useEffect(() => {
         const section = box.current!;
-
-        if (calm()) {
-            section.dataset.dark = '';
-
-            return () => void delete section.dataset.dark;
-        }
 
         const watch = new IntersectionObserver(([e]) => e.isIntersecting && section.setAttribute('data-writing', ''), { threshold: 0, rootMargin: '0px 0px -55% 0px' });
         watch.observe(section);
@@ -101,7 +94,7 @@ export function Portal({ film, title, accent, children }: { film: string; title:
         <section ref={box} data-own-motion className="relative text-white">
             <div className="sticky top-0 h-lvh overflow-hidden">
                 <Room />
-                <div className="absolute inset-0 perspective-[1500px] calm:hidden">
+                <div className="absolute inset-0 perspective-[1500px]">
                     <h2 ref={head} className="absolute inset-x-5 top-[max(6.5rem,13vh)] text-center text-[2.6rem] text-balance leading-[1.02] font-bold tracking-[-0.035em] text-brand sm:text-6xl lg:text-[min(5vw,10.5vh)]">
                         <Words accent={accent}>{title}</Words>
                     </h2>
@@ -166,13 +159,13 @@ export function Portal({ film, title, accent, children }: { film: string; title:
                         </div>
                     </div>
                 </div>
-                <div ref={beyond} className="absolute inset-0 bg-navy opacity-0 calm:opacity-100">
+                <div ref={beyond} className="absolute inset-0 bg-navy opacity-0">
                     <Film name={film} />
                     <div className="absolute inset-0 bg-navy/50" />
                 </div>
             </div>
             <div className="relative -mt-[100lvh]">
-                <div className="h-[250lvh] calm:hidden" />
+                <div className="h-[250lvh]" />
                 {children}
             </div>
         </section>

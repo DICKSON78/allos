@@ -2,11 +2,9 @@ import { createInertiaApp } from '@inertiajs/react';
 import { Suspense } from 'react';
 import { Toaster } from '@/components/ui/sonner';
 import { AuthLayout, OfficeLayout, SettingsLayout, SiteLayout } from '@/layouts';
-import { markCalm } from '@/lib/calm';
 import { watchErrors } from '@/lib/errors';
 
 watchErrors();
-markCalm();
 
 const appName = import.meta.env.VITE_APP_NAME || 'Allos';
 

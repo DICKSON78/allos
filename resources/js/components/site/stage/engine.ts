@@ -66,7 +66,7 @@ const giveBack = () => {
 };
 
 /** Draws a crowd of blocks that rebuilds itself from one shape into the next. */
-export function createEngine(canvas: HTMLCanvasElement, places: { wide: Place[]; narrow: Place[] }, still: boolean, onReady: () => void): Engine {
+export function createEngine(canvas: HTMLCanvasElement, places: { wide: Place[]; narrow: Place[] }, onReady: () => void): Engine {
     const small = window.innerWidth < 1024;
     const count = small ? 1300 : 2600;
     const copy = small ? canvas.getContext('2d') : null;
@@ -127,8 +127,8 @@ export function createEngine(canvas: HTMLCanvasElement, places: { wide: Place[];
     let progress = 0;
     let floor = 0;
     let further = 1;
-    let opening = still ? 1 : 0;
-    let time = still ? 4 : 0;
+    let opening = 0;
+    let time = 0;
     let last = 0;
     let frame = 0;
     let slow = 0;
@@ -152,7 +152,7 @@ export function createEngine(canvas: HTMLCanvasElement, places: { wide: Place[];
 
         for (const turn of [-1, -0.5, 0, 0.5, 1]) {
             at.set(...v.at);
-            from.set(...v.from).sub(at).setLength(distance).applyAxisAngle(camera.up, still ? 0 : v.swing * 1.7 * turn);
+            from.set(...v.from).sub(at).setLength(distance).applyAxisAngle(camera.up, v.swing * 1.7 * turn);
             camera.position.copy(at).add(from);
             camera.lookAt(at);
             camera.updateMatrixWorld();
@@ -279,7 +279,7 @@ export function createEngine(canvas: HTMLCanvasElement, places: { wide: Place[];
         const need = Math.max(mix(v.width, w.width, step) / share / (tan * camera.aspect), mix(v.height, w.height, step) / (width < 1024 ? 0.74 : 0.8) / tan);
         const distance = Math.max(need, 8.5) * (width < 1024 ? further : 1) * (1 + 0.5 * (1 - smooth(opening))) * (1 + 0.12 * Math.sin(Math.PI * step));
         const swing = mix(v.swing, w.swing, step) * Math.sin(time * 0.42) * 1.7 + (width < 1024 ? 0 : pointer.x * 0.3) + (p - index) * 0.25 - (step > 0.5 ? 0.25 : 0) * step;
-        from.sub(at).setLength(distance).applyAxisAngle(camera.up, still ? 0 : swing);
+        from.sub(at).setLength(distance).applyAxisAngle(camera.up, swing);
         from.y += width < 1024 ? 0 : pointer.y * 1.1;
         camera.position.copy(at).add(from);
         camera.lookAt(at);
@@ -374,18 +374,13 @@ export function createEngine(canvas: HTMLCanvasElement, places: { wide: Place[];
         camera.updateProjectionMatrix();
         further = 1;
         width < 1024 && measure();
-        (still || !playing) && draw();
+        !playing && draw();
     });
     resize.observe(canvas.parentElement!);
 
     return {
         go(value) {
             target = value;
-
-            if (still) {
-                progress = Math.round(value);
-                draw();
-            }
         },
         point(x, y) {
             pointer.tx = x;
@@ -399,7 +394,7 @@ export function createEngine(canvas: HTMLCanvasElement, places: { wide: Place[];
             away.goal = value;
         },
         play(on) {
-            if (still || on === playing) {
+            if (on === playing) {
                 return;
             }
 

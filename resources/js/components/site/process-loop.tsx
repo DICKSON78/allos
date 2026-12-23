@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { StepScene } from '@/components/site/step-scenes';
 import { steps } from '@/data/site';
-import { calm } from '@/lib/calm';
 import { cn } from '@/lib/utils';
 
 /** The infinity sign of the Allos logo, drawn from Discovery so that each step lies further along it. */
@@ -54,7 +53,7 @@ export function ProcessLoop() {
                             strokeLinecap="round"
                             className="process-road"
                         />
-                        <circle key={`walker-${turn}`} r="3.4" fill="#fff" stroke="#2c3892" strokeWidth="2.4" style={{ ...way, offsetPath: `path('${loop}')` }} className="road-walker calm:hidden" />
+                        <circle key={`walker-${turn}`} r="3.4" fill="#fff" stroke="#2c3892" strokeWidth="2.4" style={{ ...way, offsetPath: `path('${loop}')` }} className="road-walker" />
                     </svg>
                     {steps.map((s, i) => {
                         const { x, y } = places[i];
@@ -100,7 +99,7 @@ export function ProcessLoop() {
                 </div>
             </div>
             {/* All steps lie on each other, so that the page keeps its height when they change */}
-            <div aria-live={calm() ? 'polite' : 'off'} className="grid">
+            <div className="grid">
                 {steps.map((step, i) => (
                     <div key={step.title} className={cn('col-start-1 row-start-1 transition duration-500', i === active ? 'delay-150' : 'invisible translate-y-4 opacity-0')}>
                         <h3 className="text-3xl font-bold text-brand">{step.title}</h3>

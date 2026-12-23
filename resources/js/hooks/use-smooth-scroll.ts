@@ -1,16 +1,11 @@
 import { router } from '@inertiajs/react';
 import Lenis from 'lenis';
 import { useEffect } from 'react';
-import { calm } from '@/lib/calm';
 
 /** The page glides instead of jumping from one turn of the wheel to the next, and buttons lean towards the mouse. */
 export function useSmoothScroll() {
     useEffect(() => {
-        if (calm()) {
-            return;
-        }
-
-        const lenis = new Lenis({ autoRaf: true, lerp: 0.085, wheelMultiplier: 1.05, anchors: { offset: -90 } });
+        const lenis = new Lenis({ autoRaf: true, lerp: 0.085, wheelMultiplier: 1.05, anchors: { offset: -90 }, respectReducedMotion: false });
         const settle = router.on('navigate', () => {
             lenis.resize();
             lenis.scrollTo(window.scrollY, { immediate: true, force: true });

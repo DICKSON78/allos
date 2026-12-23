@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react';
-import { calm } from '@/lib/calm';
 import { cn } from '@/lib/utils';
 
 /** Very large words that walk across the page, faster and leaning when somebody scrolls. */
@@ -7,10 +6,6 @@ export function Drift({ rows }: { rows: { words: string[]; className?: string }[
     const box = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        if (calm()) {
-            return;
-        }
-
         const lines = [...box.current!.children] as HTMLElement[];
         const at = lines.map(() => 0);
         let halves = lines.map((l) => l.scrollWidth / 2);

@@ -6,7 +6,6 @@ import type { ReactNode } from 'react';
 import { ButtonLink, Container, Infinity } from '@/components/site/ui';
 import { industries, services, solutions } from '@/data/site';
 import { useCompany } from '@/hooks/use-company';
-import { MotionInvite, MotionSwitch } from '@/components/site/motion-choice';
 import { useEntrances } from '@/hooks/use-entrances';
 import { useSmoothScroll } from '@/hooks/use-smooth-scroll';
 import { onScroll } from '@/lib/on-scroll';
@@ -291,7 +290,6 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
                             © {new Date().getFullYear()} {company.name}. All
                             Rights Reserved.
                         </p>
-                        <MotionSwitch />
                         <p className="flex items-center gap-2 font-bold text-white">
                             <Infinity
                                 className="w-5 text-cyan-brand"
@@ -302,7 +300,6 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
                     </div>
                 </Container>
             </footer>
-            <MotionInvite />
         </div>
     );
 }

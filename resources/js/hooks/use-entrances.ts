@@ -1,15 +1,10 @@
 import { useEffect } from 'react';
-import { calm } from '@/lib/calm';
 
 const parts = 'main h2, main h2 + p, main article, main li, main dl > div, main form, main h3, main p, footer .grid > div';
 
 /** What lies below the first screen comes in when somebody reaches it, one after the other. Without this script everything is simply there. */
 export function useEntrances(path: string) {
     useEffect(() => {
-        if (calm()) {
-            return;
-        }
-
         const all = [...document.querySelectorAll<HTMLElement>(parts)].filter((el) => !el.closest('[data-own-motion], [aria-hidden=true], nav') && !el.querySelector('[data-words]') && el.getBoundingClientRect().top > window.innerHeight);
         // Only the outer one of two that lie in each other.
         const chosen: HTMLElement[] = [];

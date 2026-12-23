@@ -1,20 +1,19 @@
 import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { Room } from '@/components/site/ui';
-import { calm } from '@/lib/calm';
 import { onScroll } from '@/lib/on-scroll';
 import { cn } from '@/lib/utils';
 
 const thrifty = () => !!(navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection?.saveData;
 
-/** A silent film behind the words. It downloads when it comes near, plays only while somebody sees it, and stays a picture for people who want less motion or less data. */
+/** A silent film behind the words. It downloads when it comes near, plays only while somebody sees it, and stays a picture for people who save data. */
 export function Film({ name, className }: { name: string; className?: string }) {
     const ref = useRef<HTMLVideoElement>(null);
 
     useEffect(() => {
         const video = ref.current!;
 
-        if (calm() || thrifty()) {
+        if (thrifty()) {
             return;
         }
 
@@ -42,10 +41,6 @@ export function FilmBand({ name, children, className }: { name: string; children
     const plate = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        if (calm()) {
-            return;
-        }
-
         const draw = () => {
             const top = plate.current!.getBoundingClientRect().top;
             const k = Math.min(1, Math.max(0, (top / window.innerHeight - 0.12) / 0.75));
