@@ -12,6 +12,7 @@ permissions:
 jobs:
   ci:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - name: Checkout code
@@ -31,8 +32,23 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Setup pnpm
+        # The version comes from "packageManager" in package.json.
+        run: npm install --global "$(node -p "require('./package.json').packageManager")"
+
+      - name: Start the database
+        # The same settings as scripts/db.sh, so that the search in chat works on short words.
+        run: |
+          docker run -d --name db -p 127.0.0.1:3307:3306 -e MARIADB_ALLOW_EMPTY_ROOT_PASSWORD=1 mariadb:10.11 \
+            --innodb-ft-min-token-size=2 --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+          for _ in $(seq 60); do docker exec db mariadb -h127.0.0.1 -uroot -e 'SELECT 1' >/dev/null 2>&1 && break; sleep 1; done
+          docker exec db mariadb -h127.0.0.1 -uroot -e "CREATE DATABASE allos; CREATE USER 'allos'@'%' IDENTIFIED BY 'allos-local'; GRANT ALL ON \`allos%\`.* TO 'allos'@'%';"
+
       - name: Setup Application
         run: composer setup
+
+      - name: Look for known security problems
+        run: composer audit && pnpm audit --prod --audit-level high
 
       - name: Run CI Checks
         run: composer ci:check

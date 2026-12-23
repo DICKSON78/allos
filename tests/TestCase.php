@@ -5,7 +5,11 @@ namespace Tests;
 use App\Models\Project;
 use App\Models\User;
 use Database\Seeders\OfficeSeeder;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Laravel\Fortify\Features;
 use Spatie\Permission\Models\Role;
 
@@ -13,6 +17,31 @@ abstract class TestCase extends BaseTestCase
 {
     /** What the signature pad sends. */
     protected const SIGNATURE = '[[40,100,60,80,90,120,130,70,180,110,220,90,260,130,300,100]]';
+
+    private static ?bool $marked = null;
+
+    /** Building every table takes most of the time, so a test database is used again until a migration changes. */
+    public function createApplication(): Application
+    {
+        $app = parent::createApplication();
+
+        if (self::$marked !== true) {
+            $version = hash('xxh128', implode('', array_map(fn ($f) => $f.md5_file($f), glob(database_path('migrations/*.php')) ?: [])));
+
+            if (RefreshDatabaseState::$migrated) {
+                // Built by this run: remember which migrations it has.
+                Schema::create('test_schema', fn ($t) => $t->string('version'));
+                DB::table('test_schema')->insert(['version' => $version]);
+                self::$marked = true;
+            } elseif (self::$marked === null && Schema::hasTable('test_schema') && DB::table('test_schema')->value('version') === $version && ! DB::table('users')->exists() && ! DB::table('roles')->exists()) {
+                RefreshDatabaseState::$migrated = self::$marked = true;
+            } else {
+                self::$marked = false;
+            }
+        }
+
+        return $app;
+    }
 
     protected function skipUnlessFortifyHas(string $feature, ?string $message = null): void
     {

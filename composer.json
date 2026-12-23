@@ -61,8 +61,15 @@
             "pint --parallel --test"
         ],
         "test": [
-            "@php artisan config:clear --ansi",
-            "@php artisan test"
+            "Composer\\Config::disableProcessTimeout",
+            "scripts/test.sh"
+        ],
+        "ci:check": [
+            "Composer\\Config::disableProcessTimeout",
+            "@lint:check",
+            "pnpm lint",
+            "pnpm types:check",
+            "scripts/test.sh"
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
