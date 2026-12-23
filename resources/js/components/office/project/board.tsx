@@ -17,6 +17,7 @@ import type { ReactNode } from 'react';
 import { Icon } from '@/components/icon';
 import { taskStatuses } from '@/components/office/project/fields';
 import { LabelChips } from '@/components/office/project/parts';
+import { Tick } from '@/components/office/project/tick';
 import { Avatar, Status, showErrors } from '@/components/office/ui';
 import { formatDate, isoDate } from '@/lib/format';
 import { label, t } from '@/lib/i18n';
@@ -173,7 +174,7 @@ function DraggableCard({
                 drop.isOver && !drag.isDragging && 'pt-3',
             )}
         >
-            <Card task={task} projectKey={projectKey} />
+            <Card task={task} projectKey={projectKey} editable={!disabled} />
         </div>
     );
 }
@@ -182,9 +183,11 @@ function Card({
     task,
     projectKey,
     lifted,
+    editable = true,
 }: {
     task: Task;
     projectKey: string;
+    editable?: boolean;
     lifted?: boolean;
 }) {
     const waits = task.blockers?.some((b) => b.status !== 'done');
@@ -198,17 +201,22 @@ function Card({
                 lifted && 'rotate-2 shadow-xl',
             )}
         >
-            <p className="mb-1 truncate text-xs text-(--o-muted)">
-                {projectKey}-{task.number}
-                {task.parent && ` · ${task.parent.title}`}
-            </p>
-            <Link
-                href={`/office/tasks/${task.id}`}
-                draggable={false}
-                className="font-medium hover:text-(--o-primary)"
-            >
-                {task.title}
-            </Link>
+            <div className="flex items-start gap-2.5">
+                <div className="min-w-0 flex-1">
+                    <p className="mb-1 truncate text-xs text-(--o-muted)">
+                        {projectKey}-{task.number}
+                        {task.parent && ` · ${task.parent.title}`}
+                    </p>
+                    <Link
+                        href={`/office/tasks/${task.id}`}
+                        draggable={false}
+                        className="font-medium hover:text-(--o-primary)"
+                    >
+                        {task.title}
+                    </Link>
+                </div>
+                <Tick task={task} disabled={!editable} />
+            </div>
             <LabelChips labels={task.labels} className="mt-2" />
             <div className="mt-3 flex flex-wrap items-center gap-2.5 text-xs text-(--o-muted)">
                 {task.kind !== 'task' && <Status value={task.kind} />}

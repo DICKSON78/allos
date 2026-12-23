@@ -2,6 +2,7 @@ import { Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import { choices, priorities, taskStatuses } from '@/components/office/project/fields';
 import { LabelChips, hours } from '@/components/office/project/parts';
+import { Tick } from '@/components/office/project/tick';
 import type { ProjectProps } from '@/components/office/project/types';
 import { DataTable, Modal, Status, showErrors } from '@/components/office/ui';
 import { formatDate, isoDate } from '@/lib/format';
@@ -157,6 +158,11 @@ export function TaskList({
                               },
                           ]
                         : []),
+                    {
+                        label: 'Done',
+                        className: 'w-12',
+                        cell: (x) => <Tick task={x} disabled={!canContribute} />,
+                    },
                     {
                         label: 'Task',
                         cell: (x) => (

@@ -5,6 +5,7 @@ import { FormDialog } from '@/components/office/form';
 import { taskFields, taskStatuses } from '@/components/office/project/fields';
 import { ActivityFeed } from '@/components/office/project/overview';
 import { LabelChips, hours } from '@/components/office/project/parts';
+import { Tick, setTaskStatus } from '@/components/office/project/tick';
 import { TimeDialog } from '@/components/office/project/time-dialog';
 import {
     ActionButton,
@@ -136,6 +137,36 @@ export default function TaskPage({
                 {canContribute && (
                     <button
                         type="button"
+                        className={
+                            task.status === 'done'
+                                ? 'btn-outline'
+                                : 'btn-primary'
+                        }
+                        onClick={() =>
+                            setTaskStatus(
+                                task.id,
+                                task.status === 'done' ? 'in_progress' : 'done',
+                            )
+                        }
+                    >
+                        <Icon
+                            name={
+                                task.status === 'done'
+                                    ? 'ArrowUUpLeft'
+                                    : 'Check'
+                            }
+                            size={16}
+                        />
+                        {t(
+                            task.status === 'done'
+                                ? 'Open it again'
+                                : 'Mark as finished',
+                        )}
+                    </button>
+                )}
+                {canContribute && (
+                    <button
+                        type="button"
                         className={running ? 'btn-danger' : 'btn-outline'}
                         onClick={() =>
                             router.post(
@@ -231,6 +262,7 @@ export default function TaskPage({
                         >
                             <TaskLinks
                                 items={task.subtasks}
+                                tickable={canContribute}
                                 projectKey={task.project.key}
                             />
                         </Panel>
@@ -598,8 +630,10 @@ export default function TaskPage({
 function TaskLinks({
     items,
     projectKey,
+    tickable,
 }: {
     items: (TaskLink & { assignee?: Person | null })[];
+    tickable?: boolean;
     projectKey: string;
 }) {
     return items.length === 0 ? (
@@ -608,6 +642,7 @@ function TaskLinks({
         <ul className="divide-y divide-(--o-border)">
             {items.map((x) => (
                 <li key={x.id} className="flex items-center gap-3 py-2">
+                    {tickable && <Tick task={x} size={20} />}
                     <Link
                         href={`/office/tasks/${x.id}`}
                         className="min-w-0 flex-1 hover:text-(--o-primary)"

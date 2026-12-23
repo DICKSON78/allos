@@ -14,6 +14,7 @@ import {
 } from '@/components/office/project/fields';
 import { TaskList } from '@/components/office/project/list';
 import { Overview } from '@/components/office/project/overview';
+import { PaceBar } from '@/components/office/project/pace';
 import { Sprints } from '@/components/office/project/sprints';
 import { Timeline } from '@/components/office/project/timeline';
 import type { ProjectProps } from '@/components/office/project/types';
@@ -51,6 +52,7 @@ const noFilter = {
 };
 
 export default function ProjectPage(props: ProjectProps) {
+    const { user } = usePage().props.auth;
     const { project, tasks, milestones, sprints, canManage, canContribute } =
         props;
     const url = `/office/projects/${project.id}`;
@@ -178,6 +180,8 @@ export default function ProjectPage(props: ProjectProps) {
                 )}
             </PageHeader>
 
+            {!project.is_template && <PaceBar pace={props.pace} />}
+
             <Tabs<View>
                 name={t('Project views')}
                 className="mb-5"
@@ -202,6 +206,24 @@ export default function ProjectPage(props: ProjectProps) {
                             setFilter({ ...filter, text: e.target.value })
                         }
                     />
+                    {tasks.some((x) => x.assignee_id === user.id) && (
+                        <button
+                            type="button"
+                            className="tab"
+                            aria-pressed={filter.assignee === String(user.id)}
+                            onClick={() =>
+                                setFilter({
+                                    ...filter,
+                                    assignee:
+                                        filter.assignee === String(user.id)
+                                            ? ''
+                                            : String(user.id),
+                                })
+                            }
+                        >
+                            <Icon name="User" size={14} /> {t('Only mine')}
+                        </button>
+                    )}
                     {select(
                         'assignee',
                         'Everybody',
@@ -228,7 +250,15 @@ export default function ProjectPage(props: ProjectProps) {
                 </div>
             )}
 
-            {view === 'overview' && <Overview {...props} />}
+            {view === 'overview' && (
+                <Overview
+                    {...props}
+                    onPerson={(id) => {
+                        setFilter({ ...noFilter, assignee: id });
+                        open('list');
+                    }}
+                />
+            )}
             {view === 'board' && (
                 <Board
                     tasks={shown}

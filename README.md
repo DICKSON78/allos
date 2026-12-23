@@ -39,7 +39,7 @@ All use the password `password`. They are created only when `APP_ENV=local`.
 | Module | Contents |
 | --- | --- |
 | Chat | Channels, direct messages, threads, mentions and groups (`@developers`, `@here`), formatting, any emoji, files by paste or drop, drafts, messages sent later, saved messages and reminders, status and do not disturb, search with filters, `/task`, voice and video calls with screen sharing, messages from other apps (GitHub or any webhook), notifications on phones and computers, installable as an app |
-| Projects | Board, list, timeline, sprints, subtasks, dependencies, risks, budget, time tracking, workload, templates |
+| Projects | Tasks to tick off from My tasks, the board or the list, a line on every project that says whether the work moves, is behind or stands still, progress of each person, board, list, timeline, sprints, subtasks, dependencies, risks, budget, time tracking, workload, templates |
 | Employees | Employee files, contracts to sign, performance reviews, joining and leaving lists, departments, invitations, import from CSV |
 | Attendance | Signed check-in and check-out, shifts, public holidays, corrections, signed monthly timesheets |
 | Leave and overtime | Requests, approval, balances, days carried over |

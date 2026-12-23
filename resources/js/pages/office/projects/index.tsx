@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { Icon } from '@/components/icon';
 import { FormDialog } from '@/components/office/form';
 import { projectFields } from '@/components/office/project/fields';
+import { percent } from '@/components/office/project/pace';
+import type { Pace } from '@/components/office/project/pace';
 import { ProjectNav, Progress } from '@/components/office/project/parts';
 import { Empty, PageHeader, Status } from '@/components/office/ui';
 import { formatDate } from '@/lib/format';
@@ -23,6 +25,7 @@ type Project = {
     late_count: number;
     health: string | null;
     is_template: boolean;
+    pace: Pace;
 };
 
 export default function Projects({
@@ -137,7 +140,15 @@ export default function Projects({
                                     {p.health && <Status value={p.health} />}
                                 </span>
                             </div>
-                            <div className="mt-5">
+                            {p.pace.state && !p.is_template && (
+                                <p className="mt-4 flex flex-wrap items-center gap-2 text-xs">
+                                    <Status value={p.pace.state} />
+                                    <span className="text-(--o-muted)">
+                                        {t(p.pace.reason ?? '')}
+                                    </span>
+                                </p>
+                            )}
+                            <div className="mt-4">
                                 <Progress
                                     done={p.done_count}
                                     all={p.tasks_count}
@@ -145,6 +156,7 @@ export default function Projects({
                             </div>
                             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-(--o-muted)">
                                 <span>
+                                    {percent(p.done_count, p.tasks_count)}% ·{' '}
                                     {t(':done of :all tasks done', {
                                         done: p.done_count,
                                         all: p.tasks_count,

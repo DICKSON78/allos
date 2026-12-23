@@ -1,3 +1,4 @@
+import type { Pace } from '@/components/office/project/pace';
 import type {
     Attachment,
     Label,
@@ -44,6 +45,7 @@ export type ProjectProps = {
         })[];
         channel: { id: number; name: string } | null;
     };
+    pace: Pace;
     tasks: Task[];
     milestones: Milestone[];
     sprints: Sprint[];

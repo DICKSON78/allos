@@ -96,6 +96,7 @@ Route::controller(TaskController::class)->group(function () {
     Route::get('tasks/{task}', 'show');
     Route::put('tasks/{task}', 'update');
     Route::post('tasks/{task}/move', 'move');
+    Route::put('tasks/{task}/status', 'status');
     Route::delete('tasks/{task}', 'destroy');
     Route::post('tasks/{task}/watch', 'watch');
     Route::post('tasks/{task}/comments', 'comment');

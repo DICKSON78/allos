@@ -27,15 +27,26 @@ class TaskController extends Controller
         $user = $request->user();
         $view = in_array($request->query('view'), ['created', 'following'], true) ? $request->query('view') : 'assigned';
 
+        $current = fn ($q) => $q->visibleTo($user)->where('status', '!=', 'archived')->where('is_template', false);
+        $tasks = Task::with('project', 'assignee:id,name', 'checklist:id,task_id,title,done', 'blockers:id,number,title,status')
+            ->whereHas('project', $current)
+            ->when($view === 'assigned', fn ($q) => $q->where('assignee_id', $user->id))
+            ->when($view === 'created', fn ($q) => $q->where('creator_id', $user->id))
+            ->when($view === 'following', fn ($q) => $q->whereHas('watchers', fn ($w) => $w->whereKey($user->id)))
+            ->where(fn ($q) => $q->where('status', '!=', 'done')->orWhere('completed_at', '>=', now()->subWeek()))
+            ->orderByRaw('due_on IS NULL')->orderBy('due_on')->orderBy('id')->limit(500)->get();
+        $work = $tasks->pluck('project')->unique('id')->mapWithKeys(fn ($p) => [$p->id => $user->can('contribute', $p)]);
+        $mine = Project::where($current)->whereHas('tasks', fn ($q) => $q->where('assignee_id', $user->id))->withCount([
+            'tasks as all' => fn ($q) => $q->where('assignee_id', $user->id),
+            'tasks as done' => fn ($q) => $q->where('assignee_id', $user->id)->where('status', 'done'),
+            'tasks as late' => fn ($q) => $q->where('assignee_id', $user->id)->where('status', '!=', 'done')->whereDate('due_on', '<', today()),
+            'tasks as week' => fn ($q) => $q->where('assignee_id', $user->id)->where('status', 'done')->where('completed_at', '>=', now()->subWeek()),
+        ])->orderBy('name')->get();
+
         return Inertia::render('office/tasks/mine', [
             'view' => $view,
-            'tasks' => Task::with('project:id,name,key', 'assignee:id,name')
-                ->whereHas('project', fn ($q) => $q->visibleTo($user)->where('status', '!=', 'archived')->where('is_template', false))
-                ->when($view === 'assigned', fn ($q) => $q->where('assignee_id', $user->id))
-                ->when($view === 'created', fn ($q) => $q->where('creator_id', $user->id))
-                ->when($view === 'following', fn ($q) => $q->whereHas('watchers', fn ($w) => $w->whereKey($user->id)))
-                ->where(fn ($q) => $q->where('status', '!=', 'done')->orWhere('completed_at', '>=', now()->subWeek()))
-                ->orderByRaw('due_on IS NULL')->orderBy('due_on')->orderBy('id')->limit(500)->get(),
+            'tasks' => $tasks->map(fn ($t) => [...$t->toArray(), 'project' => $t->project->only('id', 'name', 'key'), 'can_tick' => $work[$t->project_id]]),
+            'progress' => $mine->map->only('id', 'name', 'key', 'all', 'done', 'late', 'week'),
         ]);
     }
 
@@ -68,6 +79,19 @@ class TaskController extends Controller
         $this->tasks->update($task, $this->validated($request, $task->project, $task));
 
         return $this->done('Task updated.');
+    }
+
+    /** A tick, or a new status from a list. The task goes to the end of its new column. */
+    public function status(Request $request, Task $task): RedirectResponse
+    {
+        $this->authorize('contribute', $task->project);
+        $status = $request->validate(['status' => ['required', Rule::in(Task::STATUSES)]])['status'];
+
+        if ($status !== $task->status) {
+            $this->tasks->update($task, ['status' => $status, 'position' => (int) $task->project->tasks()->where('status', $status)->max('position') + 1]);
+        }
+
+        return $status === 'done' ? $this->done('Task finished.') : back();
     }
 
     /** Kanban drag: new status plus the full order of the target column. */

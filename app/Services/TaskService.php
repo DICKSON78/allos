@@ -136,6 +136,9 @@ class TaskService
 
         $task->project->tellChat("✅ {$this->code($task)} {$task->title}\n".url($task->url()));
 
+        $creator = $task->creator()->active()->whereKeyNot(auth()->id() ?? 0)->first();
+        $creator?->notify(new OfficeNotification('Task finished', (auth()->user()?->name ?? 'Somebody')." finished {$task->title}.", $task->url()));
+
         foreach ($task->blocking()->where('status', '!=', 'done')->whereNotNull('assignee_id')->with('assignee')->get() as $next) {
             if ($next->assignee_id !== auth()->id() && ! $next->blockers()->where('status', '!=', 'done')->exists()) {
                 $next->assignee->notify(new OfficeNotification('You can start', "{$next->title} no longer waits for another task.", $next->url()));

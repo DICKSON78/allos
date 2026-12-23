@@ -8,6 +8,7 @@ import {
     Progress,
     hours,
 } from '@/components/office/project/parts';
+import { PeopleProgress } from '@/components/office/project/pace';
 import type { Money, ProjectProps } from '@/components/office/project/types';
 import {
     ActionButton,
@@ -50,7 +51,9 @@ const all = (m: Money) =>
         .map(([c, n]) => formatMoney(n, c))
         .join(' + ') || tzs(0);
 
-export function Overview(props: ProjectProps) {
+export function Overview(
+    props: ProjectProps & { onPerson: (id: string) => void },
+) {
     const { project, tasks, milestones, canManage, canContribute } = props;
     const base = `/office/projects/${project.id}`;
     const facts: [string, string][] = [
@@ -103,6 +106,11 @@ export function Overview(props: ProjectProps) {
     return (
         <div className="grid items-start gap-5 xl:grid-cols-2">
             <div className="grid gap-5">
+                <PeopleProgress
+                    tasks={tasks}
+                    members={project.members}
+                    onOpen={props.onPerson}
+                />
                 <Panel title={t('About')} icon="Info">
                     {project.description && (
                         <p className="mb-4 whitespace-pre-line">

@@ -29,9 +29,9 @@ class ProjectController extends Controller
     {
         $projects = Project::visibleTo($request->user())
             ->with('client:id,name', 'owner:id,name')
-            ->withCount(['tasks', 'tasks as done_count' => fn ($q) => $q->where('status', 'done'), 'tasks as late_count' => fn ($q) => $q->where('status', '!=', 'done')->whereDate('due_on', '<', today()), 'members'])
+            ->withPace()->withCount('members')
             ->orderByRaw("FIELD(status, 'active', 'planning', 'on_hold', 'completed', 'archived')")
-            ->orderBy('name')->get()->makeHidden(['budget', 'hour_cost']);
+            ->orderBy('name')->get()->makeHidden(['budget', 'hour_cost'])->map(fn ($p) => [...$p->toArray(), 'pace' => $p->pace()]);
 
         return Inertia::render('office/projects/index', [
             'projects' => $projects,
@@ -85,6 +85,7 @@ class ProjectController extends Controller
 
         return Inertia::render('office/projects/show', [
             'project' => $project->load('client:id,name', 'owner:id,name', 'members:id,name,job_title', 'channel:id,project_id,name'),
+            'pace' => Project::withPace()->findOrFail($project->id)->pace(),
             'tasks' => $project->tasks()->with('assignee:id,name', 'milestone:id,name', 'parent:id,number,title', 'labels:id,name,color', 'blockers:id,number,title,status')
                 ->withCount(['comments', 'checklist', 'checklist as checklist_done_count' => fn ($q) => $q->where('done', true)])
                 ->withSum('timeLogs as logged_minutes', 'minutes')

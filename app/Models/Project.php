@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 
 class Project extends Model
 {
@@ -109,6 +110,48 @@ class Project extends Model
     public function channel(): HasOne
     {
         return $this->hasOne(Channel::class);
+    }
+
+    /** Days without a finished or moved task before the work counts as standing still. */
+    public const QUIET_DAYS = 7;
+
+    /** The numbers that pace() needs. */
+    public function scopeWithPace(Builder $query): void
+    {
+        $query->withCount([
+            'tasks', 'tasks as done_count' => fn ($q) => $q->where('status', 'done'),
+            'tasks as late_count' => fn ($q) => $q->where('status', '!=', 'done')->whereDate('due_on', '<', today()),
+            'tasks as week_count' => fn ($q) => $q->where('status', 'done')->where('completed_at', '>=', now()->subWeek()),
+        ])->withMax('tasks as finished_at', 'completed_at')
+            ->withMax(['activities as moved_at' => fn ($q) => $q->where('description', 'like', 'moved %')], 'created_at');
+    }
+
+    /**
+     * Whether the work moves, worked out from the ticked tasks and not from what somebody reports.
+     *
+     * @return array{state: string|null, reason: string|null, done: int, all: int, late: int, week: int, expected: int|null, last: string|null}
+     */
+    public function pace(): array
+    {
+        $all = $this->tasks_count;
+        $done = $this->done_count;
+        $last = collect([$this->finished_at, $this->moved_at])->filter()->max();
+        // The share of the planned time that is over is the share of the work to expect.
+        $expected = $this->starts_on && $this->due_on
+            ? (int) round(100 * min(1, max(0, $this->starts_on->diffInDays(today()) / max(1, $this->starts_on->diffInDays($this->due_on))))) : null;
+        $share = $all ? 100 * $done / $all : 0;
+        $quiet = (int) max(Carbon::parse($last ?? $this->created_at), $this->starts_on ?? $this->created_at)->diffInDays(now());
+
+        [$state, $reason] = match (true) {
+            $this->status !== 'active' || $all === 0 => [null, null],
+            $done === $all => ['finished', 'Every task is done.'],
+            $quiet >= self::QUIET_DAYS => ['not_moving', "No task has moved for {$quiet} days."],
+            $this->late_count * 10 >= $all => ['behind', $this->late_count === 1 ? '1 task is past its date.' : "{$this->late_count} tasks are past their date."],
+            $expected !== null && $expected - $share > 15 => ['behind', "{$expected}% of the time is over, but only ".round($share).'% of the tasks are done.'],
+            default => ['moving', $this->week_count === 1 ? '1 task finished in the last 7 days.' : "{$this->week_count} tasks finished in the last 7 days."],
+        };
+
+        return ['state' => $state, 'reason' => $reason, 'done' => $done, 'all' => $all, 'late' => $this->late_count, 'week' => $this->week_count, 'expected' => $expected, 'last' => $last ? Carbon::parse($last)->toISOString() : null];
     }
 
     /** Projects the user may open. */

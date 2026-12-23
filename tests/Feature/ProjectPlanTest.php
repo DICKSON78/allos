@@ -66,6 +66,46 @@ class ProjectPlanTest extends TestCase
         $this->assertStringContainsString('POR-3', $this->get("/office/projects/{$this->project->id}/export")->streamedContent());
     }
 
+    public function test_people_tick_their_tasks_and_the_project_shows_its_pace(): void
+    {
+        $this->travelTo('2027-03-01 09:00');
+        $this->project->update(['status' => 'active', 'starts_on' => '2027-03-01', 'due_on' => '2027-03-31']);
+        $tasks = collect(['Menu', 'Form', 'Report', 'Login'])->map(fn ($n) => $this->task($n, ['assignee_id' => $this->staff->id, 'due_on' => '2027-03-25']));
+        $tasks[0]->checklist()->create(['title' => 'Draw']);
+        $pace = fn () => $this->get("/office/projects/{$this->project->id}")->viewData('page')['props']['pace'];
+        $this->assertSame(['moving', 0, 4], [$pace()['state'], $pace()['done'], $pace()['all']]);
+
+        $this->travelTo('2027-03-04 09:00');
+        $this->actingAs($this->staff)->put("/office/tasks/{$tasks[0]->id}/status", ['status' => 'done'])->assertSessionHasNoErrors();
+        $this->assertNotNull($tasks[0]->fresh()->completed_at);
+        $this->assertSame('Task finished', $this->manager->notifications()->where('data', 'like', '%finished Menu%')->sole()->data['title']);
+        $this->get('/office/my-tasks')->assertInertia(fn (Page $p) => $p->has('tasks', 4)->where('tasks.0.can_tick', true)->has('tasks.0.checklist', 1)
+            ->where('progress.0.done', 1)->where('progress.0.all', 4)->where('progress.0.week', 1)->missing('tasks.0.project.budget'));
+        $this->assertSame(['moving', 1], [$pace()['state'], $pace()['week']]);
+
+        $this->travelTo('2027-03-12 09:00');
+        $this->assertSame(['not_moving', 'No task has moved for 8 days.'], [$pace()['state'], $pace()['reason']]);
+        $this->put("/office/tasks/{$tasks[1]->id}/status", ['status' => 'in_progress']);
+        $this->assertSame('moving', $pace()['state']);
+        $tasks[1]->update(['due_on' => '2027-03-10']);
+        $this->assertSame(['behind', '1 task is past its date.'], [$pace()['state'], $pace()['reason']]);
+        $tasks[1]->update(['due_on' => null]);
+        $this->travelTo('2027-03-18 09:00');
+        $this->assertSame(['behind', 57], [$pace()['state'], $pace()['expected']]);
+        $tasks->each(fn ($t) => $this->put("/office/tasks/{$t->id}/status", ['status' => 'done']));
+        $this->assertSame('finished', $pace()['state']);
+        $this->get('/office/projects')->assertInertia(fn (Page $p) => $p->where('projects.0.pace.state', 'finished')->missing('projects.0.budget'));
+
+        // A tick can be taken back, and people outside the work cannot tick.
+        $this->put("/office/tasks/{$tasks[0]->id}/status", ['status' => 'in_progress']);
+        $this->assertNull($tasks[0]->fresh()->completed_at);
+        $this->put("/office/tasks/{$tasks[0]->id}/status", ['status' => 'gone'])->assertSessionHasErrors('status');
+        $this->actingAs($this->person())->put("/office/tasks/{$tasks[0]->id}/status", ['status' => 'done'])->assertForbidden();
+        $this->project->members()->updateExistingPivot($this->staff->id, ['role' => 'viewer']);
+        $this->actingAs($this->staff)->put("/office/tasks/{$tasks[0]->id}/status", ['status' => 'done'])->assertForbidden();
+        $this->get('/office/my-tasks')->assertInertia(fn (Page $p) => $p->where('tasks.0.can_tick', false));
+    }
+
     public function test_sprint_from_plan_to_close(): void
     {
         $base = "/office/projects/{$this->project->id}/sprints";
