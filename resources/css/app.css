@@ -338,9 +338,11 @@ html:not([data-calm]) [data-words=''] .word > span {
 }
 
 /* The words of an act come from below and leave upwards, turning away */
-html:not([data-calm]) .story-words {
-    will-change: transform, opacity;
-    transform: perspective(1200px) translate3d(0, calc(var(--way, 0) * 90px), calc(max(var(--way, 0), -1 * var(--way, 0)) * -260px)) rotateX(calc(var(--way, 0) * -28deg));
+@media (width >= 64rem) {
+    html:not([data-calm]) .story-words {
+        will-change: transform, opacity;
+        transform: perspective(1200px) translate3d(0, calc(var(--way, 0) * 90px), calc(max(var(--way, 0), -1 * var(--way, 0)) * -260px)) rotateX(calc(var(--way, 0) * -28deg));
+    }
 }
 
 /* The window in which code writes itself, and the cards around it */

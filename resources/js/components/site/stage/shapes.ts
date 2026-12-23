@@ -300,7 +300,7 @@ export const shapes: Record<ShapeName, Shape> = { loop, screen, data, shield, se
 export const views: Record<ShapeName, { from: [number, number, number]; at: [number, number, number]; swing: number; width: number; height: number }> = {
     loop: { from: [-2.4, 1, 10.5], at: [0, 0, 0], swing: 0.2, width: 11.4, height: 5.6 },
     screen: { from: [-4.6, 1.8, 9.2], at: [0, 0, 0], swing: 0.16, width: 9.2, height: 6.4 },
-    data: { from: [5.4, 5.6, 8.4], at: [0, -0.7, 0], swing: 0.3, width: 11.5, height: 6.4 },
+    data: { from: [5.4, 5.6, 8.4], at: [0, -0.7, 0], swing: 0.3, width: 11.5, height: 7.4 },
     shield: { from: [3.4, 0.7, 9], at: [0, -0.1, 0], swing: 0.24, width: 7.4, height: 6.6 },
     servers: { from: [-6.4, 4, 9], at: [0, -0.4, 0], swing: 0.24, width: 11.5, height: 7 },
     mountain: { from: [1.6, 1.7, 12], at: [0, -0.2, 0], swing: 0.07, width: 13.5, height: 5.4 },
