@@ -312,6 +312,203 @@ html:not([data-calm]) .story-words {
     transform: perspective(1200px) translate3d(0, calc(var(--way, 0) * 90px), calc(max(var(--way, 0), -1 * var(--way, 0)) * -260px)) rotateX(calc(var(--way, 0) * -28deg));
 }
 
+/* The window in which code writes itself, and the cards around it */
+.code-line {
+    clip-path: inset(0 100% 0 0);
+}
+
+[data-writing] .code-line {
+    animation: write 0.5s steps(26) both;
+}
+
+.code-caret {
+    width: 0.55em;
+    height: 1.25em;
+    margin-left: 0.2em;
+    background: var(--color-cyan-brand);
+    opacity: 0;
+}
+
+[data-writing] .code-caret {
+    animation: blink 1s steps(2, jump-none) 3.4s infinite;
+}
+
+.hover-card {
+    animation: hover-card 7s ease-in-out infinite;
+}
+
+.growing {
+    transform-origin: bottom;
+    animation: growing 4.5s cubic-bezier(0.16, 1, 0.3, 1) infinite both;
+}
+
+@keyframes write {
+    from {
+        clip-path: inset(0 100% 0 0);
+    }
+
+    to {
+        clip-path: inset(0);
+    }
+}
+
+@keyframes blink {
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes hover-card {
+    50% {
+        transform: translate3d(0, -16px, 0) rotate(1.5deg);
+    }
+}
+
+@keyframes growing {
+    0% {
+        transform: scaleY(0.08);
+    }
+
+    45%,
+    85% {
+        transform: scaleY(1);
+    }
+
+    100% {
+        transform: scaleY(0.08);
+    }
+}
+
+/* Featured solutions: every card shows its own work */
+.filling {
+    transform-origin: left;
+    animation: filling 7s cubic-bezier(0.16, 1, 0.3, 1) infinite both;
+}
+
+@keyframes filling {
+    0% {
+        transform: scaleX(0);
+    }
+
+    30%,
+    90% {
+        transform: scaleX(1);
+    }
+
+    100% {
+        transform: scaleX(0);
+    }
+}
+
+@keyframes turning {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.handled {
+    animation: handled 7s ease-out var(--late) infinite both;
+}
+
+.handled-before {
+    opacity: 0;
+    animation: handled-before 7s ease-out var(--late) infinite both;
+}
+
+.handled-after {
+    animation: handled-after 7s ease-out var(--late) infinite both;
+}
+
+@keyframes handled {
+    0%,
+    26%,
+    100% {
+        background: var(--color-mist);
+    }
+
+    8% {
+        background: #cdeafb;
+        transform: translate3d(6px, 0, 0);
+    }
+}
+
+@keyframes handled-before {
+    0%,
+    85%,
+    100% {
+        opacity: 1;
+    }
+
+    6%,
+    78% {
+        opacity: 0;
+    }
+}
+
+@keyframes handled-after {
+    0%,
+    85%,
+    100% {
+        opacity: 0;
+        transform: translate3d(0, 8px, 0);
+    }
+
+    6%,
+    78% {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.parcel {
+    offset-path: path('M72 54c50-40 80 0 126-24s70-20 128-8');
+    offset-rotate: 0deg;
+    offset-distance: 50%;
+    animation: parcel 5s cubic-bezier(0.5, 0, 0.4, 1) infinite;
+}
+
+@keyframes parcel {
+    0% {
+        offset-distance: 0%;
+        opacity: 0;
+    }
+
+    8% {
+        opacity: 1;
+    }
+
+    72%,
+    90% {
+        offset-distance: 100%;
+        opacity: 1;
+    }
+
+    100% {
+        offset-distance: 100%;
+        opacity: 0;
+    }
+}
+
+.arriving {
+    transform-box: fill-box;
+    transform-origin: center;
+    opacity: 0;
+    animation: arriving 5s ease-out infinite;
+}
+
+@keyframes arriving {
+    0% {
+        opacity: 0.9;
+        transform: scale(1);
+    }
+
+    25%,
+    100% {
+        opacity: 0;
+        transform: scale(4.5);
+    }
+}
+
 /* Projects that pass by from the side */
 @media (width >= 64rem) {
     html:not([data-calm]) .rail-screen {

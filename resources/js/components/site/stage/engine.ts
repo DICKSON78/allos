@@ -194,7 +194,7 @@ export function createEngine(canvas: HTMLCanvasElement, places: { wide: Place[];
         from.set(...v.from).lerp(new Vector3(...w.from), step);
         at.set(...v.at).lerp(new Vector3(...w.at), step);
         // A shape takes a fixed share of the screen: more on a phone, where the words stand below it.
-        const share = width < 1024 ? 0.94 : 0.54;
+        const share = width < 1024 ? 0.94 : 0.48;
         const tan = 2 * Math.tan((camera.fov * Math.PI) / 360);
         const need = Math.max(mix(v.width, w.width, step) / share / (tan * camera.aspect), mix(v.height, w.height, step) / (width < 1024 ? 0.42 : 0.8) / tan);
         const distance = Math.max(need, 8.5) * (1 + 0.5 * (1 - smooth(opening))) * (1 + 0.12 * Math.sin(Math.PI * step));

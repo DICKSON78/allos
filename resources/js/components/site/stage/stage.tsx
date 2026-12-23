@@ -135,7 +135,7 @@ export function Story({ acts }: { acts: Act[] }) {
         <section data-own-motion className="relative -mt-[77px] bg-white">
             <div className="sticky top-0 h-lvh">
                 <Picture
-                    wide={acts.map((a) => ({ shape: a.shape, x: a.side === 'right' ? -0.2 : a.side === 'center' ? 0 : 0.225, y: a.side === 'center' ? -0.17 : 0.02 }))}
+                    wide={acts.map((a) => ({ shape: a.shape, x: a.side === 'right' ? -0.235 : a.side === 'center' ? 0 : 0.235, y: a.side === 'center' ? -0.17 : 0.02 }))}
                     narrow={acts.map((a, i) => ({ shape: a.shape, x: 0, y: i === 0 || a.side === 'center' ? -0.28 : -0.2 }))}
                     progress={progress}
                 />
@@ -150,7 +150,7 @@ export function Story({ acts }: { acts: Act[] }) {
                         className={cn('flex items-end', i ? 'min-h-[130svh] pb-[calc(15svh+3rem)] lg:min-h-[135svh]' : 'min-h-svh pt-24 pb-10', act.side === 'center' ? 'lg:pb-[26svh]' : 'lg:items-center lg:pb-0')}
                     >
                         <Container>
-                            <div className={cn('story-words pointer-events-auto max-w-[560px] opacity-(--seen,1) focus-within:opacity-100', act.side === 'right' && 'lg:ml-auto', act.side === 'center' && 'lg:mx-auto lg:max-w-3xl lg:text-center')}>{act.content}</div>
+                            <div className={cn('story-words pointer-events-auto max-w-[560px] opacity-(--seen,1) focus-within:opacity-100', act.side === 'right' && 'lg:ml-auto lg:max-w-[500px] min-[1500px]:-mr-20 min-[1800px]:-mr-36', act.side === 'center' && 'lg:mx-auto lg:max-w-3xl lg:text-center')}>{act.content}</div>
                         </Container>
                     </div>
                 ))}
@@ -163,7 +163,7 @@ export function Story({ acts }: { acts: Act[] }) {
 export function Stage({ shape, children, className }: { shape: ShapeName; children: ReactNode; className?: string }) {
     return (
         <section data-own-motion className={cn('relative overflow-hidden bg-white', className)}>
-            <Picture wide={[{ shape, x: 0.22, y: 0.02 }]} narrow={[{ shape, x: 0, y: -0.2 }]} progress={() => 0} leaves />
+            <Picture wide={[{ shape, x: 0.235, y: 0.02 }]} narrow={[{ shape, x: 0, y: -0.2 }]} progress={() => 0} leaves />
             <Container className="relative">{children}</Container>
         </section>
     );

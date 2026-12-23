@@ -26,6 +26,7 @@ import { Story } from '@/components/site/stage/stage';
 import { TechLayers } from '@/components/site/tech-layers';
 import { principles, reasons, services } from '@/data/site';
 import { cn } from '@/lib/utils';
+import type { CSSProperties } from 'react';
 
 export default function Home({ projects }: { projects: ProjectSummary[] }) {
     return (
@@ -187,7 +188,7 @@ export function Principles({ className }: { className?: string }) {
 
 export function WhyAllos() {
     return (
-        <Portal film="code" first="Your Success," second="Our Code.">
+        <Portal film="code" title="Your Success, Our Code." accent={2}>
             <Container className="relative grid gap-12 py-24 lg:min-h-lvh lg:grid-cols-[320px_1fr] lg:content-center lg:gap-26 lg:py-36">
                 <div>
                     <Eyebrow>Why Allos</Eyebrow>
@@ -259,7 +260,7 @@ const modules: [IconName, string, string][] = [
 
 function Featured() {
     return (
-        <section className="relative overflow-x-clip pt-20 lg:pt-28">
+        <section className="relative overflow-x-clip py-20 lg:py-28">
             <Room />
             <Container className="relative">
                 <div className="mx-auto max-w-[700px] text-center">
@@ -302,7 +303,7 @@ function Featured() {
                                 </span>
                             </div>
                             <div className="grid grid-cols-2 gap-3 p-5 sm:grid-cols-4">
-                                {modules.map(([icon, label, bar]) => (
+                                {modules.map(([icon, label, bar], i) => (
                                     <div
                                         key={label}
                                         className="rounded-xl border border-[#eef2f8] p-3.5"
@@ -317,15 +318,22 @@ function Featured() {
                                         <div className="mt-2 h-1.5 rounded-full bg-ice">
                                             <div
                                                 className={cn(
-                                                    'h-full rounded-full',
+                                                    'filling h-full rounded-full',
                                                     bar,
                                                 )}
+                                                style={{ animationDelay: `${i * 0.35}s` }}
                                             />
                                         </div>
                                     </div>
                                 ))}
                             </div>
-                            <div className="flex flex-1 items-center gap-5 px-5 sm:gap-7">
+                            {/* From every department into one ring */}
+                            <svg viewBox="0 0 600 44" preserveAspectRatio="none" fill="none" className="-mt-5 h-11 w-full px-5 max-sm:hidden">
+                                {[70, 223, 377, 530].map((x, i) => (
+                                    <path key={x} d={`M${x} 0C${x} 34 72 12 72 44`} stroke={i % 2 ? '#2c3892' : '#109fe3'} strokeWidth="2" strokeDasharray="3 9" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="data-flow" />
+                                ))}
+                            </svg>
+                            <div className="flex flex-1 items-center gap-5 px-5 sm:gap-3">
                                 <Donut
                                     parts={[
                                         { name: 'Finance', value: 40, color: '#109fe3' },
@@ -333,19 +341,25 @@ function Featured() {
                                         { name: 'Assets', value: 26, color: '#8fd0f2' },
                                     ]}
                                     thickness={16}
-                                    className="w-24 shrink-0 sm:w-36"
+                                    className="w-24 shrink-0 sm:w-36 [&>svg]:animate-[turning_16s_linear_infinite]"
                                 >
                                     <Icon name="Wallet" size={28} className="text-brand" />
                                 </Donut>
+                                <svg viewBox="0 0 48 132" fill="none" className="w-12 shrink-0 max-sm:hidden">
+                                    {[18, 66, 114].map((y, i) => (
+                                        <path key={y} d={`M2 66C26 66 22 ${y} 46 ${y}`} stroke={i === 1 ? '#2c3892' : '#109fe3'} strokeWidth="2" strokeDasharray="3 9" strokeLinecap="round" className="data-flow" />
+                                    ))}
+                                </svg>
                                 <div className="min-w-0 flex-1 space-y-2 text-xs">
                                     {[
-                                        ['Payroll workflow', 'Approved'],
-                                        ['Purchase request', 'In review'],
-                                        ['Asset handover', 'Approved'],
-                                    ].map(([a, b], i) => (
+                                        ['Payroll workflow', 'Approved', 'In review'],
+                                        ['Purchase request', 'In review', 'Received'],
+                                        ['Asset handover', 'Approved', 'In review'],
+                                    ].map(([a, b, before], i) => (
                                         <p
                                             key={a}
-                                            className="flex items-center gap-2 rounded-lg bg-mist px-4 py-2.5"
+                                            className="handled flex items-center gap-2 rounded-lg bg-mist px-4 py-2.5"
+                                            style={{ '--late': `${1.6 + i * 1.1}s` } as CSSProperties}
                                         >
                                             <span
                                                 className={cn(
@@ -356,8 +370,9 @@ function Featured() {
                                                 )}
                                             />
                                             <span className="font-medium">{a}</span>
-                                            <span className="ml-auto text-[#94a3b8]">
-                                                {b}
+                                            <span className="ml-auto grid justify-items-end whitespace-nowrap">
+                                                <span className="handled-before col-start-1 row-start-1 text-[#64748b]">{before}</span>
+                                                <span className="handled-after col-start-1 row-start-1 font-semibold text-brand">{b}</span>
                                             </span>
                                         </p>
                                     ))}
@@ -419,17 +434,17 @@ function Featured() {
                                         strokeOpacity=".6"
                                         strokeWidth="2"
                                         strokeDasharray="5 5"
+                                        className="data-flow [--dash:-10]"
                                     />
                                     <circle cx="72" cy="54" r="5" fill="#fff" />
-                                    <circle
-                                        cx="198"
-                                        cy="30"
-                                        r="6"
-                                        fill="#109fe3"
-                                        stroke="#fff"
-                                        strokeWidth="2"
-                                    />
                                     <circle cx="326" cy="22" r="5" fill="#fff" />
+                                    <circle cx="72" cy="54" r="5" stroke="#fff" className="arriving" />
+                                    <circle cx="326" cy="22" r="5" stroke="#fff" className="arriving [animation-delay:3.6s]" />
+                                    {/* The parcel on its way from the warehouse to its destination */}
+                                    <g className="parcel">
+                                        <circle r="12" fill="#109fe3" stroke="#fff" strokeWidth="2" />
+                                        <path d="M-5-2.5 0-5l5 2.5v5L0 5l-5-2.5ZM-5-2.5 0 0l5-2.5M0 0v5" stroke="#fff" strokeWidth="1.3" strokeLinejoin="round" />
+                                    </g>
                                 </svg>
                                 <p className="mt-1 flex justify-between text-[11px] text-white/85">
                                     <span>Warehouse</span>
