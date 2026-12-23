@@ -1,4 +1,5 @@
 import { Icon } from '@/components/icon';
+import { Rise } from '@/components/site/motion';
 import { ArrowLink, Container } from '@/components/site/ui';
 import type { Topic } from '@/data/site';
 import { cn } from '@/lib/utils';
@@ -6,7 +7,7 @@ import { cn } from '@/lib/utils';
 export function Topics({ topics }: { topics: Topic[] }) {
     return (
         <Container className="divide-y divide-[#e2e8f0]">
-            {topics.map((t) => (
+            {topics.map((t, i) => (
                 <section
                     key={t.id}
                     id={t.id}
@@ -29,13 +30,14 @@ export function Topics({ topics }: { topics: Topic[] }) {
                             Talk to us about this
                         </ArrowLink>
                     </div>
-                    <ul className="self-center rounded-3xl border border-[#e2e8f0] bg-[#f7faff] p-7 sm:p-9">
-                        {t.points.map((p, i) => (
+                    <Rise turn={i % 2 ? 16 : -16} className="self-center">
+                    <ul className="rounded-3xl border border-[#e2e8f0] bg-[#f7faff] p-7 sm:p-9">
+                        {t.points.map((p, row) => (
                             <li
                                 key={p}
                                 className={cn(
                                     'flex items-center gap-3 py-3 font-medium',
-                                    i > 0 && 'border-t border-[#eef2f8]',
+                                    row > 0 && 'border-t border-[#eef2f8]',
                                 )}
                             >
                                 <Icon
@@ -46,6 +48,7 @@ export function Topics({ topics }: { topics: Topic[] }) {
                             </li>
                         ))}
                     </ul>
+                    </Rise>
                 </section>
             ))}
         </Container>

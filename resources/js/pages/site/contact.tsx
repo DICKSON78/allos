@@ -2,7 +2,8 @@ import { Icon } from '@/components/icon';
 import { Head, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import { useId, useState } from 'react';
-import { Container, PageHero } from '@/components/site/ui';
+import { PageHero } from '@/components/site/page-parts';
+import { Container } from '@/components/site/ui';
 import { services, solutions } from '@/data/site';
 import { useCompany } from '@/hooks/use-company';
 
@@ -38,11 +39,12 @@ export default function Contact() {
         <>
             <Head title="Contact Us" />
             <PageHero
-                eyebrow="Contact us"
+                shape="loop"
+                short
                 title="Let’s Build Something That Matters."
                 text="Share your vision or operational challenge — our engineers will help you shape the right technology solution."
             />
-            <Container className="grid gap-12 pb-24 lg:grid-cols-[1.6fr_1fr] lg:gap-16">
+            <Container className="grid gap-12 pt-16 pb-24 lg:pt-24 lg:grid-cols-[1.6fr_1fr] lg:gap-16">
                 {sent ? (
                     <div
                         role="status"

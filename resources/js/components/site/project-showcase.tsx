@@ -1,4 +1,5 @@
 import { Icon } from '@/components/icon';
+import { Rise } from '@/components/site/motion';
 import { ArrowLink } from '@/components/site/ui';
 import { cn } from '@/lib/utils';
 
@@ -17,7 +18,7 @@ export type ProjectSummary = {
 /** Each project in the same console window as the hero, on alternating sides. */
 export function ProjectShowcase({ projects }: { projects: ProjectSummary[] }) {
     return (
-        <div className="space-y-20 lg:space-y-28">
+        <div className="space-y-20 lg:space-y-32">
             {projects.map((p, i) => {
                 const flipped = i % 2 === 1;
 
@@ -26,7 +27,9 @@ export function ProjectShowcase({ projects }: { projects: ProjectSummary[] }) {
                         key={p.id}
                         className="grid items-center gap-10 lg:grid-cols-12 lg:gap-14"
                     >
-                        <div
+                        <Rise
+                            turn={flipped ? -30 : 30}
+                            tilt={24}
                             className={cn(
                                 'relative lg:col-span-7',
                                 flipped && 'lg:order-2',
@@ -44,7 +47,7 @@ export function ProjectShowcase({ projects }: { projects: ProjectSummary[] }) {
                             </div>
                             <div
                                 className={cn(
-                                    'relative my-7 overflow-hidden rounded-2xl border border-[#dfe6f0] bg-white shadow-[0_24px_50px_-20px_#0b114759] sm:my-10',
+                                    'relative my-7 translate-z-14 overflow-hidden rounded-2xl border border-[#dfe6f0] bg-white shadow-[0_24px_50px_-20px_#0b114759] sm:my-10',
                                     flipped ? 'mr-5 sm:mr-10' : 'ml-5 sm:ml-10',
                                 )}
                             >
@@ -72,7 +75,7 @@ export function ProjectShowcase({ projects }: { projects: ProjectSummary[] }) {
                                     </span>
                                 )}
                             </div>
-                        </div>
+                        </Rise>
                         <div className="lg:col-span-5">
                             {p.logo_url && (
                                 <img

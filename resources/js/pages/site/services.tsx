@@ -1,6 +1,6 @@
 import { Head } from '@inertiajs/react';
 import { Topics } from '@/components/site/topics';
-import { CallToAction, PageHero } from '@/components/site/ui';
+import { CallToAction, PageHero } from '@/components/site/page-parts';
 import { services } from '@/data/site';
 
 export default function ServicesPage() {
@@ -8,7 +8,7 @@ export default function ServicesPage() {
         <>
             <Head title="Services" />
             <PageHero
-                eyebrow="What we do"
+                shape="screen"
                 title="Core technology services"
                 text="End-to-end capabilities to design, build, secure and run the systems your organization depends on."
             />

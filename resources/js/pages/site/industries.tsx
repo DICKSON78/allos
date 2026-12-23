@@ -1,10 +1,7 @@
 import { Head } from '@inertiajs/react';
 import { Icon } from '@/components/icon';
-import {
-    CallToAction,
-    Container,
-    PageHero,
-} from '@/components/site/ui';
+import { CallToAction, PageHero } from '@/components/site/page-parts';
+import { Container } from '@/components/site/ui';
 import { industries } from '@/data/site';
 
 export default function Industries() {
@@ -12,11 +9,11 @@ export default function Industries() {
         <>
             <Head title="Industries" />
             <PageHero
-                eyebrow="Industries"
+                shape="mountain"
                 title="Built for the way your organization works"
                 text="We combine technical depth with a genuine understanding of how organizations operate, across the public sector, business and development."
             />
-            <Container className="pt-8">
+            <Container className="pt-16 lg:pt-24">
                 <ul className="grid border-t border-[#dfe6f0] md:grid-cols-2 md:gap-x-16">
                     {industries.map((x) => (
                         <li

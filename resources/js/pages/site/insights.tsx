@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
-import { Container, PageHero } from '@/components/site/ui';
+import { PageHero } from '@/components/site/page-parts';
+import { Container } from '@/components/site/ui';
 import { formatDate } from '@/lib/format';
 
 type Post = {
@@ -15,11 +16,12 @@ export default function Insights({ posts }: { posts: Post[] }) {
         <>
             <Head title="Insights" />
             <PageHero
-                eyebrow="Insights"
+                shape="data"
+                short
                 title="Ideas and updates from our team"
                 text="Notes on software, data, security and running reliable systems."
             />
-            <Container className="grid gap-5 pt-4 pb-24 md:grid-cols-2 lg:grid-cols-3">
+            <Container className="grid gap-5 pt-16 pb-24 md:grid-cols-2 lg:grid-cols-3">
                 {posts.length === 0 && (
                     <p className="text-lg text-body md:col-span-3">
                         No articles yet. Please check back soon.

@@ -1,11 +1,15 @@
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/components/icon';
 import { Link, usePage } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ButtonLink, Container, Infinity } from '@/components/site/ui';
 import { industries, services, solutions } from '@/data/site';
 import { useCompany } from '@/hooks/use-company';
+import { MotionInvite, MotionSwitch } from '@/components/site/motion-choice';
+import { useEntrances } from '@/hooks/use-entrances';
+import { useSmoothScroll } from '@/hooks/use-smooth-scroll';
+import { onScroll } from '@/lib/on-scroll';
 import { cn } from '@/lib/utils';
 
 type NavItem = {
@@ -42,13 +46,32 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
     const [open, setOpen] = useState(false);
     const [scrolled, setScrolled] = useState(false);
 
-    useEffect(() => {
-        const update = () => setScrolled(window.scrollY > 8);
-        update();
-        window.addEventListener('scroll', update, { passive: true });
+    const [dark, setDark] = useState(false);
 
-        return () => window.removeEventListener('scroll', update);
-    }, []);
+    useSmoothScroll();
+    useEntrances(path);
+
+    // Over a 3D scene the header has no plate of its own, only white words.
+    useLayoutEffect(() => {
+        const update = () => {
+            const moved = window.scrollY > 8;
+            const over = [...document.querySelectorAll('[data-dark]')].some((el) => {
+                const r = el.getBoundingClientRect();
+
+                return r.top <= 40 && r.bottom > 40;
+            });
+
+            return () => {
+                setScrolled(moved);
+                setDark(over);
+            };
+        };
+
+        return onScroll(update);
+    }, [path]);
+
+    // The menu of the phone needs a plate to stand on.
+    const clear = dark && !open;
 
     const isActive = (href: string) =>
         href === '/' ? path === '/' : path.startsWith(href);
@@ -63,8 +86,10 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
             </a>
             <header
                 className={cn(
-                    'sticky top-0 z-40 border-b transition-colors duration-300',
-                    scrolled
+                    'site-header sticky top-0 z-40 border-b transition-colors duration-300',
+                    clear
+                        ? cn('border-transparent text-white', scrolled && 'bg-navy/55 backdrop-blur-lg')
+                        : scrolled
                         ? 'border-white/50 bg-white/70 shadow-[0_8px_30px_#0b11470f] backdrop-blur-xl backdrop-saturate-150'
                         : 'border-[#e4eaf4] bg-white',
                 )}
@@ -74,7 +99,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
                         <img
                             src="/images/logo.png"
                             alt="Allos Co. Ltd"
-                            className="h-14 w-auto"
+                            className={cn('h-14 w-auto transition', clear && 'brightness-0 invert')}
                         />
                     </Link>
                     <nav
@@ -92,9 +117,10 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
                                         isActive(item.href) ? 'page' : undefined
                                     }
                                     className={cn(
-                                        'flex items-center gap-1.5 rounded-lg px-2 py-2.5 text-[13px] font-medium whitespace-nowrap text-body transition min-[1400px]:px-2.5 min-[1400px]:text-sm hover:text-brand',
+                                        'flex items-center gap-1.5 rounded-lg px-2 py-2.5 text-[13px] font-medium whitespace-nowrap transition min-[1400px]:px-2.5 min-[1400px]:text-sm',
+                                        clear ? 'text-white/80 hover:text-white' : 'text-body hover:text-brand',
                                         isActive(item.href) &&
-                                            'bg-ice font-semibold text-brand',
+                                            (clear ? 'bg-white/12 font-semibold text-white' : 'bg-ice font-semibold text-brand'),
                                     )}
                                 >
                                     {item.label}
@@ -132,6 +158,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
                         <ButtonLink
                             href="/contact"
                             size="sm"
+                            variant={clear ? 'white' : 'primary'}
                             className="hidden sm:inline-flex"
                         >
                             Get in Touch <Icon name="ArrowRight" />
@@ -142,7 +169,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
                             aria-expanded={open}
                             aria-controls="mobile-nav"
                             aria-label={open ? 'Close menu' : 'Open menu'}
-                            className="grid size-11 place-items-center rounded-lg text-xl text-brand hover:bg-ice xl:hidden"
+                            className={cn('grid size-11 place-items-center rounded-lg text-xl xl:hidden', clear ? 'text-white hover:bg-white/10' : 'text-brand hover:bg-ice')}
                         >
                             <Icon name={open ? 'X' : 'List'} />
                         </button>
@@ -175,8 +202,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
                 {children}
             </main>
 
-            <footer className="relative overflow-hidden bg-navy text-white/70">
-                <div className="absolute -top-40 -right-40 size-[600px] rounded-full bg-[radial-gradient(#109fe333,transparent_70%)]" />
+            <footer data-dark className="relative overflow-hidden bg-navy text-white/70">
                 <Container className="relative pt-20 pb-12">
                     <div className="grid gap-12 sm:grid-cols-2 lg:grid-cols-[1.65fr_0.82fr_1.24fr_1.05fr] lg:gap-0">
                         <div className="lg:pr-14">
@@ -267,6 +293,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
                             © {new Date().getFullYear()} {company.name}. All
                             Rights Reserved.
                         </p>
+                        <MotionSwitch />
                         <p className="flex items-center gap-2 font-bold text-white">
                             <Infinity
                                 className="w-5 text-cyan-brand"
@@ -277,6 +304,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
                     </div>
                 </Container>
             </footer>
+            <MotionInvite />
         </div>
     );
 }

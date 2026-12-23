@@ -2,20 +2,27 @@ import { Donut } from '@/components/donut';
 import { Icon } from '@/components/icon';
 import { Head } from '@inertiajs/react';
 import { DataFlow } from '@/components/site/data-flow';
+import { FilmBand } from '@/components/site/film';
 import { HeroConsole } from '@/components/site/hero-console';
 import {
     ArrowLink,
     ButtonLink,
-    CallToAction,
     Container,
     Eyebrow,
     Infinity,
+    Room,
 } from '@/components/site/ui';
 import type { IconName } from '@/components/icon';
 import { IndustryExplorer } from '@/components/site/industry-explorer';
 import { ProcessLoop } from '@/components/site/process-loop';
-import { ProjectShowcase } from '@/components/site/project-showcase';
+import { Drift } from '@/components/site/drift';
+import { Portal } from '@/components/site/portal';
+import { ProjectRail } from '@/components/site/project-rail';
+import { Words } from '@/components/site/words';
 import type { ProjectSummary } from '@/components/site/project-showcase';
+import { Rise } from '@/components/site/motion';
+import { CallToAction } from '@/components/site/page-parts';
+import { Story } from '@/components/site/stage/stage';
 import { TechLayers } from '@/components/site/tech-layers';
 import { principles, reasons, services } from '@/data/site';
 import { cn } from '@/lib/utils';
@@ -24,110 +31,134 @@ export default function Home({ projects }: { projects: ProjectSummary[] }) {
     return (
         <>
             <Head title="Engineering Digital Solutions for a Smarter Future" />
-            <Hero />
-            <WhoWeAre />
-            <Services />
+            <Opening />
+            <Walk />
+            <InUse />
             <Domains />
             <WhyAllos />
             <Featured />
             <Process />
             <Projects projects={projects} />
             <Technologies />
-            <CallToAction />
+            <CallToAction flush />
         </>
+    );
+}
+
+/** The whole company in one scene: the sign, the four services, and the mountain of our country. */
+function Opening() {
+    const side = ['right', 'left', 'right', 'left'] as const;
+    const shape = ['screen', 'data', 'shield', 'servers'] as const;
+
+    return (
+        <Story
+            acts={[
+                { shape: 'loop', content: <Hero /> },
+                ...services.map((s, i) => ({
+                    shape: shape[i],
+                    side: side[i],
+                    content: (
+                        <>
+                            <h2 className="text-4xl font-bold tracking-tight text-balance text-brand sm:text-5xl sm:leading-[1.08] lg:text-6xl"><Words accent={s.title.split(' ').length > 2 ? 2 : 1}>{s.title}</Words></h2>
+                            <p className="mt-5 max-w-lg text-lg leading-relaxed text-body lg:text-xl">{s.text}</p>
+                            <ArrowLink href={`/services#${s.id}`} className="mt-7 text-lg">
+                                Learn more<span className="sr-only"> about {s.title}</span>
+                            </ArrowLink>
+                        </>
+                    ),
+                })),
+                {
+                    shape: 'mountain',
+                    side: 'center',
+                    content: (
+                        <>
+                            <h2 className="text-4xl font-bold tracking-tight text-balance text-brand sm:text-5xl sm:leading-[1.08] lg:text-6xl"><Words accent={2}>Technology That Moves Organizations Forward.</Words></h2>
+                            <p className="mt-5 text-lg leading-relaxed text-body">
+                                Allos Company Limited is a Tanzania-based technology partner. We work closely with businesses, public institutions and development organizations to understand real operational challenges, then engineer software and
+                                infrastructure that is secure, scalable and built to last.
+                            </p>
+                            <ArrowLink href="/about" className="mt-6 text-lg">
+                                Learn more about Allos
+                            </ArrowLink>
+                        </>
+                    ),
+                },
+            ]}
+        />
     );
 }
 
 function Hero() {
     return (
-        <section className="relative overflow-hidden bg-[radial-gradient(60%_70%_at_100%_10%,#cfeafb,transparent),linear-gradient(#f2f8ff,#fff)]">
-            <div className="absolute inset-0 bg-grid mask-b-from-30%" />
-            <Infinity
-                className="absolute -left-28 bottom-16 w-[500px] text-brand/[0.07]"
-                width={3.5}
-            />
-            <Container className="relative flex flex-col gap-16 py-16 lg:py-24 xl:min-h-[800px] xl:flex-row xl:items-start xl:justify-between xl:pt-[122px] xl:pb-0">
-                <div className="max-w-[580px]">
-                    <p className="inline-flex items-center gap-2 rounded-full border border-[#d3e9f8] bg-white py-1.5 pr-4 pl-1.5 text-[13px] font-medium text-brand shadow-sm">
-                        <span className="rounded-full bg-brand px-2.5 py-0.5 text-[11px] font-semibold text-white">
-                            Allos
-                        </span>
-                        Based in Tanzania · Serving clients worldwide
-                    </p>
-                    <h1 className="mt-8 text-[2.75rem] leading-[1.02] font-bold tracking-[-0.03em] text-brand sm:text-[61px] sm:leading-[60px]">
-                        Engineering Digital Solutions for a{' '}
-                        <span className="text-cyan-brand">
-                            Smarter Future.
-                        </span>
-                    </h1>
-                    <p className="mt-6 max-w-[550px] text-lg leading-[1.63] text-body">
-                        At Allos, we design and develop innovative software
-                        systems, secure digital infrastructure and intelligent
-                        technology solutions that help organizations transform
-                        operations and unlock new opportunities.
-                    </p>
-                    <div className="mt-9 flex flex-wrap gap-3">
-                        <ButtonLink href="/services" variant="cyan">
-                            Explore Our Services <Icon name="ArrowRight" />
-                        </ButtonLink>
-                        <ButtonLink href="/contact" variant="outline">
-                            <Icon name="ChatsCircle" /> Talk to Our Team
-                        </ButtonLink>
-                    </div>
-                    <ul className="mt-10 flex flex-wrap gap-x-4 gap-y-3 text-[13px] text-body">
-                        {[
-                            'Enterprise-grade engineering',
-                            'Secure by design',
-                            'Long-term support',
-                        ].map((t) => (
-                            <li key={t} className="flex items-center gap-2">
-                                <Icon
-                                    name="CheckCircle"
-                                    className="text-cyan-brand"
-                                />
-                                {t}
-                            </li>
-                        ))}
-                    </ul>
-                </div>
-                <div className="h-[calc(540px*var(--s))] [--s:0.58] sm:[--s:1] xl:h-auto">
-                    <div className="origin-top-left scale-(--s) xl:scale-100">
-                        <HeroConsole />
-                    </div>
-                </div>
-            </Container>
-        </section>
+        <div className="scene-words">
+            <p className="hidden items-center gap-2 rounded-full sm:inline-flex border border-[#d3e9f8] bg-white py-1.5 pr-4 pl-1.5 text-[13px] font-medium text-brand">
+                <span className="rounded-full bg-brand px-2.5 py-0.5 text-[11px] font-semibold text-white">Allos</span>
+                Based in Tanzania · Serving clients worldwide
+            </p>
+            <h1 className="mt-6 max-w-[560px] text-[2.5rem] leading-[1.02] font-bold tracking-[-0.03em] text-brand sm:text-[3.8rem]"><Words accent={2}>Engineering Digital Solutions for a Smarter Future.</Words></h1>
+            <p className="mt-6 max-w-[500px] leading-relaxed text-body sm:text-lg">
+                At Allos, we design and develop innovative software systems, secure digital infrastructure and intelligent technology solutions that help organizations transform operations and unlock new opportunities.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+                <ButtonLink href="/services" variant="cyan">
+                    Explore Our Services <Icon name="ArrowRight" />
+                </ButtonLink>
+                <ButtonLink href="/contact">
+                    <Icon name="ChatsCircle" /> Talk to Our Team
+                </ButtonLink>
+            </div>
+            <ul className="mt-8 flex flex-wrap gap-x-4 gap-y-2 text-[13px] text-body">
+                {['Enterprise-grade engineering', 'Secure by design', 'Long-term support'].map((x) => (
+                    <li key={x} className="flex items-center gap-2">
+                        <Icon name="CheckCircle" className="text-cyan-brand" /> {x}
+                    </li>
+                ))}
+            </ul>
+        </div>
     );
 }
 
-function WhoWeAre() {
+/** What we do, in words as large as the page. */
+function Walk() {
     return (
-        <section className="bg-white py-20 lg:py-28">
-            <Container>
-                <div className="grid gap-8 lg:grid-cols-[1fr_1.32fr] lg:gap-0">
-                    <div>
-                        <Eyebrow>Who we are</Eyebrow>
-                        <h2 className="mt-5 max-w-[450px] text-4xl font-bold tracking-tight text-brand sm:text-[42px] sm:leading-[1.25]">
-                            Technology That Moves Organizations Forward.
-                        </h2>
-                    </div>
-                    <div className="lg:-mt-1">
-                        <p className="text-lg leading-[1.63] text-body">
-                            Allos Company Limited is a Tanzania-based technology
-                            partner focused on developing reliable digital
-                            solutions for modern organizations. We work closely
-                            with businesses, public institutions and development
-                            organizations to understand real operational
-                            challenges — then engineer software and
-                            infrastructure that is secure, scalable and built to
-                            last.
-                        </p>
-                        <ArrowLink href="/about" className="mt-6">
-                            Learn more about Allos
-                        </ArrowLink>
+        <div className="bg-ice">
+            <Drift
+                rows={[
+                    { words: ['Software', 'Data', 'Cybersecurity', 'Infrastructure'], className: 'text-brand' },
+                    { words: ['Finance', 'Health', 'Logistics', 'Procurement', 'People'], className: 'text-cyan-brand' },
+                ]}
+            />
+        </div>
+    );
+}
+
+/** What the work looks like on a screen, in layers that move apart when the mouse moves. */
+function InUse() {
+    return (
+        <section className="relative overflow-x-clip py-20 lg:py-28">
+            <Room />
+            <Container className="relative grid grid-cols-[minmax(0,1fr)] items-center gap-14 lg:grid-cols-[1fr_600px] lg:gap-16">
+                <div>
+                    <h2 className="max-w-md text-4xl font-bold tracking-tight text-balance text-brand sm:text-5xl sm:leading-[1.1]"><Words accent={3}>Built around the people who use it</Words></h2>
+                    <dl className="mt-10 space-y-7">
+                        {principles.map((p) => (
+                            <div key={p.title} className="flex gap-5">
+                                <Icon name={p.icon} size={30} className="mt-0.5 text-cyan-brand" />
+                                <div>
+                                    <dt className="text-xl font-semibold">{p.title}</dt>
+                                    <dd className="mt-1 leading-relaxed text-body">{p.text}</dd>
+                                </div>
+                            </div>
+                        ))}
+                    </dl>
+                </div>
+                <div className="h-[calc(540px*var(--s))] [--s:0.56] sm:[--s:1]">
+                    <div className="w-[580px] origin-top-left scale-(--s)">
+                        <Rise follow turn={-24} tilt={26}>
+                            <HeroConsole />
+                        </Rise>
                     </div>
                 </div>
-                <Principles className="mt-16" />
             </Container>
         </section>
     );
@@ -154,75 +185,16 @@ export function Principles({ className }: { className?: string }) {
     );
 }
 
-function Services() {
-    return (
-        <section className="bg-mist py-20 lg:py-28">
-            <Container>
-                <Eyebrow>What we do</Eyebrow>
-                <div className="mt-4 flex flex-wrap items-end justify-between gap-6">
-                    <div className="max-w-[640px]">
-                        <h2 className="text-4xl font-bold tracking-tight text-brand sm:text-[42px]">
-                            Core technology services
-                        </h2>
-                        <p className="mt-4 text-lg text-body">
-                            End-to-end capabilities to design, build, secure and
-                            run the systems your organization depends on.
-                        </p>
-                    </div>
-                    <ButtonLink
-                        href="/services"
-                        variant="outline"
-                        size="sm"
-                        className="text-base"
-                    >
-                        View all services <Icon name="ArrowRight" />
-                    </ButtonLink>
-                </div>
-                <div className="mt-14 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-                    {services.map((s, i) => (
-                        <div
-                            key={s.id}
-                            className="rounded-2xl border border-[#e9eef5] bg-white p-7 shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
-                        >
-                            <span className="grid size-14 place-items-center rounded-2xl bg-ice text-xl text-cyan-brand">
-                                <Icon name={s.icon} />
-                            </span>
-                            <p className="mt-6 text-xs font-medium text-[#94a3b8]">
-                                0{i + 1}
-                            </p>
-                            <h3 className="mt-1 text-xl leading-7 font-bold">
-                                {s.title}
-                            </h3>
-                            <p className="mt-3 text-[15px] leading-relaxed text-body">
-                                {s.text}
-                            </p>
-                            <ArrowLink
-                                href={`/services#${s.id}`}
-                                className="mt-5 text-sm"
-                            >
-                                Learn more
-                                <span className="sr-only"> about {s.title}</span>
-                            </ArrowLink>
-                        </div>
-                    ))}
-                </div>
-            </Container>
-        </section>
-    );
-}
-
 export function WhyAllos() {
     return (
-        <section className="relative overflow-hidden bg-navy py-20 text-white lg:py-28">
-            <div className="absolute inset-0 bg-[radial-gradient(40%_60%_at_82%_10%,#109fe34d,transparent)]" />
-            <div className="absolute inset-0 bg-grid [--grid:#ffffff08]" />
-            <Container className="relative grid gap-12 lg:grid-cols-[320px_1fr] lg:gap-26">
+        <Portal film="code" first="Your Success," second="Our Code.">
+            <Container className="relative grid gap-12 py-24 lg:min-h-lvh lg:grid-cols-[320px_1fr] lg:content-center lg:gap-26 lg:py-36">
                 <div>
                     <Eyebrow>Why Allos</Eyebrow>
                     <h2 className="mt-4 text-4xl font-bold tracking-tight sm:text-[42px] sm:leading-[1.25]">
                         Why organizations choose Allos
                     </h2>
-                    <p className="mt-6 text-lg leading-[1.63] text-white/65">
+                    <p className="mt-6 text-lg leading-[1.63] text-white/80">
                         We combine technical depth with a genuine understanding
                         of how organizations operate — delivering systems that
                         work today and scale tomorrow.
@@ -239,7 +211,7 @@ export function WhyAllos() {
                     {reasons.map((r) => (
                         <div
                             key={r.title}
-                            className="bg-navy/95 px-8 pt-9 pb-8"
+                            className="bg-navy/75 px-8 pt-9 pb-8"
                         >
                             <Icon
                                 name={r.icon}
@@ -248,14 +220,14 @@ export function WhyAllos() {
                             <h3 className="mt-6 text-lg font-bold">
                                 {r.title}
                             </h3>
-                            <p className="mt-1.5 text-[15px] leading-relaxed text-white/60">
+                            <p className="mt-1.5 text-[15px] leading-relaxed text-white/75">
                                 {r.text}
                             </p>
                         </div>
                     ))}
                 </div>
             </Container>
-        </section>
+        </Portal>
     );
 }
 
@@ -287,8 +259,9 @@ const modules: [IconName, string, string][] = [
 
 function Featured() {
     return (
-        <section className="bg-white pt-20 lg:pt-28">
-            <Container>
+        <section className="relative overflow-x-clip pt-20 lg:pt-28">
+            <Room />
+            <Container className="relative">
                 <div className="mx-auto max-w-[700px] text-center">
                     <Eyebrow>Featured solutions</Eyebrow>
                     <h2 className="mt-4 text-4xl font-bold tracking-tight text-brand sm:text-[42px] sm:leading-[1.25]">
@@ -301,7 +274,8 @@ function Featured() {
                         develops and supports.
                     </p>
                 </div>
-                <div className="mt-14 grid gap-5 lg:grid-cols-[1.415fr_1fr]">
+                <Rise className="mt-14">
+                <div className="grid gap-5 lg:grid-cols-[1.415fr_1fr]">
                     <article className="flex flex-col items-start rounded-[1.75rem] border border-[#d3e9f8] bg-ice p-6 sm:p-9">
                         <Badge>Enterprise</Badge>
                         <h3 className="mt-4 text-2xl font-bold">
@@ -466,6 +440,7 @@ function Featured() {
                         </article>
                     </div>
                 </div>
+                </Rise>
             </Container>
         </section>
     );
@@ -489,27 +464,26 @@ function SectionHeading({
     text,
     light,
 }: {
-    eyebrow: string;
+    eyebrow?: string;
     title: string;
     text?: string;
     light?: boolean;
 }) {
     return (
         <div className="max-w-2xl">
-            <Eyebrow>{eyebrow}</Eyebrow>
+            {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
             <h2
                 className={cn(
-                    'mt-4 text-4xl font-bold tracking-tight text-balance sm:text-[42px] sm:leading-[1.2]',
-                    !light && 'text-brand',
+                    'font-bold tracking-tight text-balance',
+                    light ? 'text-4xl text-brand sm:text-6xl sm:leading-[1.05]' : 'mt-4 text-4xl text-brand sm:text-[42px] sm:leading-[1.2]',
                 )}
             >
-                {title}
+                <Words accent={3}>{title}</Words>
             </h2>
             {text && (
                 <p
                     className={cn(
-                        'mt-5 text-lg leading-relaxed',
-                        light ? 'text-white/70' : 'text-body',
+                        'mt-5 text-lg leading-relaxed text-body',
                     )}
                 >
                     {text}
@@ -521,8 +495,9 @@ function SectionHeading({
 
 function Domains() {
     return (
-        <section className="bg-white py-20 lg:py-28">
-            <Container>
+        <section className="relative py-20 lg:py-28">
+            <Room />
+            <Container className="relative">
                 <SectionHeading
                     eyebrow="Industries"
                     title="Technology that fits the work you do"
@@ -537,18 +512,18 @@ function Domains() {
 
 function Process() {
     return (
-        <section className="mt-20 bg-mist py-20 lg:mt-28 lg:py-28">
-            <Container>
-                <SectionHeading
-                    eyebrow="How we work"
-                    title="One continuous loop, from first talk to daily use"
-                    text="Launch is not the end. What we learn from daily use becomes the start of the next improvement."
-                />
-                <div className="mt-10">
+        <>
+            <FilmBand name="city" className="pt-20 lg:pt-28">
+                <Container className="py-20 lg:py-28">
+                    <SectionHeading light title="One continuous loop, from first talk to daily use" text="Launch is not the end. What we learn from daily use becomes the start of the next improvement." />
+                </Container>
+            </FilmBand>
+            <section className="overflow-x-clip bg-mist py-16 lg:py-24">
+                <Container>
                     <ProcessLoop />
-                </div>
-            </Container>
-        </section>
+                </Container>
+            </section>
+        </>
     );
 }
 
@@ -558,40 +533,20 @@ function Projects({ projects }: { projects: ProjectSummary[] }) {
         return null;
     }
 
-    return (
-        <section className="bg-white py-20 lg:py-28">
-            <Container>
-                <div className="flex flex-wrap items-end justify-between gap-6">
-                    <SectionHeading
-                        eyebrow="Our projects"
-                        title="Systems we have built"
-                    />
-                    <ButtonLink href="/projects" variant="outline" size="sm">
-                        View all projects <Icon name="ArrowRight" />
-                    </ButtonLink>
-                </div>
-                <div className="mt-14">
-                    <ProjectShowcase projects={projects} />
-                </div>
-            </Container>
-        </section>
-    );
+    return <ProjectRail projects={projects} />;
 }
 
 function Technologies() {
     return (
-        <section className="relative bg-navy py-20 text-white lg:py-28">
-            <div className="absolute inset-0 bg-grid [--grid:#ffffff08]" />
+        <section className="relative overflow-x-clip py-20 lg:py-32">
+            <Room />
             <Container className="relative grid gap-12 lg:grid-cols-[1fr_1.7fr] lg:gap-16">
                 <div className="lg:sticky lg:top-32 lg:self-start">
-                    <SectionHeading
-                        light
-                        eyebrow="Technologies"
-                        title="Every layer, built with tools that last"
-                        text="From the screen your team touches to the servers underneath, we use established technology with long-term support."
-                    />
+                    <SectionHeading eyebrow="Technologies" title="Every layer, built with tools that last" text="From the screen your team touches to the servers underneath, we use established technology with long-term support." />
                 </div>
-                <TechLayers dark />
+                <Rise turn={-14}>
+                    <TechLayers />
+                </Rise>
             </Container>
         </section>
     );

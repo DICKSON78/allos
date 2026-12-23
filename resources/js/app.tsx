@@ -1,12 +1,12 @@
 import { createInertiaApp } from '@inertiajs/react';
+import { Suspense } from 'react';
 import { Toaster } from '@/components/ui/sonner';
-import AuthLayout from '@/layouts/auth-layout';
-import OfficeLayout from '@/layouts/office-layout';
-import SettingsLayout from '@/layouts/settings/layout';
-import SiteLayout from '@/layouts/site-layout';
+import { AuthLayout, OfficeLayout, SettingsLayout, SiteLayout } from '@/layouts';
+import { markCalm } from '@/lib/calm';
 import { watchErrors } from '@/lib/errors';
 
 watchErrors();
+markCalm();
 
 const appName = import.meta.env.VITE_APP_NAME || 'Allos';
 
@@ -25,11 +25,15 @@ void createInertiaApp({
             ? [OfficeLayout, SettingsLayout]
             : OfficeLayout;
     },
+    defaults: {
+        // From one page of the website to the next like a change of scene. The office stays quick and still.
+        visitOptions: (_href, options) => (document.querySelector('.site-header') && (options.method ?? 'get') === 'get' && !options.preserveState && !options.prefetch ? { ...options, viewTransition: true } : options),
+    },
     strictMode: true,
     withApp(app) {
         return (
             <>
-                {app}
+                <Suspense>{app}</Suspense>
                 <Toaster />
             </>
         );

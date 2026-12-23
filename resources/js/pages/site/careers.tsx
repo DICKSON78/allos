@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import { Icon } from '@/components/icon';
-import { Container, PageHero } from '@/components/site/ui';
+import { PageHero } from '@/components/site/page-parts';
+import { Container } from '@/components/site/ui';
 import { useCompany } from '@/hooks/use-company';
 import { formatDate } from '@/lib/format';
 import { label } from '@/lib/i18n';
@@ -23,11 +24,12 @@ export default function Careers({ vacancies }: { vacancies: Vacancy[] }) {
         <>
             <Head title="Careers" />
             <PageHero
-                eyebrow="Careers"
+                shape="stairs"
+                short
                 title="Build useful software with us"
                 text="Our open positions are listed here. Every advert explains the work and how to apply."
             />
-            <Container className="space-y-4 pt-4 pb-24">
+            <Container className="space-y-4 pt-16 pb-24">
                 {vacancies.length === 0 && (
                     <div className="rounded-3xl border border-[#e2e8f0] bg-mist p-8 sm:p-12">
                         <h2 className="text-2xl font-semibold">

@@ -1,3 +1,5 @@
+import { addIcons } from '@/components/icon';
+import { officeIcons } from '@/components/icon-office';
 import { Link, router, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -14,6 +16,8 @@ import { prepareDevice, turnPushOff, useInstall } from '@/lib/device';
 import { t } from '@/lib/i18n';
 import { useOfficeConnection, useRealtime } from '@/lib/realtime';
 import type { NotificationEvent } from '@/lib/realtime';
+
+addIcons(officeIcons);
 
 type Item = { path: string; label: string; icon: IconName; can?: string; when?: 'assesses' };
 

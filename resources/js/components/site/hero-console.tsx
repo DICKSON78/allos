@@ -37,7 +37,7 @@ export function HeroConsole() {
     return (
         <div
             aria-hidden="true"
-            className="relative mx-auto h-[540px] w-[580px] shrink-0 origin-top-left"
+            className="relative mx-auto h-[540px] w-[580px] shrink-0 origin-top-left transform-3d"
         >
             <Donut
                 parts={[
@@ -46,7 +46,7 @@ export function HeroConsole() {
                     { name: 'c', value: 24, color: '#c3e3f7' },
                 ]}
                 thickness={13}
-                className="absolute! top-0 right-0 w-[520px]"
+                className="absolute! top-0 right-0 w-[520px] -translate-z-24"
             />
 
             <div className="absolute top-[92px] left-0 flex h-[346px] w-[510px] overflow-hidden rounded-2xl bg-white text-ink shadow-[0_28px_60px_-16px_#0b114766]">
@@ -183,7 +183,7 @@ export function HeroConsole() {
                 </div>
             </div>
 
-            <div className="absolute -right-7 bottom-0 h-[318px] w-[158px] rounded-[28px] bg-navy p-[7px] shadow-[0_28px_50px_-14px_#0b114799]">
+            <div className="absolute -right-7 bottom-0 translate-z-24 h-[318px] w-[158px] rounded-[28px] bg-navy p-[7px] shadow-[0_28px_50px_-14px_#0b114799]">
                 <div className="flex h-full flex-col rounded-[22px] bg-white px-3 pt-2.5 pb-2 text-ink">
                     <span className="mx-auto h-1 w-9 rounded-full bg-navy/80" />
                     <p className="mt-3 text-[13px] font-bold">My day</p>
@@ -235,7 +235,7 @@ export function HeroConsole() {
                 </div>
             </div>
 
-            <div className="absolute bottom-[34px] left-9 flex items-center gap-3 rounded-2xl bg-brand py-3 pr-5 pl-3 text-white shadow-[0_18px_36px_-12px_#0b114780]">
+            <div className="absolute bottom-[34px] left-9 translate-z-36 flex items-center gap-3 rounded-2xl bg-brand py-3 pr-5 pl-3 text-white shadow-[0_18px_36px_-12px_#0b114780]">
                 <span className="grid size-10 place-items-center rounded-xl bg-white/15 text-xl">
                     <Icon name="ShieldCheck" />
                 </span>
