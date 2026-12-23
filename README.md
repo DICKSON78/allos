@@ -48,8 +48,9 @@ All use the password `password`. They are created only when `APP_ENV=local`.
 | Sales | Leads with a board and follow-ups, quotations that clients accept online, price list, targets, sales report, clients |
 | Finance | Bank, cash and mobile money accounts with a bank check, expenses, purchases, supplier bills with approval, invoices, credit notes and refunds, recurring invoices and bills, client statements, who owes by age, budgets, income and spending with VAT and withholding tax, closing the books |
 | Recruitment | Vacancies on the website, candidates on a board, interviews with rooms and calendars, scorecards that stay hidden until everybody has given theirs, assessment by the department (results entered one by one or uploaded as a table, with a pass mark), job offers with approval and online signature, the employee created in one step with account, contract and salary, report |
+| Reception | Front desk with guests expected and in the building, badges, walk-ins that are recognised by phone number, hosts who answer from their own screen, calls and messages, letters and parcels in and out, who is in, visitor book, emergency list |
 | Clients | Leads with value and next contact, clients, contacts |
-| Office | Documents with versions and signatures, assets, stock, maintenance, audits, calendar, meetings, visitors, reports |
+| Office | Documents with versions and signatures, assets, stock, maintenance, audits, calendar, meetings, reports |
 
 Roles start as Admin, Director, Manager, HR, Finance, Receptionist and Staff. Administrators change them, add new ones and choose modules for one person on the page **Access**. `config/office.php` lists the modules and what a new installation starts with. Later changes to that file do not touch roles that exist already.
 

@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Meeting extends Model
@@ -28,6 +29,12 @@ class Meeting extends Model
     public function attendees(): BelongsToMany
     {
         return $this->belongsToMany(User::class);
+    }
+
+    /** People from outside. The reception expects them. */
+    public function guests(): HasMany
+    {
+        return $this->hasMany(Visitor::class);
     }
 
     public function interview(): HasOne

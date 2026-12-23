@@ -15,6 +15,8 @@ use App\Models\JobOffer;
 use App\Models\Lead;
 use App\Models\LeaveRequest;
 use App\Models\Meeting;
+use App\Models\Parcel;
+use App\Models\PhoneMessage;
 use App\Models\Project;
 use App\Models\PurchaseRequest;
 use App\Models\Task;
@@ -59,7 +61,10 @@ class DashboardController extends Controller
                 'Offers to approve' => $user->can('payroll.approve') ? JobOffer::where('status', 'pending')->where('user_id', '!=', $user->id)->count() : null,
                 'Candidates to assess' => Assessment::givenTo($user)->waiting()->count() ?: null,
                 'Scorecards to fill in' => Interview::waitingFor($user)->count() ?: null,
-                'Visitors in office' => $user->can('reception.manage') ? Visitor::whereNotNull('checked_in_at')->whereNull('checked_out_at')->count() : null,
+                'My visitors here' => Visitor::inside()->where('host_id', $user->id)->count() ?: null,
+                'Messages for me' => PhoneMessage::where('user_id', $user->id)->whereNull('done_at')->count() ?: null,
+                'Parcels to collect' => Parcel::where('user_id', $user->id)->where('direction', 'in')->whereNull('done_at')->count() ?: null,
+                'Visitors in office' => $user->can('reception.manage') ? Visitor::inside()->count() : null,
             ], fn ($v) => $v !== null),
         ]);
     }

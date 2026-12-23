@@ -24,6 +24,7 @@ const groups: { label: string; items: Item[] }[] = [
             { path: '/office', label: 'Dashboard', icon: 'SquaresFour' },
             { path: '/office/chat', label: 'Chat', icon: 'ChatsCircle', can: 'open.chat' },
             { path: '/office/calendar', label: 'Calendar', icon: 'CalendarBlank', can: 'open.meetings' },
+            { path: '/office/reception', label: 'Reception', icon: 'Headset', can: 'reception.manage' },
             {
                 path: '/office/announcements',
                 label: 'Announcements',
@@ -121,12 +122,7 @@ const groups: { label: string; items: Item[] }[] = [
         items: [
             { path: '/office/documents', label: 'Documents', icon: 'Folder', can: 'open.documents' },
             { path: '/office/assets', label: 'Assets', icon: 'Laptop', can: 'open.assets' },
-            {
-                path: '/office/visitors',
-                label: 'Visitors',
-                icon: 'IdentificationCard',
-                can: 'open.visitors',
-            },
+            { path: '/office/visitors', label: 'My visitors and mail', icon: 'IdentificationCard', can: 'open.visitors' },
             {
                 path: '/office/posts',
                 label: 'Website articles',

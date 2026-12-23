@@ -40,6 +40,7 @@ use App\Http\Controllers\Office\ProjectPlanController;
 use App\Http\Controllers\Office\PurchaseController;
 use App\Http\Controllers\Office\PushController;
 use App\Http\Controllers\Office\QuotationController;
+use App\Http\Controllers\Office\ReceptionController;
 use App\Http\Controllers\Office\RecruitmentReportController;
 use App\Http\Controllers\Office\RecurringInvoiceController;
 use App\Http\Controllers\Office\ReportController;
@@ -53,6 +54,7 @@ use App\Http\Controllers\Office\TaskController;
 use App\Http\Controllers\Office\TimeController;
 use App\Http\Controllers\Office\TimesheetController;
 use App\Http\Controllers\Office\VacancyController;
+use App\Http\Controllers\Office\VisitorController;
 use Illuminate\Support\Facades\Route;
 
 // Loaded with the "web", "auth" and "active" middleware under /office (see bootstrap/app.php).
@@ -622,18 +624,42 @@ Route::controller(CalendarController::class)->group(function () {
     Route::put('rooms/{room}', 'updateRoom')->middleware('can:office.manage');
     Route::delete('rooms/{room}', 'destroyRoom')->middleware('can:office.manage');
 });
+// Everybody has their own guests, messages and parcels. The desk itself is for the reception.
+Route::controller(VisitorController::class)->prefix('visitors')->group(function () {
+    Route::get('/', 'index');
+    Route::post('/', 'store');
+    Route::put('{visitor}', 'update');
+    Route::delete('{visitor}', 'destroy');
+    Route::post('{visitor}/answer', 'answer');
+    Route::post('messages/{message}/done', 'finishMessage');
+});
+Route::controller(ReceptionController::class)->prefix('reception')->middleware('can:reception.manage')->group(function () {
+    Route::get('/', 'index');
+    Route::get('lookup', 'lookup');
+    Route::get('inside', 'inside');
+    Route::get('people', 'people');
+    Route::get('visits', 'visits');
+    Route::get('visits/export', 'export');
+    Route::post('visitors', 'walkIn');
+    Route::post('visitors/{visitor}/in', 'checkIn');
+    Route::post('visitors/{visitor}/out', 'checkOut');
+    Route::get('visitors/{visitor}/badge', 'badge');
+    Route::get('messages', 'messages');
+    Route::post('messages', 'storeMessage');
+    Route::put('messages/{message}', 'updateMessage');
+    Route::delete('messages/{message}', 'destroyMessage');
+    Route::get('parcels', 'parcels');
+    Route::post('parcels', 'storeParcel');
+    Route::put('parcels/{parcel}', 'updateParcel');
+    Route::post('parcels/{parcel}/done', 'finishParcel');
+    Route::delete('parcels/{parcel}', 'destroyParcel');
+});
 Route::controller(OfficeController::class)->group(function () {
     Route::get('announcements', 'announcements');
-    Route::get('visitors', 'visitors');
-    Route::post('visitors', 'storeVisitor');
-    Route::put('visitors/{visitor}', 'updateVisitor');
-    Route::delete('visitors/{visitor}', 'destroyVisitor');
     Route::middleware('can:office.manage')->group(function () {
         Route::post('announcements', 'storeAnnouncement');
         Route::put('announcements/{announcement}', 'updateAnnouncement');
         Route::delete('announcements/{announcement}', 'destroyAnnouncement');
-        Route::post('visitors/{visitor}/in', 'visitorIn');
-        Route::post('visitors/{visitor}/out', 'visitorOut');
     });
     Route::get('notifications', 'notifications');
     Route::post('notifications/read', 'readAll');

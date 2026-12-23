@@ -287,6 +287,7 @@ class OfficeFilesTest extends TestCase
         $this->put("/office/visitors/{$visitor->id}", ['name' => 'Guest Two', 'host_id' => $this->hr->id])->assertSessionHasNoErrors();
         $this->assertSame(['Guest Two', $this->staff->id], array_values($visitor->refresh()->only('name', 'host_id')));
         $this->actingAs($this->person())->put("/office/visitors/{$visitor->id}", ['name' => 'x'])->assertForbidden();
+        $this->actingAs($this->person())->post("/office/visitors/{$visitor->id}/answer", ['answer' => 'coming'])->assertForbidden();
         $visitor->update(['checked_in_at' => now()]);
         $this->actingAs($this->staff)->delete("/office/visitors/{$visitor->id}")->assertForbidden();
 

@@ -11,11 +11,13 @@ use App\Models\Interview;
 use App\Models\Invoice;
 use App\Models\JobOffer;
 use App\Models\Meeting;
+use App\Models\Parcel;
 use App\Models\PayProfile;
 use App\Models\Quotation;
 use App\Models\SalesActivity;
 use App\Models\Task;
 use App\Models\User;
+use App\Models\Visitor;
 use App\Notifications\OfficeNotification;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Notification;
@@ -96,6 +98,17 @@ class SendReminders extends Command
 
         foreach ($cards as $id => $count) {
             User::find($id)->notify(new OfficeNotification('Interview scorecards to fill in', "Waiting for your points: {$count}.", '/office/interviews', mail: true));
+        }
+
+        // A badge that was not given back, or a guest nobody checked out.
+        $left = Visitor::inside()->whereDate('checked_in_at', '<', today())->count();
+
+        if ($left) {
+            Notification::send(User::active()->permission('reception.manage')->get(), new OfficeNotification('Visitors were not checked out', "Still in the list from earlier days: {$left}.", '/office/reception'));
+        }
+
+        foreach (Parcel::with('user')->where('direction', 'in')->whereNull('done_at')->whereNotNull('user_id')->whereDate('created_at', today()->subDays(3))->get() as $parcel) {
+            $parcel->user->notify(new OfficeNotification('A parcel still waits for you', "From {$parcel->outside}. Collect it at the reception.", '/office/visitors?view=parcels', mail: true));
         }
 
         $late = Assessment::with('assessor', 'department.lead')->waiting()->whereDate('due_on', '<=', today())->get()->groupBy(fn ($a) => $a->responsible()?->id ?? 0)->forget(0);

@@ -55,7 +55,10 @@ const tiles: Record<string, [IconName, string]> = {
     'Offers to approve': ['FileText', '/office/offers?status=pending'],
     'Scorecards to fill in': ['ClipboardText', '/office/interviews'],
     'Candidates to assess': ['ClipboardText', '/office/assessments'],
-    'Visitors in office': ['IdentificationCard', '/office/visitors'],
+    'Visitors in office': ['IdentificationCard', '/office/reception'],
+    'My visitors here': ['IdentificationCard', '/office/visitors'],
+    'Messages for me': ['PhoneCall', '/office/visitors?view=messages'],
+    'Parcels to collect': ['Package', '/office/visitors?view=parcels'],
 };
 
 export default function Dashboard({
