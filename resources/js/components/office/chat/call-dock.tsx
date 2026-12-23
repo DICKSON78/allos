@@ -190,7 +190,7 @@ function Tile({
         <div
             className={cn(
                 'relative grid min-h-28 place-items-center overflow-hidden rounded-2xl bg-white/10',
-                wide && 'col-span-full',
+                wide && 'order-first col-span-full row-span-3 min-h-40',
             )}
         >
             {sound && <audio ref={audio} autoPlay />}
