@@ -30,6 +30,9 @@ return [
 
     'connections' => [
 
+        // Live events through the database, for servers where Reverb cannot run.
+        'poll' => ['driver' => 'poll'],
+
         'reverb' => [
             'driver' => 'reverb',
             'key' => env('REVERB_APP_KEY'),

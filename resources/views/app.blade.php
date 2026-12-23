@@ -22,6 +22,7 @@
 
         @if (request()->is('office', 'office/*', 'settings/*', 'login'))
             <link rel="manifest" href="/manifest.webmanifest">
+            <meta name="live" content="{{ config('broadcasting.default') }}">
         @endif
 
         @viteReactRefresh

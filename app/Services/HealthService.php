@@ -32,7 +32,7 @@ class HealthService
             $at = Cache::get("beat:{$key}");
             $age = $at ? now()->unix() - $at : null;
 
-            return $check($name, $age !== null && $age < 300 ? 'good' : 'failed', $age === null ? 'Never seen' : ($age < 120 ? 'Running' : 'Last seen '.now()->subSeconds($age)->diffForHumans()), $hint);
+            return $check($name, $age !== null && $age < 660 ? 'good' : 'failed', $age === null ? 'Never seen' : ($age < 330 ? 'Running' : 'Last seen '.now()->subSeconds($age)->diffForHumans()), $hint);
         };
         $backup = Backup::where('status', 'done')->latest('id')->first();
         $old = ! $backup || $backup->created_at->lt(now()->subHours(36));
@@ -70,6 +70,10 @@ class HealthService
 
     private static function live(callable $check): array
     {
+        if (config('broadcasting.default') === 'poll') {
+            return $check('Live updates', 'good', 'Pages ask every few seconds');
+        }
+
         $o = config('broadcasting.connections.reverb.options');
         $socket = $o ? @fsockopen($o['host'], (int) $o['port'], timeout: 1) : false;
         $socket && fclose($socket);

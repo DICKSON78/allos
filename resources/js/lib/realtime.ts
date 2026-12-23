@@ -1,6 +1,7 @@
 import Echo from 'laravel-echo';
 import Pusher from 'pusher-js';
 import { useEffect, useSyncExternalStore } from 'react';
+import { PollEcho } from '@/lib/poll-echo';
 
 export type ChatEvent = {
     action: 'created' | 'updated' | 'deleted';
@@ -22,6 +23,11 @@ let echo: Echo<'reverb'> | null = null;
 
 /** One connection per tab, opened the first time the office needs it. */
 export function getEcho(): Echo<'reverb'> {
+    // The server says how it sends live events. PollEcho has the same methods as far as the office uses them.
+    if (!echo && document.querySelector('meta[name="live"]')?.getAttribute('content') === 'poll') {
+        echo = new PollEcho() as unknown as Echo<'reverb'>;
+    }
+
     echo ??= new Echo({
         broadcaster: 'reverb',
         Pusher,

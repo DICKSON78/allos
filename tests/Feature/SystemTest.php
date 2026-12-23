@@ -238,7 +238,7 @@ class SystemTest extends TestCase
         HealthService::beat();
         $this->assertSame('good', $state('Scheduler'));
         $this->assertSame('good', $state('Background work'));
-        $this->travel(10)->minutes();
+        $this->travel(12)->minutes();
         $this->assertSame('failed', $state('Scheduler'));
         $this->actingAs($admin)->get('/office/system')->assertOk();
         $this->get('/office/system/security')->assertOk();
@@ -257,5 +257,33 @@ class SystemTest extends TestCase
         // A button that is refused keeps the person on the page and says why.
         $this->withHeaders(['X-Inertia' => 'true'])->from('/office')->put('/office/system/security', ['two_factor' => 'nobody'])->assertRedirect('/office');
         $this->assertTrue(User::whereKey($staff->id)->exists());
+    }
+
+    public function test_live_events_also_work_without_reverb(): void
+    {
+        config(['broadcasting.default' => 'poll']);
+        require base_path('routes/channels.php');
+        $a = $this->person();
+        $b = $this->person();
+        $ask = fn (User $u, string $page, ?int $after, array $channels, array $sent = []) => $this->actingAs($u)->postJson('/office/live', ['page' => $page, 'after' => $after, 'channels' => $channels, 'sent' => $sent])->assertOk()->json();
+        $first = $ask($a, 'page-of-a', null, ["private-App.Models.User.{$a->id}", "private-App.Models.User.{$b->id}", 'presence-office']);
+        $this->assertSame(["private-App.Models.User.{$b->id}"], $first['refused']);
+        $this->assertCount(1, $first['members']['presence-office']);
+        $this->assertCount(2, $ask($b, 'page-of-b', null, ['presence-office'])['members']['presence-office']);
+
+        $a->notify(new OfficeNotification('Hello', 'There', '/office'));
+        $next = $ask($a, 'page-of-a', $first['after'], ["private-App.Models.User.{$a->id}", 'presence-office']);
+        $this->assertSame('Hello', $next['events'][0]['data']['title']);
+        $this->assertGreaterThan($first['after'], $next['after']);
+
+        // What a page sends reaches the others, not itself, and only in its own channels.
+        $ask($b, 'page-of-b', $next['after'], ['presence-office'], [['channel' => 'office', 'event' => 'wave', 'data' => ['x' => "1\r\n"]], ['channel' => "App.Models.User.{$a->id}", 'event' => 'fake', 'data' => []]]);
+        $events = array_column($ask($a, 'page-of-a', $next['after'], ["private-App.Models.User.{$a->id}", 'presence-office'])['events'], 'data', 'event');
+        $this->assertSame(['x' => "1\r\n"], $events['client-wave']);
+        $this->assertArrayNotHasKey('client-fake', $events);
+
+        // A page that is closed is gone after a while.
+        $this->travel(2)->minutes();
+        $this->assertCount(1, $ask($a, 'page-of-a', $next['after'], ['presence-office'])['members']['presence-office']);
     }
 }

@@ -1,0 +1,10 @@
+# Copy to .deploy and fill in. The file .deploy stays on this computer.
+DEPLOY_SSH="user@server"
+DEPLOY_PORT=22
+DEPLOY_KEY=~/.ssh/allos_deploy
+# Outside the public folder: releases, and shared/ with .env and storage.
+DEPLOY_HOME=/home/user/allos
+# The folder that the domain shows.
+DEPLOY_PUBLIC=/home/user/example.com
+DEPLOY_PHP=/usr/bin/php
+DEPLOY_URL=https://example.com

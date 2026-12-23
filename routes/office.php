@@ -27,6 +27,7 @@ use App\Http\Controllers\Office\InterviewController;
 use App\Http\Controllers\Office\InvoiceController;
 use App\Http\Controllers\Office\LeadController;
 use App\Http\Controllers\Office\LeaveController;
+use App\Http\Controllers\Office\LiveController;
 use App\Http\Controllers\Office\LoanController;
 use App\Http\Controllers\Office\MeetingController;
 use App\Http\Controllers\Office\OfferController;
@@ -838,6 +839,8 @@ Route::controller(SettingController::class)->middleware('can:settings.manage')->
 });
 Route::get('reports', [ReportController::class, 'index'])->middleware('can:reports.view');
 Route::get('reports/{report}', [ReportController::class, 'export'])->middleware('can:reports.view');
+
+Route::post('live', LiveController::class);
 
 // The system itself
 Route::controller(SystemController::class)->prefix('system')->group(function () {

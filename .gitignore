@@ -45,3 +45,5 @@ yarn-error.log
 /opencode.jsonc
 /storage/mariadb
 /storage/backups
+/.deploy
+/storage/deploy

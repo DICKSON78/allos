@@ -223,7 +223,23 @@ class BackupService
     /** Fills an empty database with the copy and counts. A backup that nobody restored is only a hope. */
     public function check(Backup $backup): bool
     {
-        $scratch = DB::getDatabaseName().'_restore_check';
+        // On a shared server the program may not make databases, so an empty one stands ready.
+        $given = config('office.backup.check_database');
+        $scratch = $given ?: DB::getDatabaseName().'_restore_check';
+        abort_if($scratch === DB::getDatabaseName(), 500, 'BACKUP_CHECK_DATABASE must be another database.');
+        $clear = function () use ($given, $scratch) {
+            if (! $given) {
+                return $this->db()->statement("DROP DATABASE IF EXISTS `{$scratch}`");
+            }
+
+            $this->db()->statement('SET FOREIGN_KEY_CHECKS=0');
+
+            foreach (array_keys($this->rows($scratch)) as $table) {
+                $this->db()->statement("DROP TABLE `{$scratch}`.`{$table}`");
+            }
+
+            return $this->db()->statement('SET FOREIGN_KEY_CHECKS=1');
+        };
 
         try {
             $folder = $backup->folder();
@@ -236,8 +252,8 @@ class BackupService
             }
 
             $this->program(['tar', '-tzf', "{$folder}/files.tar.gz"]);
-            $this->db()->statement("DROP DATABASE IF EXISTS `{$scratch}`");
-            $this->db()->statement("CREATE DATABASE `{$scratch}`");
+            $clear();
+            $given || $this->db()->statement("CREATE DATABASE `{$scratch}`");
             $this->load("{$folder}/database.sql.gz", $scratch);
             $rows = $this->rows($scratch);
             $wrong = collect($manifest['tables'])->except(self::MOVING)->filter(fn ($range, $table) => ! isset($rows[$table]) || $rows[$table] < $range[0] || $rows[$table] > $range[1]);
@@ -252,7 +268,7 @@ class BackupService
             $backup->update(['checked_at' => now(), 'check_passed' => false, 'check_note' => Str::limit($e->getMessage(), 950)]);
             $this->warn('A backup cannot be restored', "{$backup->name}: {$backup->check_note}");
         } finally {
-            rescue(fn () => $this->db()->statement("DROP DATABASE IF EXISTS `{$scratch}`"), report: false);
+            rescue($clear, report: false);
         }
 
         return (bool) $backup->check_passed;

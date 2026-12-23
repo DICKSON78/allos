@@ -5,10 +5,12 @@ namespace App\Providers;
 use App\Listeners\RecordSignIns;
 use App\Models\Setting;
 use App\Support\AuditLog;
+use App\Support\PollBroadcaster;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -46,6 +48,7 @@ class AppServiceProvider extends ServiceProvider
         Model::unguard();
         Model::preventLazyLoading(! app()->isProduction());
 
+        Broadcast::extend('poll', fn () => new PollBroadcaster);
         Event::subscribe(RecordSignIns::class);
         Event::listen(['eloquent.created: *', 'eloquent.updated: *', 'eloquent.deleted: *'], fn (string $event, array $models) => AuditLog::record(Str::between($event, 'eloquent.', ':'), $models[0]));
 

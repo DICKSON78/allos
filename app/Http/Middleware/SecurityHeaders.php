@@ -29,7 +29,7 @@ class SecurityHeaders
         }
 
         if ($strict) {
-            $reverb = config('broadcasting.connections.reverb.options');
+            $reverb = config('broadcasting.default') === 'reverb' ? config('broadcasting.connections.reverb.options') : null;
             $live = $reverb ? ($reverb['useTLS'] ?? false ? 'wss' : 'ws')."://{$reverb['host']}:{$reverb['port']}" : '';
             $headers['Content-Security-Policy'] = implode('; ', [
                 "default-src 'self'", "script-src 'self' 'nonce-".Vite::cspNonce()."'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "media-src 'self' blob:", "font-src 'self' data:",

@@ -58,6 +58,7 @@ return [
     'backup' => [
         'path' => env('BACKUP_PATH', storage_path('backups')),
         'programs' => env('DB_PROGRAMS', '/opt/lampp/bin'),
+        'check_database' => env('BACKUP_CHECK_DATABASE'),
         'time' => '02:00', 'keep_days' => 14, 'keep_months' => 6,
     ],
 
