@@ -123,6 +123,37 @@
     animation: dash-move 1.6s linear infinite;
 }
 
+/* The walk along the loop of our process: see process-loop.tsx */
+.road-done {
+    stroke-dasharray: var(--from) 100;
+    animation: road-done 6s linear both;
+}
+
+.road-walker {
+    offset-rotate: 0deg;
+    animation: road-walker 6s linear both;
+}
+
+@keyframes road-done {
+    from {
+        stroke-dasharray: var(--from) 100;
+    }
+
+    to {
+        stroke-dasharray: var(--to) 100;
+    }
+}
+
+@keyframes road-walker {
+    from {
+        offset-distance: calc(var(--from) * 1%);
+    }
+
+    to {
+        offset-distance: calc(var(--to) * 1%);
+    }
+}
+
 @keyframes dash-move {
     to {
         stroke-dashoffset: var(--dash, -12);
@@ -400,6 +431,30 @@ html:not([data-calm]) .story-words {
     }
 }
 
+/* A ring that is drawn round, stays, and is taken back */
+@property --sweep {
+    syntax: '<angle>';
+    inherits: false;
+    initial-value: 360deg;
+}
+
+@utility sweeping {
+    mask-image: conic-gradient(from 90deg, #000 var(--sweep), transparent 0);
+    animation: sweeping 6s cubic-bezier(0.5, 0, 0.2, 1) infinite both;
+}
+
+@keyframes sweeping {
+    0%,
+    100% {
+        --sweep: 0deg;
+    }
+
+    32%,
+    86% {
+        --sweep: 360deg;
+    }
+}
+
 @keyframes turning {
     to {
         transform: rotate(360deg);
@@ -432,29 +487,31 @@ html:not([data-calm]) .story-words {
     }
 }
 
+/* One word has gone before the next one comes */
 @keyframes handled-before {
     0%,
-    85%,
+    88%,
     100% {
         opacity: 1;
     }
 
-    6%,
-    78% {
+    4%,
+    84% {
         opacity: 0;
     }
 }
 
 @keyframes handled-after {
     0%,
-    85%,
+    4%,
+    84%,
     100% {
         opacity: 0;
-        transform: translate3d(0, 8px, 0);
+        transform: translate3d(0, 6px, 0);
     }
 
-    6%,
-    78% {
+    9%,
+    80% {
         opacity: 1;
         transform: none;
     }

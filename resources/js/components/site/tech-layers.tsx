@@ -36,16 +36,13 @@ export function TechLayers({ dark }: { dark?: boolean }) {
                         </p>
                     </div>
                     <ul className="flex flex-wrap content-center gap-2.5">
-                        {layer.items.map((x) => (
+                        {layer.items.map((x, i) => (
                             <li
                                 key={x.logo}
                                 className="flex items-center gap-2.5 rounded-xl bg-white px-4 py-2.5 font-medium text-ink"
                             >
-                                <img
-                                    src={`/images/tech/${x.logo}.svg`}
-                                    alt=""
-                                    className="size-6 object-contain"
-                                />
+                                {/* The shape of the logo, in our colours */}
+                                <span aria-hidden="true" className={cn('size-6 shrink-0 bg-current mask-contain mask-center mask-no-repeat', i % 2 ? 'text-cyan-brand' : 'text-brand')} style={{ maskImage: `url(/images/tech/${x.logo}.svg)` }} />
                                 {x.name}
                             </li>
                         ))}

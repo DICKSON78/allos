@@ -20,7 +20,6 @@ import { Portal } from '@/components/site/portal';
 import { ProjectRail } from '@/components/site/project-rail';
 import { Words } from '@/components/site/words';
 import type { ProjectSummary } from '@/components/site/project-showcase';
-import { Rise } from '@/components/site/motion';
 import { CallToAction } from '@/components/site/page-parts';
 import { Story } from '@/components/site/stage/stage';
 import { TechLayers } from '@/components/site/tech-layers';
@@ -133,7 +132,7 @@ function Walk() {
     );
 }
 
-/** What the work looks like on a screen, in layers that move apart when the mouse moves. */
+/** What the work looks like on a screen. The screen stands still, its charts are at work. */
 function InUse() {
     return (
         <section className="relative overflow-x-clip py-20 lg:py-28">
@@ -155,9 +154,7 @@ function InUse() {
                 </div>
                 <div className="h-[calc(540px*var(--s))] [--s:0.56] sm:[--s:1]">
                     <div className="w-[580px] origin-top-left scale-(--s)">
-                        <Rise follow turn={-24} tilt={26}>
-                            <HeroConsole />
-                        </Rise>
+                        <HeroConsole />
                     </div>
                 </div>
             </Container>
@@ -275,7 +272,7 @@ function Featured() {
                         develops and supports.
                     </p>
                 </div>
-                <Rise className="mt-14">
+                <div data-own-motion className="mt-14">
                 <div className="grid gap-5 lg:grid-cols-[1.415fr_1fr]">
                     <article className="flex flex-col items-start rounded-[1.75rem] border border-[#d3e9f8] bg-ice p-6 sm:p-9">
                         <Badge>Enterprise</Badge>
@@ -455,7 +452,7 @@ function Featured() {
                         </article>
                     </div>
                 </div>
-                </Rise>
+                </div>
             </Container>
         </section>
     );
@@ -533,8 +530,9 @@ function Process() {
                     <SectionHeading light title="One continuous loop, from first talk to daily use" text="Launch is not the end. What we learn from daily use becomes the start of the next improvement." />
                 </Container>
             </FilmBand>
-            <section className="overflow-x-clip bg-mist py-16 lg:py-24">
-                <Container>
+            <section data-own-motion className="relative overflow-x-clip py-16 lg:py-24">
+                <Room />
+                <Container className="relative">
                     <ProcessLoop />
                 </Container>
             </section>
@@ -559,9 +557,9 @@ function Technologies() {
                 <div className="lg:sticky lg:top-32 lg:self-start">
                     <SectionHeading eyebrow="Technologies" title="Every layer, built with tools that last" text="From the screen your team touches to the servers underneath, we use established technology with long-term support." />
                 </div>
-                <Rise turn={-14}>
+                <div data-own-motion>
                     <TechLayers />
-                </Rise>
+                </div>
             </Container>
         </section>
     );

@@ -206,13 +206,11 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
                 <Container className="relative pt-20 pb-12">
                     <div className="grid gap-12 sm:grid-cols-2 lg:grid-cols-[1.65fr_0.82fr_1.24fr_1.05fr] lg:gap-0">
                         <div className="lg:pr-14">
-                            <span className="inline-block rounded-2xl bg-white p-3">
-                                <img
+                            <img
                                     src="/images/logo.png"
                                     alt="Allos Co. Ltd"
-                                    className="h-16 w-auto"
+                                    className="-ml-1 h-20 w-auto brightness-0 invert"
                                 />
-                            </span>
                             <p className="mt-7 text-[15px] leading-relaxed">
                                 A Tanzania-based software development and
                                 technology solutions company building intelligent

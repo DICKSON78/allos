@@ -1,5 +1,4 @@
 import { Icon } from '@/components/icon';
-import { Rise } from '@/components/site/motion';
 import { ArrowLink, Container } from '@/components/site/ui';
 import type { Topic } from '@/data/site';
 import { cn } from '@/lib/utils';
@@ -30,7 +29,7 @@ export function Topics({ topics }: { topics: Topic[] }) {
                             Talk to us about this
                         </ArrowLink>
                     </div>
-                    <Rise turn={i % 2 ? 16 : -16} className="self-center">
+                    <div data-own-motion className="self-center">
                     <ul className="rounded-3xl border border-[#e2e8f0] bg-[#f7faff] p-7 sm:p-9">
                         {t.points.map((p, row) => (
                             <li
@@ -48,7 +47,7 @@ export function Topics({ topics }: { topics: Topic[] }) {
                             </li>
                         ))}
                     </ul>
-                    </Rise>
+                    </div>
                 </section>
             ))}
         </Container>
