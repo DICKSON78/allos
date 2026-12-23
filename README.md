@@ -121,6 +121,8 @@ The test runs by itself every Monday. An encrypted copy also holds `.env`: witho
 
 ## Security
 
+- Staff sign in at `/login-management` (the address is in `config/fortify.php`; run `pnpm build` after a change). `/login` does not exist, and a browser that never signed in gets "page not found" at every office address.
+- **System → Login** shows who is blocked after wrong tries, blocks an address by hand and sets the limits. Tries from strangers never lock people out of a browser that they already use. If every administrator is blocked: `php artisan office:unblock`.
 - **System → Security** decides who must sign in with a code from the phone too. `office:go-live` sets it to people with access to money, pay, staff files or accounts.
 - **Audit log** shows every change to a record, every export and every sign-in. Changes made directly in the database are not in it.
 - **System → Errors** collects mistakes from the server and from browsers, and **System → Health** shows whether the scheduler, the queue and Reverb run.

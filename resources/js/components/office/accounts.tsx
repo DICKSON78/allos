@@ -4,10 +4,11 @@ import { toast } from 'sonner';
 import { Icon } from '@/components/icon';
 import { Modal } from '@/components/office/ui';
 import { t } from '@/lib/i18n';
+import { login } from '@/routes';
 
 type Account = { name: string; email: string; password: string };
 
-const text = (a: Account) => `${a.name}\n${window.location.origin}/login\n${t('Email')}: ${a.email}\n${t('First password')}: ${a.password}`;
+const text = (a: Account) => `${a.name}\n${window.location.origin}${login().url}\n${t('Email')}: ${a.email}\n${t('First password')}: ${a.password}`;
 
 /** Shows the first passwords of accounts that were just opened. The server cannot show them again. */
 export function Accounts() {

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Services\LoginGuard;
 use Database\Seeders\OfficeSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -39,7 +40,9 @@ class AccessTest extends TestCase
 
     public function test_guests_go_to_login_and_cannot_register(): void
     {
-        $this->get('/office')->assertRedirect('/login');
+        $this->get('/office')->assertNotFound()->assertDontSee('login-management');
+        $this->withCookie(LoginGuard::COOKIE, '{"id":"x","users":[1]}')->get('/office')->assertRedirect('/login-management');
+        $this->get('/login')->assertNotFound();
         $this->get('/register')->assertNotFound();
         $this->post('/register', [])->assertNotFound();
     }
@@ -49,9 +52,9 @@ class AccessTest extends TestCase
         $user = $this->person();
         $this->actingAs($user)->get('/office')->assertOk();
         $user->update(['deactivated_at' => now()]);
-        $this->get('/office')->assertRedirect('/login');
+        $this->get('/office')->assertRedirect('/login-management');
         $this->assertGuest();
-        $this->post('/login', ['email' => $user->email, 'password' => 'password']);
+        $this->post('/login-management', ['email' => $user->email, 'password' => 'password']);
         $this->assertGuest();
     }
 
@@ -69,7 +72,7 @@ class AccessTest extends TestCase
         $this->post('/office/people', $form)->assertSessionHasErrors('email');
 
         auth()->logout();
-        $this->post('/login', ['email' => 'new@allos.test', 'password' => $first]);
+        $this->post('/login-management', ['email' => 'new@allos.test', 'password' => $first]);
         $this->assertAuthenticatedAs($user);
         $this->get('/office')->assertRedirect('/new-password');
         $this->get('/settings/profile')->assertRedirect('/new-password');

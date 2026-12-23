@@ -88,7 +88,7 @@ class GoLive extends Command
             DB::afterCommit(fn () => Storage::disk('local')->delete($paths));
         });
 
-        $this->info("Ready. Sign in as {$data['email']} at ".url('/login'));
+        $this->info("Ready. Sign in as {$data['email']} at ".route('login'));
 
         return self::SUCCESS;
     }

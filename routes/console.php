@@ -2,6 +2,7 @@
 
 use App\Models\Audit;
 use App\Models\ErrorReport;
+use App\Models\LoginBlock;
 use App\Models\SignIn;
 use App\Services\HealthService;
 use Illuminate\Foundation\Inspiring;
@@ -23,5 +24,6 @@ Schedule::call(HealthService::beat(...))->everyMinute()->name('heartbeat');
 Schedule::call(function () {
     Audit::where('created_at', '<', now()->subMonths(config('office.keep.audits')))->toBase()->delete();
     SignIn::where('created_at', '<', now()->subMonths(config('office.keep.sign_ins')))->delete();
+    LoginBlock::where('created_at', '<', now()->subMonths(config('office.keep.sign_ins')))->whereNotNull('until')->delete();
     ErrorReport::whereNotNull('resolved_at')->where('last_at', '<', now()->subMonths(config('office.keep.errors')))->delete();
 })->dailyAt('03:30')->name('old logs');

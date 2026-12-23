@@ -14,7 +14,7 @@ class AuditLog
     /** Talk, clocks and logs. What people write to each other does not belong in an audit. */
     private const SKIP = [
         Audit::class, Models\Activity::class, Models\SignIn::class, Models\ErrorReport::class, Models\Message::class, Models\Reaction::class, Models\Draft::class,
-        Models\SavedMessage::class, Models\ScheduledMessage::class, Models\TaskTimer::class, Models\PushSubscription::class, Models\Call::class, Models\Backup::class,
+        Models\SavedMessage::class, Models\ScheduledMessage::class, Models\TaskTimer::class, Models\PushSubscription::class, Models\Call::class, Models\Backup::class, Models\LoginBlock::class,
     ];
 
     private const SKIP_FIELDS = ['updated_at', 'created_at', 'remember_token', 'status_emoji', 'status_text', 'status_until', 'dnd_until', 'quiet_from', 'quiet_to', 'viewed_at', 'reminded_at'];

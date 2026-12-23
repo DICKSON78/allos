@@ -1,4 +1,2 @@
 User-agent: *
-Disallow: /office
-Disallow: /settings
-Disallow: /invitation
+Disallow:

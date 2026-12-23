@@ -7,6 +7,7 @@ export const SystemNav = () => (
             { path: '/office/system', label: 'Health', icon: 'Heartbeat' },
             { path: '/office/system/backups', label: 'Backups', icon: 'HardDrives' },
             { path: '/office/system/errors', label: 'Errors', icon: 'Bug' },
+            { path: '/office/system/login', label: 'Login', icon: 'SignIn' },
             { path: '/office/system/security', label: 'Security', icon: 'LockSimple' },
         ]}
     />

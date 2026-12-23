@@ -6,6 +6,7 @@ use App\Http\Middleware\EnsureModule;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeaders;
 use App\Models\ErrorReport;
+use App\Services\LoginGuard;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -32,6 +33,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['active' => EnsureActive::class, 'module' => EnsureModule::class]);
 
+        // Strangers do not learn from an office address where the sign-in page is.
+        $middleware->redirectGuestsTo(fn (Request $request) => LoginGuard::knows($request) ? route('login') : abort(404));
         $middleware->append(SecurityHeaders::class);
         $middleware->web(append: [
             HandleInertiaRequests::class,
@@ -65,7 +68,12 @@ return Application::configure(basePath: dirname(__DIR__))
                 return back(303);
             }
 
-            return Inertia::render('site/error', ['status' => $status, 'message' => $status === 404 ? '' : $message, 'office' => $request->is('office', 'office/*', 'settings/*')])->toResponse($request)->setStatusCode($status);
+            // The sign-in check and missing records stop a request before the page gets its usual data.
+            if (Inertia::getShared('auth') === null) {
+                Inertia::share(app(HandleInertiaRequests::class)->share($request));
+            }
+
+            return Inertia::render('site/error', ['status' => $status, 'message' => $status === 404 ? '' : $message, 'office' => $request->user() && $request->is('office', 'office/*', 'settings/*')])->toResponse($request)->setStatusCode($status);
         });
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),

@@ -5,6 +5,7 @@ namespace App\Listeners;
 use App\Models\SignIn;
 use App\Models\User;
 use App\Notifications\OfficeNotification;
+use App\Services\LoginGuard;
 use App\Support\Access;
 use App\Support\Device;
 use Illuminate\Auth\Events\Failed;
@@ -35,6 +36,9 @@ class RecordSignIns
         $this->add($event->guard, 'signed_in', $user);
 
         if ($user instanceof User) {
+            LoginGuard::succeeded($user);
+            LoginGuard::remember($user);
+
             if ($new) {
                 $user->notify(new OfficeNotification('New sign-in to your account', "{$device}, address ".request()->ip().'. Was it not you? Change your password and end the other sessions.', '/settings/security', mail: true));
             }
@@ -48,7 +52,14 @@ class RecordSignIns
 
     public function failed(Failed $event): void
     {
-        $this->add($event->guard, 'wrong_password', $event->user, (string) ($event->credentials['email'] ?? ''));
+        $email = (string) ($event->credentials['email'] ?? '');
+        // The sign-in page does not say whose account it was.
+        $user = $event->user ?? ($event->guard === 'web' ? User::firstWhere('email', Str::lower($email)) : null);
+        $this->add($event->guard, 'wrong_password', $user, $email);
+
+        if ($event->guard === 'web') {
+            LoginGuard::failed($email, $user instanceof User ? $user : null);
+        }
     }
 
     public function logout(Logout $event): void
@@ -59,11 +70,13 @@ class RecordSignIns
     public function wrongCode(TwoFactorAuthenticationFailed $event): void
     {
         $this->add('web', 'wrong_code', $event->user);
+        LoginGuard::failed($event->user->email, $event->user);
     }
 
     public function reset(PasswordReset $event): void
     {
         $this->add($event->user instanceof User ? 'web' : Str::snake(class_basename($event->user)), 'password_reset', $event->user);
+        $event->user instanceof User && LoginGuard::freed($event->user);
     }
 
     private function add(string $guard, string $result, ?Authenticatable $user, string $email = ''): void

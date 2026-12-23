@@ -90,6 +90,17 @@ return [
 
     'domain' => null,
 
+    // Not the usual addresses, because programs try those on every website.
+    // The JavaScript of the pages is built with these, so run "pnpm build" after a change.
+    'paths' => [
+        'login' => '/login-management',
+        'password' => [
+            'request' => '/login-management/forgot-password', 'email' => '/login-management/forgot-password',
+            'reset' => '/login-management/reset-password/{token}', 'update' => '/login-management/reset-password',
+        ],
+        'two-factor' => ['login' => '/login-management/code'],
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Fortify Routes Middleware
@@ -101,7 +112,7 @@ return [
     |
     */
 
-    'middleware' => ['web'],
+    'middleware' => ['web', 'throttle:sign-in-pages'],
 
     /*
     |--------------------------------------------------------------------------

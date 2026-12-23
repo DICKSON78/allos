@@ -20,7 +20,7 @@
         <link rel="icon" href="/favicon.ico" sizes="any">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
-        @if (request()->is('office', 'office/*', 'settings/*', 'login'))
+        @if (request()->routeIs('login') || (auth()->check() && request()->is('office', 'office/*', 'settings/*')))
             <link rel="manifest" href="/manifest.webmanifest">
             <meta name="live" content="{{ config('broadcasting.default') }}">
         @endif

@@ -148,7 +148,7 @@ class SystemTest extends TestCase
         Notification::fake();
         $user = $this->person('Staff', ['email' => 'asha@example.com']);
         $chrome = ['User-Agent' => 'Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/140 Safari/537.36'];
-        $in = fn (array $headers, string $password = 'password') => $this->withHeaders($headers)->post('/login', ['email' => 'asha@example.com', 'password' => $password]);
+        $in = fn (array $headers, string $password = 'password') => $this->withHeaders($headers)->post('/login-management', ['email' => 'asha@example.com', 'password' => $password]);
         $in($chrome, 'wrong');
         $this->assertGuest();
         $in($chrome);

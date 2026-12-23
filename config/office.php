@@ -63,6 +63,9 @@ return [
     ],
 
     // How long the logs are kept, in months.
+    // Wrong passwords or codes within an hour, and how many minutes to wait after that. System > Login changes them.
+    'login' => ['login_account_tries' => 8, 'login_address_tries' => 20, 'login_minutes' => 30],
+
     'keep' => ['audits' => 60, 'sign_ins' => 12, 'errors' => 6],
 
     // Calls go straight between browsers. STUN tells a browser its own public address.

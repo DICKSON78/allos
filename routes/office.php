@@ -29,6 +29,7 @@ use App\Http\Controllers\Office\LeadController;
 use App\Http\Controllers\Office\LeaveController;
 use App\Http\Controllers\Office\LiveController;
 use App\Http\Controllers\Office\LoanController;
+use App\Http\Controllers\Office\LoginController;
 use App\Http\Controllers\Office\MeetingController;
 use App\Http\Controllers\Office\OfferController;
 use App\Http\Controllers\Office\OfficeController;
@@ -857,6 +858,12 @@ Route::controller(SystemController::class)->prefix('system')->group(function () 
         Route::post('backups/{backup}/check', 'checkBackup');
         Route::get('backups/{backup}/download', 'downloadBackup')->middleware('password.confirm');
         Route::delete('backups/{backup}', 'destroyBackup');
+        Route::controller(LoginController::class)->prefix('login')->group(function () {
+            Route::get('/', 'index');
+            Route::put('/', 'limits');
+            Route::post('blocks', 'block');
+            Route::delete('blocks/{block}', 'lift');
+        });
         Route::get('security', 'security');
         Route::put('security', 'rule');
     });
