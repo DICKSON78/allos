@@ -81,10 +81,13 @@ class SystemTest extends TestCase
     {
         Notification::fake();
         $admin = $this->person('Admin');
-        config(['office.backup.programs' => '/nowhere', 'database.connections.mariadb.password' => 'wrong']);
-        // The program is found but the password is wrong, as after a change of the database.
+        // Writes a part and then stops, as when the connection breaks.
+        File::put("{$this->place}/mysqldump", "#!/bin/sh\necho 'CREATE TABLE a'\necho 'Lost connection' >&2\nexit 2\n");
+        chmod("{$this->place}/mysqldump", 0755);
+        config(['office.backup.programs' => $this->place]);
         $failed = app(BackupService::class)->run();
         $this->assertSame('failed', $failed->status);
+        $this->assertStringContainsString('Lost connection', $failed->error);
         $this->assertDirectoryDoesNotExist($failed->folder());
         Notification::assertSentTo($admin, OfficeNotification::class, fn ($n) => $n->title === 'The backup failed' && $n->mail);
 

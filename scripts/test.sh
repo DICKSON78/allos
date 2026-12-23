@@ -25,6 +25,11 @@ done
 
 failed=0
 for i in $(seq "$N"); do
-    if wait "${pids[$((i - 1))]}"; then tail -n 4 "$LOGS/$i"; else failed=1; cat "$LOGS/$i"; fi
+    if wait "${pids[$((i - 1))]}"; then tail -n 4 "$LOGS/$i"; else
+        failed=1
+        cat "$LOGS/$i"
+        # Shows the names of the failed tests on the page of the run on GitHub.
+        [ -z "${GITHUB_ACTIONS:-}" ] || sed 's/\x1b\[[0-9;]*m//g' "$LOGS/$i" | grep -A2 'FAILED' | grep -v '^--' | sed 's/^/::error::/'
+    fi
 done
 exit "$failed"

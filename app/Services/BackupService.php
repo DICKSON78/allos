@@ -106,7 +106,12 @@ class BackupService
     private function dump(string $to): void
     {
         $this->withLogin(function (string $login) use ($to) {
-            $process = new Process([$this->find('mysqldump', 'mariadb-dump'), "--defaults-file={$login}", '--single-transaction', '--quick', '--default-character-set=utf8mb4', DB::getDatabaseName()], timeout: null);
+            $program = $this->find('mysqldump', 'mariadb-dump');
+            // The program of MySQL 8 asks a MariaDB server for things that it does not have, or that need more rights.
+            $version = new Process([$program, '--version']);
+            $version->run();
+            $mysql = str_contains($version->getOutput(), 'MariaDB') ? [] : ['--column-statistics=0', '--no-tablespaces', '--set-gtid-purged=OFF'];
+            $process = new Process([$program, "--defaults-file={$login}", ...$mysql, '--single-transaction', '--quick', '--default-character-set=utf8mb4', DB::getDatabaseName()], timeout: null);
             $process->start();
             $out = gzopen($to, 'wb6') ?: throw new RuntimeException("Cannot write {$to}.");
 
@@ -410,7 +415,10 @@ class BackupService
     private function find(string ...$names): string
     {
         foreach ($names as $name) {
-            if ($path = (new ExecutableFinder)->find($name, null, [config('office.backup.programs')])) {
+            // The chosen folder comes first, because the program has to fit the server.
+            $chosen = rtrim((string) config('office.backup.programs'), '/').'/'.$name;
+
+            if ($path = is_executable($chosen) ? $chosen : (new ExecutableFinder)->find($name)) {
                 return $path;
             }
         }
