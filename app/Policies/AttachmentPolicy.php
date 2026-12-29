@@ -2,6 +2,8 @@
 
 namespace App\Policies;
 
+use App\Models\Applicant;
+use App\Models\ApplicationMessage;
 use App\Models\Assessment;
 use App\Models\Asset;
 use App\Models\Attachment;
@@ -57,6 +59,7 @@ class AttachmentPolicy
             $parent instanceof JobApplication => $user->can('careers.manage')
                 || ($parent->cv_id === $attachment->id && (Interview::visibleTo($user)->where('job_application_id', $parent->id)->exists()
                     || Assessment::visibleTo($user)->where('job_application_id', $parent->id)->exists())),
+            $parent instanceof Applicant, $parent instanceof ApplicationMessage => $user->can('careers.manage'),
             $parent instanceof Assessment => Assessment::visibleTo($user)->whereKey($parent->id)->exists(),
             $parent instanceof EmployeeFile => $parent->user_id === $user->id ? $parent->visible : $user->can('people.manage'),
             $parent instanceof Meeting => Meeting::visibleTo($user)->whereKey($parent->id)->exists(),

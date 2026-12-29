@@ -45,11 +45,12 @@ class AdministrationTest extends TestCase
         Storage::fake('local');
         [$hr, $staff] = [$this->person('HR'), $this->person()];
         $vacancy = Vacancy::create(['title' => 'Developer', 'slug' => 'developer', 'location' => 'Dar', 'type' => 'full_time', 'body' => 'x', 'published_at' => now()->subHour()]);
-        $form = ['name' => 'Asha', 'email' => 'asha@example.com', 'phone' => '0700', 'cv' => UploadedFile::fake()->create('cv.pdf', 20, 'application/pdf')];
+        $this->asApplicant($this->applicant());
+        $form = ['cv' => UploadedFile::fake()->create('cv.pdf', 20, 'application/pdf')];
 
         $this->post('/careers/developer', [...$form, 'cv' => UploadedFile::fake()->create('cv.exe', 5)])->assertSessionHasErrors('cv');
         $this->post('/careers/developer', $form)->assertSessionHasNoErrors();
-        $this->post('/careers/developer', $form)->assertSessionHasErrors('email');
+        $this->post('/careers/developer', $form)->assertSessionHasErrors('cv');
         $application = JobApplication::sole();
         $file = $application->attachments()->sole();
         $this->assertCount(1, $hr->notifications);

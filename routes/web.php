@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Applicant\ApplicationController;
 use App\Http\Controllers\Site\OfferController;
 use App\Http\Controllers\Site\QuotationController;
 use App\Http\Controllers\Site\SiteController;
@@ -17,7 +18,7 @@ Route::get('projects', [SiteController::class, 'projects'])->name('projects');
 Route::get('projects/{slug}', [SiteController::class, 'project'])->name('projects.show');
 Route::get('careers', [SiteController::class, 'careers'])->name('careers');
 Route::get('careers/{slug}', [SiteController::class, 'vacancy'])->name('careers.show');
-Route::post('careers/{slug}', [SiteController::class, 'apply'])->middleware('throttle:apply')->name('careers.apply');
+Route::post('careers/{slug}', [ApplicationController::class, 'store'])->middleware(['applicant', 'throttle:apply'])->name('careers.apply');
 Route::get('sitemap.xml', [SiteController::class, 'sitemap'])->name('sitemap');
 
 // The client reads and answers a quotation with a secret link from the office.
@@ -38,6 +39,7 @@ Route::controller(OfferController::class)->prefix('offer/{token}')->middleware('
 
 Route::get('verify/{code}', VerifyController::class)->middleware('throttle:60,1');
 
+require __DIR__.'/applicant.php';
 require __DIR__.'/settings.php';
 
 // Gives pages that do not exist the look of the website.

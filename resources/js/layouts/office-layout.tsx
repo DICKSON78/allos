@@ -241,7 +241,7 @@ export default function OfficeLayout({ children }: { children: ReactNode }) {
               (p === '/office/leads' &&
                   /^\/office\/(follow-ups|price-list|sales-report)/.test(path)) ||
               (p === '/office/vacancies' &&
-                  /^\/office\/(candidates|interviews|assessments|offers|recruitment-report)/.test(path));
+                  /^\/office\/(candidates|applicants|interviews|assessments|offers|recruitment-report)/.test(path));
 
     const sidebar = (
         <>

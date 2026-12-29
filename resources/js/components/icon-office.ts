@@ -37,38 +37,31 @@ import { PhoneCallIcon } from '@phosphor-icons/react/dist/csr/PhoneCall';
 import { MoonIcon } from '@phosphor-icons/react/dist/csr/Moon';
 import { CornersOutIcon } from '@phosphor-icons/react/dist/csr/CornersOut';
 import { CornersInIcon } from '@phosphor-icons/react/dist/csr/CornersIn';
-import { LinkSimpleIcon } from '@phosphor-icons/react/dist/csr/LinkSimple';
 import { CaretUpIcon } from '@phosphor-icons/react/dist/csr/CaretUp';
 import { CompassIcon } from '@phosphor-icons/react/dist/csr/Compass';
 import { RobotIcon } from '@phosphor-icons/react/dist/csr/Robot';
 import { RocketLaunchIcon } from '@phosphor-icons/react/dist/csr/RocketLaunch';
 import { PenNibIcon } from '@phosphor-icons/react/dist/csr/PenNib';
 import { AddressBookIcon } from '@phosphor-icons/react/dist/csr/AddressBook';
-import { ArrowLeftIcon } from '@phosphor-icons/react/dist/csr/ArrowLeft';
 import { ArrowUUpLeftIcon } from '@phosphor-icons/react/dist/csr/ArrowUUpLeft';
 import { ArticleIcon } from '@phosphor-icons/react/dist/csr/Article';
 import { AtIcon } from '@phosphor-icons/react/dist/csr/At';
 import { CaretLeftIcon } from '@phosphor-icons/react/dist/csr/CaretLeft';
 import { CaretRightIcon } from '@phosphor-icons/react/dist/csr/CaretRight';
 import { ChartLineUpIcon } from '@phosphor-icons/react/dist/csr/ChartLineUp';
-import { ChatCircleTextIcon } from '@phosphor-icons/react/dist/csr/ChatCircleText';
 import { ClipboardTextIcon } from '@phosphor-icons/react/dist/csr/ClipboardText';
 import { ClockIcon } from '@phosphor-icons/react/dist/csr/Clock';
 import { ClockUserIcon } from '@phosphor-icons/react/dist/csr/ClockUser';
 import { CloudIcon } from '@phosphor-icons/react/dist/csr/Cloud';
 import { CoinsIcon } from '@phosphor-icons/react/dist/csr/Coins';
 import { DotsThreeIcon } from '@phosphor-icons/react/dist/csr/DotsThree';
-import { FileTextIcon } from '@phosphor-icons/react/dist/csr/FileText';
 import { FlagIcon } from '@phosphor-icons/react/dist/csr/Flag';
 import { FolderIcon } from '@phosphor-icons/react/dist/csr/Folder';
 import { FolderOpenIcon } from '@phosphor-icons/react/dist/csr/FolderOpen';
 import { FunnelIcon } from '@phosphor-icons/react/dist/csr/Funnel';
 import { GaugeIcon } from '@phosphor-icons/react/dist/csr/Gauge';
-import { GearSixIcon } from '@phosphor-icons/react/dist/csr/GearSix';
 import { HashIcon } from '@phosphor-icons/react/dist/csr/Hash';
 import { HourglassIcon } from '@phosphor-icons/react/dist/csr/Hourglass';
-import { IdentificationCardIcon } from '@phosphor-icons/react/dist/csr/IdentificationCard';
-import { InfoIcon } from '@phosphor-icons/react/dist/csr/Info';
 import { InvoiceIcon } from '@phosphor-icons/react/dist/csr/Invoice';
 import { LaptopIcon } from '@phosphor-icons/react/dist/csr/Laptop';
 import { LightningIcon } from '@phosphor-icons/react/dist/csr/Lightning';
@@ -76,27 +69,20 @@ import { ListChecksIcon } from '@phosphor-icons/react/dist/csr/ListChecks';
 import { MegaphoneIcon } from '@phosphor-icons/react/dist/csr/Megaphone';
 import { MoneyIcon } from '@phosphor-icons/react/dist/csr/Money';
 import { PackageIcon } from '@phosphor-icons/react/dist/csr/Package';
-import { PaperPlaneTiltIcon } from '@phosphor-icons/react/dist/csr/PaperPlaneTilt';
-import { PaperclipIcon } from '@phosphor-icons/react/dist/csr/Paperclip';
 import { PencilSimpleIcon } from '@phosphor-icons/react/dist/csr/PencilSimple';
 import { PlayIcon } from '@phosphor-icons/react/dist/csr/Play';
 import { PlugsIcon } from '@phosphor-icons/react/dist/csr/Plugs';
-import { PlusIcon } from '@phosphor-icons/react/dist/csr/Plus';
 import { PushPinIcon } from '@phosphor-icons/react/dist/csr/PushPin';
 import { ReceiptIcon } from '@phosphor-icons/react/dist/csr/Receipt';
 import { SignInIcon } from '@phosphor-icons/react/dist/csr/SignIn';
-import { SignOutIcon } from '@phosphor-icons/react/dist/csr/SignOut';
 import { SmileyIcon } from '@phosphor-icons/react/dist/csr/Smiley';
 import { StopIcon } from '@phosphor-icons/react/dist/csr/Stop';
 import { StorefrontIcon } from '@phosphor-icons/react/dist/csr/Storefront';
 import { TagIcon } from '@phosphor-icons/react/dist/csr/Tag';
 import { TargetIcon } from '@phosphor-icons/react/dist/csr/Target';
 import { TimerIcon } from '@phosphor-icons/react/dist/csr/Timer';
-import { TrashIcon } from '@phosphor-icons/react/dist/csr/Trash';
 import { TrayIcon } from '@phosphor-icons/react/dist/csr/Tray';
-import { UploadSimpleIcon } from '@phosphor-icons/react/dist/csr/UploadSimple';
 import { UserIcon } from '@phosphor-icons/react/dist/csr/User';
-import { UserCircleIcon } from '@phosphor-icons/react/dist/csr/UserCircle';
 import { UserPlusIcon } from '@phosphor-icons/react/dist/csr/UserPlus';
 import { VideoCameraIcon } from '@phosphor-icons/react/dist/csr/VideoCamera';
 import { WarningIcon } from '@phosphor-icons/react/dist/csr/Warning';
@@ -143,38 +129,31 @@ export const officeIcons = {
     Moon: MoonIcon,
     CornersOut: CornersOutIcon,
     CornersIn: CornersInIcon,
-    LinkSimple: LinkSimpleIcon,
     CaretUp: CaretUpIcon,
     Compass: CompassIcon,
     Robot: RobotIcon,
     RocketLaunch: RocketLaunchIcon,
     PenNib: PenNibIcon,
     AddressBook: AddressBookIcon,
-    ArrowLeft: ArrowLeftIcon,
     ArrowUUpLeft: ArrowUUpLeftIcon,
     Article: ArticleIcon,
     At: AtIcon,
     CaretLeft: CaretLeftIcon,
     CaretRight: CaretRightIcon,
     ChartLineUp: ChartLineUpIcon,
-    ChatCircleText: ChatCircleTextIcon,
     ClipboardText: ClipboardTextIcon,
     Clock: ClockIcon,
     ClockUser: ClockUserIcon,
     Cloud: CloudIcon,
     Coins: CoinsIcon,
     DotsThree: DotsThreeIcon,
-    FileText: FileTextIcon,
     Flag: FlagIcon,
     Folder: FolderIcon,
     FolderOpen: FolderOpenIcon,
     Funnel: FunnelIcon,
     Gauge: GaugeIcon,
-    GearSix: GearSixIcon,
     Hash: HashIcon,
     Hourglass: HourglassIcon,
-    IdentificationCard: IdentificationCardIcon,
-    Info: InfoIcon,
     Invoice: InvoiceIcon,
     Laptop: LaptopIcon,
     Lightning: LightningIcon,
@@ -182,27 +161,20 @@ export const officeIcons = {
     Megaphone: MegaphoneIcon,
     Money: MoneyIcon,
     Package: PackageIcon,
-    PaperPlaneTilt: PaperPlaneTiltIcon,
-    Paperclip: PaperclipIcon,
     PencilSimple: PencilSimpleIcon,
     Play: PlayIcon,
     Plugs: PlugsIcon,
-    Plus: PlusIcon,
     PushPin: PushPinIcon,
     Receipt: ReceiptIcon,
     SignIn: SignInIcon,
-    SignOut: SignOutIcon,
     Smiley: SmileyIcon,
     Stop: StopIcon,
     Storefront: StorefrontIcon,
     Tag: TagIcon,
     Target: TargetIcon,
     Timer: TimerIcon,
-    Trash: TrashIcon,
     Tray: TrayIcon,
-    UploadSimple: UploadSimpleIcon,
     User: UserIcon,
-    UserCircle: UserCircleIcon,
     UserPlus: UserPlusIcon,
     VideoCamera: VideoCameraIcon,
     Warning: WarningIcon,

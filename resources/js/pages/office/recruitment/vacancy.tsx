@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { Icon } from '@/components/icon';
 import { FormDialog } from '@/components/office/form';
 import type { FieldDef } from '@/components/office/form';
+import { QuestionEditor, questionKinds } from '@/components/office/question-editor';
 import { CandidateLink, RecruitmentNav, RejectDialog, assessmentFields, candidateFields, named, stages, vacancyFields, vacancyValues } from '@/components/office/recruitment';
 import type { Vacancy, VacancyChoices } from '@/components/office/recruitment';
 import { ActionButton, DataTable, PageHeader, StatTile, Status, Tabs, showErrors } from '@/components/office/ui';
@@ -133,9 +134,19 @@ export default function VacancyPage(props: Props) {
                         {v.summary && <p className="mb-4 text-base font-medium">{v.summary}</p>}
                         <p className="whitespace-pre-line">{v.body}</p>
                     </div>
-                    <div className="card">
-                        <h2 className="card-title">{t('What interviewers give points for')}</h2>
-                        <ul className="mt-3 list-disc space-y-1.5 pl-5">{v.criteria.map((c) => <li key={c}>{c}</li>)}</ul>
+                    <div className="grid min-w-0 gap-5">
+                        <div className="card">
+                            <div className="flex flex-wrap items-center justify-between gap-2.5">
+                                <h2 className="card-title">{t('Questions for applicants')}</h2>
+                                <QuestionEditor questions={v.questions} kinds={props.kinds} action={`${url}/questions`} />
+                            </div>
+                            {v.questions.length === 0 && <p className="mt-3 text-(--o-muted)">{t('No questions. Applicants send their profile, a message and a CV.')}</p>}
+                            <ol className="mt-3 list-decimal space-y-1.5 pl-5">{v.questions.map((q) => <li key={q.text}>{q.text} <span className="text-xs text-(--o-muted)">({[t(questionKinds[q.kind] ?? q.kind), q.required && t('must be answered')].filter(Boolean).join(', ')})</span></li>)}</ol>
+                        </div>
+                        <div className="card">
+                            <h2 className="card-title">{t('What interviewers give points for')}</h2>
+                            <ul className="mt-3 list-disc space-y-1.5 pl-5">{v.criteria.map((c) => <li key={c}>{c}</li>)}</ul>
+                        </div>
                     </div>
                 </div>
             )}

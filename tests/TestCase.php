@@ -2,6 +2,7 @@
 
 namespace Tests;
 
+use App\Models\Applicant;
 use App\Models\Project;
 use App\Models\User;
 use Database\Seeders\OfficeSeeder;
@@ -57,6 +58,24 @@ abstract class TestCase extends BaseTestCase
         }
 
         return User::factory()->create($attributes)->assignRole($role);
+    }
+
+    /** Somebody who looks for a job: no user of the office. */
+    protected function applicant(array $attributes = []): Applicant
+    {
+        return Applicant::create([
+            'name' => 'Asha Juma', 'email' => 'asha@example.com', 'phone' => '0700', 'password' => 'password', 'consented_at' => now(), 'email_verified_at' => now(), ...$attributes,
+        ]);
+    }
+
+    /** Signs in to the portal only. actingAs() would make this guard the usual one, which the app never does. */
+    protected function asApplicant(Applicant $applicant): static
+    {
+        // The session of the one before does not fit.
+        app('session')->forget('applicant_password');
+        auth('applicant')->setUser($applicant);
+
+        return $this;
     }
 
     /** Creates a project through the app, so its channel exists too. */

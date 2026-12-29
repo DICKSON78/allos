@@ -1,7 +1,7 @@
 import { createInertiaApp } from '@inertiajs/react';
 import { Suspense } from 'react';
 import { Toaster } from '@/components/ui/sonner';
-import { AuthLayout, OfficeLayout, SettingsLayout, SiteLayout } from '@/layouts';
+import { ApplicantLayout, AuthLayout, OfficeLayout, SettingsLayout, SiteLayout } from '@/layouts';
 import { watchErrors } from '@/lib/errors';
 
 watchErrors();
@@ -13,6 +13,10 @@ void createInertiaApp({
     layout: (name) => {
         if (name.startsWith('site/')) {
             return SiteLayout;
+        }
+
+        if (name.startsWith('applicant/')) {
+            return [SiteLayout, ApplicantLayout];
         }
 
         if (name.startsWith('auth/')) {

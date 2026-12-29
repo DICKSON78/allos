@@ -4,6 +4,9 @@ namespace App\Services;
 
 use App\Http\Controllers\Office\AttachmentController;
 use App\Mail\CandidateMail;
+use App\Models\Applicant;
+use App\Models\ApplicationMessage;
+use App\Models\Attachment;
 use App\Models\EmployeeFile;
 use App\Models\EmployeeStep;
 use App\Models\JobApplication;
@@ -15,6 +18,7 @@ use App\Models\User;
 use App\Models\Vacancy;
 use App\Notifications\OfficeNotification;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -57,8 +61,8 @@ class RecruitmentService
         });
     }
 
-    /** Rejected by us, or withdrawn by the candidate. Interviews that were still to come are cancelled. */
-    public function close(JobApplication $application, string $status, ?string $reason, ?string $note, User $by): void
+    /** Rejected by us, or withdrawn by the candidate, who may do that without us. Interviews that were still to come are cancelled. */
+    public function close(JobApplication $application, string $status, ?string $reason, ?string $note, ?User $by): void
     {
         DB::transaction(function () use ($application, $status, $reason, $note, $by) {
             $locked = JobApplication::with('interviews.meeting', 'interviews.scorecards')->lockForUpdate()->findOrFail($application->id);
@@ -205,7 +209,8 @@ class RecruitmentService
     {
         if (Setting::canSendMail()) {
             ['subject' => $subject, 'body' => $body] = self::text($kind, $application);
-            Mail::to($application->email)->queue((new CandidateMail($subject, trim($body."\n\n".$extra)))->afterCommit());
+            $own = $application->applicant_id ? ['Open my application', url("/applicant/applications/{$application->id}")] : [null, null];
+            Mail::to($application->email)->queue((new CandidateMail($subject, trim($body."\n\n".$extra), ...$own))->afterCommit());
         }
     }
 
@@ -217,11 +222,99 @@ class RecruitmentService
 
         DB::transaction(function () use ($application) {
             AttachmentController::purge($application);
+            $application->messages()->get()->each(AttachmentController::purge(...));
             $application->assessment()->get()->each(AttachmentController::purge(...));
             $application->interviews()->with('meeting')->get()->each(fn ($i) => $i->meeting->delete());
             $application->offers()->get()->each(fn ($o) => $o->delete());
             $application->activities()->delete();
             $application->delete();
+        });
+    }
+
+    /**
+     * Somebody sends an application from their own account.
+     *
+     * @param  array{message?: ?string, source?: ?string}  $data
+     * @param  list<array{question: string, kind: string, answer: string}>  $answers
+     */
+    public function apply(Applicant $applicant, Vacancy $vacancy, array $data, array $answers, ?UploadedFile $cv): JobApplication
+    {
+        $application = DB::transaction(function () use ($applicant, $vacancy, $data, $answers, $cv) {
+            $application = $vacancy->applications()->create([
+                'applicant_id' => $applicant->id, 'name' => $applicant->name, 'email' => $applicant->email, 'phone' => $applicant->phone, 'message' => $data['message'] ?? null,
+                'source' => $data['source'] ?? 'website', 'status' => 'received', 'stage_at' => now(), 'answers' => $answers ?: null, 'profile' => $applicant->only(Applicant::PROFILE),
+            ]);
+            // A copy, so a new CV in the profile does not change what we were sent.
+            $application->update(['cv_id' => ($cv ? $application->attach($cv, null) : $this->copy($applicant->cv, $application))->id]);
+            $application->record('received the application from the website');
+
+            return $application;
+        });
+        $this->email($application, 'received');
+        $this->tell($application, 'New job application');
+
+        return $application;
+    }
+
+    private function copy(Attachment $file, JobApplication $to): Attachment
+    {
+        $path = 'attachments/'.now()->format('Y/m').'/'.Str::random(40).'.'.pathinfo($file->path, PATHINFO_EXTENSION);
+
+        if (! Storage::disk('local')->copy($file->path, $path)) {
+            throw ValidationException::withMessages(['cv' => 'Your CV could not be read. Choose the file again.']);
+        }
+
+        return $to->attachments()->create([...$file->only('name', 'mime', 'size'), 'path' => $path]);
+    }
+
+    /** Tells the people who recruit what an applicant did. */
+    public function tell(JobApplication $application, string $title, string $more = ''): void
+    {
+        Notification::send($this->team($application->vacancy), new OfficeNotification($title, "{$application->name}, {$application->vacancy->title}".($more ? ". {$more}" : ''), "/office/candidates/{$application->id}", mail: true));
+    }
+
+    /** Both sides write to each other under the application. */
+    public function write(JobApplication $application, string $body, ?UploadedFile $file, ?User $by): ApplicationMessage
+    {
+        $message = DB::transaction(function () use ($application, $body, $file, $by) {
+            $message = $application->messages()->create(['user_id' => $by?->id, 'from_office' => $by !== null, 'body' => $body]);
+            $file && $message->attach($file, $by?->id);
+
+            return $message;
+        });
+
+        if ($by) {
+            $application->applicant?->mail("A message about your application: {$application->vacancy->title}", "Dear {$application->name},\n\n{$body}".($file ? "\n\nThere is a file with this message. You find it in your account." : ''), 'Read and answer', url("/applicant/applications/{$application->id}"));
+        } else {
+            $this->tell($application, 'Message from a candidate', Str::limit($body, 120));
+        }
+
+        return $message;
+    }
+
+    /** Somebody closes the account. Only what belongs to an employee file or an accepted offer stays with us. */
+    public function forget(Applicant $applicant): void
+    {
+        DB::transaction(function () use ($applicant) {
+            foreach ($applicant->applications()->with('vacancy', 'interviews.meeting', 'interviews.scorecards')->get() as $application) {
+                if ($application->user_id || $application->status === 'hired' || $application->offers()->where('status', 'accepted')->exists()) {
+                    continue;
+                }
+
+                if ($application->isOpen()) {
+                    foreach ($application->interviews->filter(fn ($i) => $i->meeting->starts_at->isFuture()) as $interview) {
+                        $this->meetings->cancel($interview->meeting, null, 'Interview cancelled');
+                    }
+
+                    Notification::send($this->team($application->vacancy), new OfficeNotification('A candidate closed the account', "The application for {$application->vacancy->title} was deleted with it.", "/office/vacancies/{$application->vacancy_id}", mail: true));
+                }
+
+                $this->delete($application);
+            }
+
+            AttachmentController::purge($applicant);
+            DB::table('applicant_password_resets')->where('email', $applicant->email)->delete();
+            $applicant->delete();
         });
     }
 

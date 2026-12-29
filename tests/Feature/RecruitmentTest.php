@@ -104,7 +104,8 @@ class RecruitmentTest extends TestCase
         $this->asOutsider();
         // Internal choices never reach the public page.
         $this->get('/careers/developer')->assertInertia(fn ($page) => $page->missing('vacancy.criteria')->missing('vacancy.owner_id')->missing('vacancy.openings'));
-        $this->post('/careers/developer', ['name' => 'Asha', 'email' => 'asha@example.com', 'phone' => '0700', 'source' => 'linkedin', 'cv' => UploadedFile::fake()->create('cv.pdf', 20, 'application/pdf')])->assertSessionHasNoErrors();
+        $this->asApplicant($this->applicant(['name' => 'Asha', 'email' => 'asha@example.com']));
+        $this->post('/careers/developer', ['source' => 'linkedin', 'cv' => UploadedFile::fake()->create('cv.pdf', 20, 'application/pdf')])->assertSessionHasNoErrors();
         $candidate = JobApplication::sole();
         $this->assertSame(['received', 'linkedin'], [$candidate->status, $candidate->source]);
         $this->assertSame('cv.pdf', $candidate->cv->name);
@@ -114,7 +115,7 @@ class RecruitmentTest extends TestCase
 
         $this->actingAs($this->hr)->post("/office/vacancies/{$this->vacancy->id}/toggle");
         $this->get('/careers')->assertInertia(fn ($page) => $page->has('vacancies', 0));
-        $this->post('/careers/developer', ['name' => 'B', 'email' => 'b@example.com', 'phone' => '1', 'cv' => UploadedFile::fake()->create('cv.pdf', 20, 'application/pdf')])->assertSessionHasErrors('cv');
+        $this->asApplicant($this->applicant(['email' => 'b@example.com']))->post('/careers/developer', ['cv' => UploadedFile::fake()->create('cv.pdf', 20, 'application/pdf')])->assertSessionHasErrors('cv');
         $this->get("/office/vacancies/{$this->vacancy->id}/applications")->assertRedirect("/office/vacancies/{$this->vacancy->id}");
     }
 

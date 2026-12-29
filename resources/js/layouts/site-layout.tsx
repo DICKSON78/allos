@@ -73,7 +73,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
     const clear = dark && !open;
 
     const isActive = (href: string) =>
-        href === '/' ? path === '/' : path.startsWith(href);
+        href === '/' ? path === '/' : path.startsWith(href) || (href === '/careers' && path.startsWith('/applicant'));
 
     return (
         <div className="flex min-h-screen flex-col bg-white text-ink">
@@ -193,6 +193,9 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
                                 {item.label}
                             </Link>
                         ))}
+                        <Link href="/applicant" onClick={() => setOpen(false)} className="mt-2 flex items-center gap-2.5 border-t border-[#e4eaf4] px-4 pt-5 pb-2 font-medium text-brand">
+                            <Icon name="UserCircle" size={20} /> Applicant portal
+                        </Link>
                     </nav>
                 )}
             </header>
@@ -234,7 +237,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
                         </div>
                         <FooterList
                             title="Quick Links"
-                            links={nav.map((n) => [n.label, n.href])}
+                            links={[...nav.map((n) => [n.label, n.href]), ['Applicant portal', '/applicant']]}
                         />
                         <FooterList
                             title="Our Services"

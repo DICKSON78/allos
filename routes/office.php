@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Office\AccessController;
 use App\Http\Controllers\Office\AccountController;
+use App\Http\Controllers\Office\ApplicantController;
 use App\Http\Controllers\Office\ApprovalController;
 use App\Http\Controllers\Office\AssessmentController;
 use App\Http\Controllers\Office\AssetCareController;
@@ -765,6 +766,7 @@ Route::middleware('can:careers.manage')->group(function () {
         Route::get('{vacancy}', 'show');
         Route::put('{vacancy}', 'update');
         Route::delete('{vacancy}', 'destroy');
+        Route::put('{vacancy}/questions', 'questions');
         Route::post('{vacancy}/toggle', 'toggle');
         Route::post('{vacancy}/reject-rest', 'rejectRest');
     });
@@ -797,6 +799,15 @@ Route::middleware('can:careers.manage')->group(function () {
         Route::post('candidates/{candidate}/assessment', 'ask');
         Route::delete('candidates/{candidate}/assessment', 'withdraw');
         Route::post('vacancies/{vacancy}/assessments', 'askAll');
+    });
+    Route::controller(ApplicantController::class)->group(function () {
+        Route::post('candidates/{candidate}/messages', 'write');
+        Route::get('applicants', 'index');
+        Route::get('applicants/{applicant}', 'show');
+        Route::delete('applicants/{applicant}', 'destroy');
+        Route::post('applicants/{applicant}/invite', 'invite')->middleware('throttle:20,1');
+        Route::post('applicants/{applicant}/link', 'link')->middleware('throttle:20,1');
+        Route::post('applicants/{applicant}/block', 'block');
     });
     Route::get('recruitment-report', [RecruitmentReportController::class, 'index']);
 });

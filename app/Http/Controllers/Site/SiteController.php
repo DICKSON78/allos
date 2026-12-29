@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Site;
 
 use App\Http\Controllers\Controller;
+use App\Models\Applicant;
 use App\Models\JobApplication;
 use App\Models\Lead;
 use App\Models\PortfolioProject;
@@ -12,15 +13,11 @@ use App\Models\User;
 use App\Models\Vacancy;
 use App\Notifications\LeadNotification;
 use App\Notifications\OfficeNotification;
-use App\Services\RecruitmentService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -81,45 +78,23 @@ class SiteController extends Controller
             ->withViewData(['title' => 'Careers', 'description' => 'Open positions at Allos Company Limited in Tanzania.']);
     }
 
-    public function vacancy(string $slug): Response
+    public function vacancy(Request $request, string $slug): Response
     {
         // A closed advert keeps its page, so shared links explain what happened.
         $vacancy = Vacancy::published()->where('slug', $slug)->firstOrFail();
+        /** @var Applicant|null $me */
+        $me = $request->user('applicant');
 
-        return Inertia::render('site/vacancy', ['vacancy' => [...$vacancy->only('title', 'slug', 'department', 'location', 'type', 'summary', 'body'), 'closes_on' => $vacancy->closes_on?->toDateString(), 'open' => $vacancy->isOpen()], 'sources' => JobApplication::SOURCES])
-            ->withViewData(['title' => $vacancy->title, 'description' => $vacancy->summary ?: mb_strimwidth($vacancy->body, 0, 160, '…')]);
-    }
-
-    public function apply(Request $request, string $slug): RedirectResponse
-    {
-        $vacancy = Vacancy::published()->where('slug', $slug)->firstOrFail();
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', Rule::unique('job_applications')->where('vacancy_id', $vacancy->id)],
-            'phone' => ['required', 'string', 'max:40'], 'message' => ['nullable', 'string', 'max:5000'],
-            'cv' => ['required', 'file', 'mimes:pdf,doc,docx', 'max:5120'], 'source' => ['nullable', Rule::in(JobApplication::SOURCES)],
-        ], ['email.unique' => 'You have already applied for this position with this email address.']);
-
-        if (! $vacancy->isOpen()) {
-            throw ValidationException::withMessages(['cv' => 'Applications for this position are closed.']);
-        }
-
-        // Hidden from people, as in the contact form.
-        if (! $request->filled('website')) {
-            unset($data['cv']);
-            $application = DB::transaction(function () use ($vacancy, $data, $request) {
-                $application = $vacancy->applications()->create([...$data, 'source' => $data['source'] ?? 'website', 'status' => 'received', 'stage_at' => now()]);
-                $application->update(['cv_id' => $application->attach($request->file('cv'), null)->id]);
-                $application->record('received the application from the website');
-
-                return $application;
-            });
-            $recruitment = app(RecruitmentService::class);
-            $recruitment->email($application, 'received');
-            Notification::send($recruitment->team($vacancy), new OfficeNotification('New job application', "{$application->name}, {$vacancy->title}", "/office/candidates/{$application->id}", mail: true));
-        }
-
-        return $this->done('Your application has been sent.');
+        return Inertia::render('site/vacancy', [
+            'vacancy' => [
+                ...$vacancy->only('title', 'slug', 'department', 'location', 'type', 'summary', 'body'), 'closes_on' => $vacancy->closes_on?->toDateString(), 'open' => $vacancy->isOpen(), 'questions' => $vacancy->questions ?? [],
+            ],
+            'sources' => JobApplication::SOURCES,
+            'me' => $me ? [
+                ...$me->only('name', 'email', 'phone'), 'cv' => $me->cv?->only('id', 'name'), 'verify' => $me->mustVerify(), 'complete' => $me->completeness(),
+                'applied' => $vacancy->applications()->where('applicant_id', $me->id)->value('id'),
+            ] : null,
+        ])->withViewData(['title' => $vacancy->title, 'description' => $vacancy->summary ?: mb_strimwidth($vacancy->body, 0, 160, '…')]);
     }
 
     /** @return Builder<PortfolioProject> */

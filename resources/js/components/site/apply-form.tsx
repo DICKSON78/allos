@@ -1,153 +1,47 @@
-import { useForm } from '@inertiajs/react';
-import { useId, useState } from 'react';
+import { Link, useForm } from '@inertiajs/react';
+import { useId } from 'react';
 import type { FormEvent } from 'react';
-import { Icon } from '@/components/icon';
+import { Button, Field, Note } from '@/components/applicant/ui';
 import { label } from '@/lib/i18n';
 
-const box =
-    'mt-2 w-full rounded-xl border border-[#d5dde8] bg-white px-4 py-3 outline-none focus:border-cyan-brand focus:ring-2 focus:ring-cyan-brand/20';
+export type Question = { text: string; kind: string; required: boolean; options: string[] };
+export type Me = { name: string; email: string; phone: string; cv: { id: number; name: string } | null; verify: boolean; complete: number; applied: number | null };
 
-export function ApplyForm({ slug, sources }: { slug: string; sources: string[] }) {
+export function ApplyForm({ slug, sources, questions, me }: { slug: string; sources: string[]; questions: Question[]; me: Me }) {
     const id = useId();
-    const [sent, setSent] = useState(false);
-    const form = useForm<{
-        name: string;
-        email: string;
-        phone: string;
-        message: string;
-        cv: File | null;
-        source: string;
-        website: string;
-    }>({ name: '', email: '', phone: '', message: '', cv: null, source: 'website', website: '' });
-
+    const form = useForm<{ message: string; cv: File | null; source: string; answers: string[] }>({ message: '', cv: null, source: 'website', answers: questions.map(() => '') });
+    const errors = form.errors as Record<string, string | undefined>;
     const submit = (e: FormEvent) => {
         e.preventDefault();
-        form.post(`/careers/${slug}`, {
-            preserveScroll: true,
-            onSuccess: () => setSent(true),
-        });
+        form.post(`/careers/${slug}`, { preserveScroll: true });
     };
-
-    if (sent) {
-        return (
-            <p
-                role="status"
-                className="mt-4 flex items-center gap-2.5 text-lg font-medium"
-            >
-                <Icon
-                    name="CheckCircle"
-                    size={26}
-                    className="text-cyan-brand"
-                />
-                Your application has been sent. Thank you.
-            </p>
-        );
-    }
-
-    const error = (name: keyof typeof form.data) =>
-        form.errors[name] && (
-            <span role="alert" className="mt-1.5 block text-sm text-red-600">
-                {form.errors[name]}
-            </span>
-        );
+    const answer = (i: number, value: string) => form.setData('answers', form.data.answers.map((a, n) => (n === i ? value : a)));
 
     return (
-        <form onSubmit={submit} className="mt-6 grid gap-5 sm:grid-cols-2">
-            <label className="font-medium sm:col-span-2">
-                Full name
-                <input
-                    required
-                    autoComplete="name"
-                    className={box}
-                    value={form.data.name}
-                    onChange={(e) => form.setData('name', e.target.value)}
-                />
-                {error('name')}
-            </label>
-            <label className="font-medium">
-                Email
-                <input
-                    required
-                    type="email"
-                    autoComplete="email"
-                    className={box}
-                    value={form.data.email}
-                    onChange={(e) => form.setData('email', e.target.value)}
-                />
-                {error('email')}
-            </label>
-            <label className="font-medium">
-                Phone
-                <input
-                    required
-                    type="tel"
-                    autoComplete="tel"
-                    className={box}
-                    value={form.data.phone}
-                    onChange={(e) => form.setData('phone', e.target.value)}
-                />
-                {error('phone')}
-            </label>
-            <label className="font-medium sm:col-span-2">
-                Why this position? (optional)
-                <textarea
-                    rows={5}
-                    className={box}
-                    value={form.data.message}
-                    onChange={(e) => form.setData('message', e.target.value)}
-                />
-                {error('message')}
-            </label>
-            <label className="font-medium sm:col-span-2">
-                How did you hear about this position?
-                <select
-                    className={box}
-                    value={form.data.source}
-                    onChange={(e) => form.setData('source', e.target.value)}
-                >
-                    {sources.map((s) => (
-                        <option key={s} value={s}>
-                            {s === 'website' ? 'This website' : label(s)}
-                        </option>
-                    ))}
-                </select>
-                {error('source')}
-            </label>
-            <div className="sm:col-span-2">
-                <label htmlFor={`${id}-cv`} className="font-medium">
-                    CV
-                </label>
-                <input
-                    id={`${id}-cv`}
-                    required
-                    type="file"
-                    accept=".pdf,.doc,.docx"
-                    className={box}
-                    onChange={(e) =>
-                        form.setData('cv', e.target.files?.[0] ?? null)
-                    }
-                />
-                <p className="mt-1.5 text-sm text-body">
-                    PDF or Word, up to 5 MB.
-                </p>
-                {error('cv')}
+        <form onSubmit={submit} className="mt-6 grid gap-6">
+            <Note icon="UserCircle">
+                <p className="min-w-0 flex-1 basis-60 break-words"><strong className="font-semibold">{me.name}</strong>, {me.email}, {me.phone}</p>
+                <Link href="/applicant/profile" className="font-medium text-brand underline">{me.complete < 100 ? `Complete my profile (${me.complete}%)` : 'Change my profile'}</Link>
+            </Note>
+            {questions.map((q, i) => {
+                const common = { label: q.text, required: q.required, value: form.data.answers[i], onChange: (v: string) => answer(i, v), error: errors[`answers.${i}`] };
+
+                return q.kind === 'yes_no' || q.kind === 'choice' ? (
+                    <Field key={q.text} as="select" {...common} options={[{ id: '', name: 'Choose' }, ...(q.kind === 'yes_no' ? ['yes', 'no'].map((o) => ({ id: o, name: label(o) })) : q.options.map((o) => ({ id: o, name: o })))]} />
+                ) : (
+                    <Field key={q.text} as={q.kind === 'long' ? 'textarea' : 'input'} maxLength={q.kind === 'long' ? 3000 : 255} {...common} />
+                );
+            })}
+            <Field as="textarea" rows={5} maxLength={5000} label="Why this position?" value={form.data.message} onChange={(v) => form.setData('message', v)} error={errors.message} />
+            <Field as="select" label="How did you hear about this position?" required options={sources.map((s) => ({ id: s, name: s === 'website' ? 'This website' : label(s) }))} value={form.data.source} onChange={(v) => form.setData('source', v)} error={errors.source} />
+            <div>
+                <label htmlFor={`${id}-cv`} className="mb-2 block font-medium">CV</label>
+                {me.cv && <p className="mb-2.5 text-body">We use <strong className="font-medium break-all text-ink">{me.cv.name}</strong> from your profile, unless you choose another file.</p>}
+                <input id={`${id}-cv`} required={!me.cv} type="file" accept=".pdf,.doc,.docx" onChange={(e) => form.setData('cv', e.target.files?.[0] ?? null)} className="w-full rounded-xl border border-[#d5dde8] bg-white px-4 py-3 outline-none focus:border-cyan-brand" />
+                <p className="mt-1.5 text-sm text-body">PDF or Word, up to 5 MB.</p>
+                {errors.cv && <p role="alert" className="mt-1.5 text-sm text-red-600">{errors.cv}</p>}
             </div>
-            <input
-                name="website"
-                tabIndex={-1}
-                autoComplete="off"
-                aria-hidden="true"
-                className="hidden"
-                value={form.data.website}
-                onChange={(e) => form.setData('website', e.target.value)}
-            />
-            <button
-                type="submit"
-                disabled={form.processing}
-                className="justify-self-start rounded-xl bg-brand px-7 py-3.5 font-semibold text-white transition hover:bg-[#232d78] disabled:opacity-60"
-            >
-                {form.processing ? 'Sending…' : 'Send application'}
-            </button>
+            <Button type="submit" className="justify-self-start" disabled={form.processing}>{form.processing ? 'Sending…' : 'Send application'}</Button>
         </form>
     );
 }

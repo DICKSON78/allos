@@ -26,7 +26,7 @@ class JobApplication extends Model
 
     protected function casts(): array
     {
-        return ['stage_at' => 'datetime', 'closed_at' => 'datetime'];
+        return ['stage_at' => 'datetime', 'closed_at' => 'datetime', 'answers' => 'array', 'profile' => 'array'];
     }
 
     public function vacancy(): BelongsTo
@@ -37,6 +37,17 @@ class JobApplication extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** The account of the person who applied, when there is one. */
+    public function applicant(): BelongsTo
+    {
+        return $this->belongsTo(Applicant::class);
+    }
+
+    public function messages(): HasMany
+    {
+        return $this->hasMany(ApplicationMessage::class);
     }
 
     public function cv(): BelongsTo
@@ -63,6 +74,18 @@ class JobApplication extends Model
     public function offers(): HasMany
     {
         return $this->hasMany(JobOffer::class);
+    }
+
+    /** The steps that the applicant sees. */
+    public const PUBLIC_STAGES = ['applied', 'under_review', 'interview', 'offer', 'successful'];
+
+    /** What the applicant reads. An offer that is still prepared or waits for approval stays our secret. */
+    public function publicStatus(): string
+    {
+        return match ($this->status) {
+            'received' => 'applied', 'shortlisted' => 'under_review', 'interview' => 'interview', 'hired' => 'successful', 'rejected' => 'not_selected', 'withdrawn' => 'withdrawn',
+            default => $this->offers->contains(fn ($o) => $o->sent_at !== null && $o->status !== 'withdrawn') ? 'offer' : ($this->interviews->isNotEmpty() ? 'interview' : 'under_review'),
+        };
     }
 
     public function scopeOpen(Builder $query): void

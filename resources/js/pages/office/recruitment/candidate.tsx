@@ -1,14 +1,18 @@
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import { Icon } from '@/components/icon';
 import { Accounts } from '@/components/office/accounts';
+import { ProfileView } from '@/components/office/applicant-profile';
+import type { ApplicantProfile } from '@/components/office/applicant-profile';
+import { CandidateMessages } from '@/components/office/candidate-messages';
+import type { CandidateMessage } from '@/components/office/candidate-messages';
 import { ActivityList } from '@/components/office/activity-list';
 import { FilesPanel } from '@/components/office/files-panel';
 import { Facts } from '@/components/office/finance';
 import { DialogForm, FormDialog } from '@/components/office/form';
 import type { FieldDef } from '@/components/office/form';
-import { RecruitmentNav, RejectDialog, ScoreTable, assessmentFields, candidateFields, interviewFields, interviewTime, linkClass, named, offerFields, stages } from '@/components/office/recruitment';
+import { RecruitmentNav, RejectDialog, ScoreTable, assessmentFields, candidateFields, interviewAnswers, interviewFields, interviewTime, linkClass, named, offerFields, stages } from '@/components/office/recruitment';
 import { AssessmentResult } from '@/components/office/assessment-result';
 import type { Assessment, Interview } from '@/components/office/recruitment';
 import { ActionButton, Empty, FileLinks, Modal, PageHeader, Panel, Status, showErrors } from '@/components/office/ui';
@@ -37,6 +41,9 @@ type Props = {
         cv: Attachment | null;
         attachments: Attachment[];
         user: Person | null;
+        applicant_id: number | null;
+        answers: { question: string; kind: string; answer: string }[] | null;
+        profile: ApplicantProfile | null;
         rating: number | null;
         interviewed: boolean;
         vacancy: { id: number; title: string; type: string; location: string; display_status: string; criteria: string[] };
@@ -45,6 +52,7 @@ type Props = {
     offers: { id: number; number: string; job_title: string; salary?: number; starts_on: string; display_status: string }[];
     canOffer: boolean;
     offerStart: Record<string, string | number | null> | null;
+    messages: CandidateMessage[];
     notes: Note[];
     activities: OfficeActivity[];
     others: { id: number; name: string; status: string; created_at: string; vacancy: { title: string } }[];
@@ -142,6 +150,15 @@ export default function CandidatePage(p: Props) {
             )}
             <div className="grid items-start gap-5 xl:grid-cols-[1fr_360px]">
                 <div className="grid min-w-0 gap-5">
+                    {c.applicant_id !== null && <CandidateMessages messages={p.messages} name={c.name} url={url} />}
+                    {!!c.answers?.length && (
+                        <Panel title={t('Answers')} icon="Question">
+                            <dl className="space-y-4">
+                                {c.answers.map((a) => <div key={a.question}><dt className="text-xs text-(--o-muted)">{a.question}</dt><dd className="mt-0.5 break-words whitespace-pre-line">{a.kind === 'yes_no' ? label(a.answer) : a.answer}</dd></div>)}
+                            </dl>
+                        </Panel>
+                    )}
+                    {c.profile && <Panel title={t('Profile on the day of the application')} icon="IdentificationCard"><ProfileView profile={c.profile} /></Panel>}
                     <Panel
                         title={t('Interviews')}
                         icon="ChatsCircle"
@@ -183,6 +200,7 @@ export default function CandidatePage(p: Props) {
                                 ['Email', <a key="e" href={`mailto:${c.email}`} className={`break-all ${linkClass}`}>{c.email}</a>],
                                 ['Phone', <a key="p" href={`tel:${c.phone.replaceAll(' ', '')}`} className={linkClass}>{c.phone}</a>],
                                 ['CV', c.cv && <FileLinks files={[c.cv]} />],
+                                ...(c.applicant_id ? [['Account', <Link key="a" href={`/office/applicants/${c.applicant_id}`} className={linkClass}>{t('Applicant portal')}</Link>] as [string, ReactNode]] : []),
                                 ['Vacancy', <Link key="v" href={`/office/vacancies/${c.vacancy_id}`} className={linkClass}>{c.vacancy.title}</Link>],
                                 ['Source', [label(c.source), c.referred_by].filter(Boolean).join(', ')],
                                 ['Applied', formatDate(c.created_at)],
@@ -214,6 +232,7 @@ function InterviewRow({ interview: i, open, ...o }: Props & { interview: Intervi
                 <div className="min-w-0">
                     <Link href={url} className={linkClass}>{interviewTime(i)}</Link> <Status value={i.status} />
                     <p className="mt-1 text-xs text-(--o-muted)">{[label(i.kind), i.room?.name].filter(Boolean).join(' · ')}</p>
+                    {i.candidate_answer && <p className={cn('mt-1 flex items-start gap-1.5 text-xs', i.candidate_answer === 'yes' ? 'text-(--o-muted)' : 'font-medium text-amber-800')}><Icon name={i.candidate_answer === 'yes' ? 'CheckCircle' : 'Warning'} className="mt-0.5 shrink-0" /> {[t(interviewAnswers[i.candidate_answer]), i.candidate_note].filter(Boolean).join(': ')}</p>}
                     <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-(--o-muted)">
                         {i.interviewers.map((x) => (
                             <span key={x.id} className="inline-flex items-center gap-1"><Icon name={x.done ? 'CheckCircle' : 'Hourglass'} /> {x.name}</span>

@@ -101,7 +101,7 @@ class MeetingService
         return $meeting;
     }
 
-    public function cancel(Meeting $meeting, User $by, string $title = 'Meeting cancelled'): void
+    public function cancel(Meeting $meeting, ?User $by, string $title = 'Meeting cancelled'): void
     {
         $this->remove(collect([$meeting]), $by, $title);
     }
@@ -246,10 +246,10 @@ class MeetingService
     }
 
     /** @param Collection<int, Meeting> $meetings */
-    private function remove(Collection $meetings, User $by, string $title): void
+    private function remove(Collection $meetings, ?User $by, string $title): void
     {
         $first = $meetings->first();
-        $people = User::whereKeyNot($by->id)->whereHas('meetings', fn ($q) => $q->whereIn('meetings.id', $meetings->pluck('id')))->get();
+        $people = User::whereKeyNot($by->id ?? 0)->whereHas('meetings', fn ($q) => $q->whereIn('meetings.id', $meetings->pluck('id')))->get();
         DB::transaction(fn () => $meetings->each(function (Meeting $m) {
             if ($m->starts_at->isFuture()) {
                 $m->guests()->whereNull('checked_in_at')->get()->each(fn ($g) => $this->invite($g, $m, 'cancelled'));

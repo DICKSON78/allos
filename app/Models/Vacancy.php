@@ -12,11 +12,13 @@ class Vacancy extends Model
 {
     use Publishable;
 
+    public const QUESTIONS = ['short', 'long', 'yes_no', 'choice'];
+
     public const TYPES = ['full_time', 'part_time', 'contract', 'internship'];
 
     protected function casts(): array
     {
-        return ['published_at' => 'datetime', 'closes_on' => 'date:Y-m-d', 'closed_at' => 'datetime', 'criteria' => 'array'];
+        return ['published_at' => 'datetime', 'closes_on' => 'date:Y-m-d', 'closed_at' => 'datetime', 'criteria' => 'array', 'questions' => 'array', 'alerted_at' => 'datetime'];
     }
 
     public function applications(): HasMany

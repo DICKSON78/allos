@@ -17,6 +17,13 @@ class AttachmentController extends Controller
     public function show(Request $request, Attachment $attachment): StreamedResponse
     {
         $this->authorize('view', $attachment);
+
+        return self::stream($request, $attachment);
+    }
+
+    /** Ask first whether this person may have the file. */
+    public static function stream(Request $request, Attachment $attachment): StreamedResponse
+    {
         $inline = in_array($attachment->mime, self::INLINE, true) && ! $request->boolean('download');
 
         return Storage::disk('local')->response($attachment->path, $attachment->name, [

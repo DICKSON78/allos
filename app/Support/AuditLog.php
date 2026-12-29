@@ -15,11 +15,17 @@ class AuditLog
     private const SKIP = [
         Audit::class, Models\Activity::class, Models\SignIn::class, Models\ErrorReport::class, Models\Message::class, Models\Reaction::class, Models\Draft::class,
         Models\SavedMessage::class, Models\ScheduledMessage::class, Models\TaskTimer::class, Models\PushSubscription::class, Models\Call::class, Models\Backup::class, Models\LoginBlock::class,
+        Models\ApplicationMessage::class,
     ];
 
     private const SKIP_FIELDS = ['updated_at', 'created_at', 'remember_token', 'status_emoji', 'status_text', 'status_until', 'dnd_until', 'quiet_from', 'quiet_to', 'viewed_at', 'reminded_at'];
 
     private const SECRET = '/password|secret|token|recovery|strokes|seal|_key$/i';
+
+    /** What applicants tell about themselves is for those who recruit. The log only says that it changed. */
+    private const PERSONAL = [
+        'Applicant' => ['email', ...Models\Applicant::PROFILE], 'JobApplication' => ['profile', 'answers'],
+    ];
 
     /** Only people who see salaries anyway may read what is in these. */
     public const PAY = ['PayProfile', 'SalaryRevision', 'EmployeeComponent', 'PayrollRun', 'Payslip', 'PayrollAdjustment', 'Loan', 'LoanRepayment', 'JobOffer', 'PayGrade'];
@@ -75,7 +81,7 @@ class AuditLog
 
     private static function hidden(Model $model, string $key): bool
     {
-        return preg_match(self::SECRET, $key) === 1 || in_array($key, $model->getHidden(), true)
+        return preg_match(self::SECRET, $key) === 1 || in_array($key, $model->getHidden(), true) || in_array($key, self::PERSONAL[class_basename($model)] ?? [], true)
             || ($model instanceof Models\Setting && $key === 'value' && preg_match(self::SECRET, (string) $model->getKey()) === 1);
     }
 

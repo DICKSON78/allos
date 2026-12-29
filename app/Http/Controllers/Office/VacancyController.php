@@ -14,6 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -63,6 +64,30 @@ class VacancyController extends Controller
         $vacancy->update($this->validated($request, $vacancy));
 
         return $this->done('Vacancy saved.');
+    }
+
+    /** What applicants are asked. Answers that were given keep the words of their question. */
+    public function questions(Request $request, Vacancy $vacancy): RedirectResponse
+    {
+        $list = $request->validate([
+            'questions' => ['array', 'max:15'], 'questions.*.text' => ['required', 'string', 'max:300', 'distinct'], 'questions.*.kind' => ['required', Rule::in(Vacancy::QUESTIONS)],
+            'questions.*.required' => ['boolean'], 'questions.*.options' => ['required_if:questions.*.kind,choice', 'array', 'max:12'], 'questions.*.options.*' => ['required', 'string', 'max:120'],
+        ], ['questions.*.options.required_if' => 'Write at least two choices.', 'questions.*.text.distinct' => 'This question is there twice.'], ['questions.*.text' => 'question', 'questions.*.options.*' => 'choice'])['questions'] ?? [];
+        $questions = [];
+
+        foreach ($list as $i => $q) {
+            $options = $q['kind'] === 'choice' ? array_values(array_unique(array_map(trim(...), $q['options'] ?? []))) : [];
+
+            if ($q['kind'] === 'choice' && count($options) < 2) {
+                throw ValidationException::withMessages(["questions.{$i}.options" => 'Write at least two choices.']);
+            }
+
+            $questions[] = ['text' => trim($q['text']), 'kind' => $q['kind'], 'required' => (bool) ($q['required'] ?? false), 'options' => $options];
+        }
+
+        $vacancy->update(['questions' => $questions ?: null]);
+
+        return $this->done('Questions saved.');
     }
 
     /** Stops the search, or starts it again. */
@@ -123,14 +148,14 @@ class VacancyController extends Controller
 
     private function summary(Vacancy $v): array
     {
-        return [...$v->toArray(), 'criteria' => $v->criteria(), 'published' => $v->published_at !== null, 'display_status' => $v->displayStatus()];
+        return [...$v->toArray(), 'criteria' => $v->criteria(), 'questions' => $v->questions ?? [], 'published' => $v->published_at !== null, 'display_status' => $v->displayStatus()];
     }
 
     /** @return array<string, mixed> */
     private function choices(): array
     {
         return [
-            'types' => Vacancy::TYPES, 'defaults' => config('office.recruitment.criteria'), 'reasons' => JobApplication::REASONS, 'sources' => JobApplication::SOURCES,
+            'types' => Vacancy::TYPES, 'kinds' => Vacancy::QUESTIONS, 'defaults' => config('office.recruitment.criteria'), 'reasons' => JobApplication::REASONS, 'sources' => JobApplication::SOURCES,
             'recruiters' => User::active()->permission('careers.manage')->orderBy('name')->get(['id', 'name'])->map->only('id', 'name')->values(),
         ];
     }

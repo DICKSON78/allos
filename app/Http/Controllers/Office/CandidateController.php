@@ -55,11 +55,14 @@ class CandidateController extends Controller
         $pay = $user->can('payroll.view');
         $candidate->load('vacancy', 'cv:id,name,mime,size', 'attachments.user:id,name', 'user:id,name', 'interviews.meeting.room:id,name', 'interviews.meeting.attendees:id,name', 'interviews.scorecards.user:id,name');
         $offers = $candidate->offers()->with('department:id,name')->latest('id')->get();
+        // Whoever opens the page has seen what the candidate wrote.
+        $messages = $candidate->messages()->with('user:id,name', 'attachments:id,attachable_id,attachable_type,name,mime,size')->oldest('id')->get();
+        $candidate->messages()->where('from_office', false)->whereNull('read_at')->update(['read_at' => now()]);
         $assessment = $candidate->assessment()->with('department:id,name,lead_id', 'department.lead:id,name', 'assessor:id,name', 'submitter:id,name', 'attachments')->first();
 
         return Inertia::render('office/recruitment/candidate', [
             'candidate' => [
-                ...$candidate->only('id', 'vacancy_id', 'name', 'email', 'phone', 'message', 'status', 'source', 'referred_by', 'stage_at', 'created_at', 'closed_at', 'closed_reason', 'closed_note', 'cv', 'attachments', 'user'),
+                ...$candidate->only('id', 'vacancy_id', 'name', 'email', 'phone', 'message', 'status', 'source', 'referred_by', 'stage_at', 'created_at', 'closed_at', 'closed_reason', 'closed_note', 'cv', 'attachments', 'user', 'applicant_id', 'answers', 'profile'),
                 'vacancy' => [...$candidate->vacancy->only('id', 'title', 'type', 'location'), 'display_status' => $candidate->vacancy->displayStatus(), 'criteria' => $candidate->vacancy->criteria()],
                 'rating' => VacancyController::rating($candidate, $user), 'interviewed' => $candidate->interviews->contains(fn ($i) => $i->status === 'held' || $i->scorecards->isNotEmpty()),
             ],
@@ -68,6 +71,7 @@ class CandidateController extends Controller
             'offers' => $offers->map(fn ($o) => [...$o->only($pay ? ['id', 'number', 'job_title', 'salary'] : ['id', 'number', 'job_title']), 'starts_on' => $o->starts_on->toDateString(), 'display_status' => $o->displayStatus()]),
             'canOffer' => $pay && $candidate->isOpen() && ! $candidate->offers()->live()->exists(),
             'offerStart' => $pay ? OfferController::start($candidate) : null,
+            'messages' => $messages->map(fn ($m) => $m->only('id', 'from_office', 'body', 'user', 'created_at', 'read_at', 'attachments')),
             'notes' => $candidate->notes()->with('user:id,name')->latest('id')->get(),
             'activities' => $candidate->activities()->with('user:id,name')->latest('id')->limit(100)->get(),
             'others' => JobApplication::with('vacancy:id,title')->whereKeyNot($candidate->id)->where(fn ($q) => $q->where('email', $candidate->email)->orWhere('phone', $candidate->phone))->latest('id')->limit(10)->get(['id', 'vacancy_id', 'name', 'status', 'created_at']),

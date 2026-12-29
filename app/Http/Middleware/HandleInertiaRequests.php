@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Applicant;
+use App\Models\ApplicationMessage;
 use App\Models\Assessment;
 use App\Models\SavedSignature;
 use App\Models\Setting;
@@ -64,6 +66,11 @@ class HandleInertiaRequests extends Middleware
                 'unread' => fn () => $request->user()?->unreadNotifications()->count() ?? 0,
             ],
             'timer' => fn () => $request->user() ? TaskTimer::with('task:id,project_id,number,title', 'task.project:id,key')->find($request->user()->id) : null,
+            // Somebody who looks for a job. This is never a user of the office.
+            'applicant' => fn () => ($a = $request->user('applicant')) instanceof Applicant ? [
+                ...$a->only('name', 'email'), 'verify' => $a->mustVerify(),
+                'unread' => ApplicationMessage::where('from_office', true)->whereNull('read_at')->whereHas('application', fn ($q) => $q->where('applicant_id', $a->id))->count(),
+            ] : null,
             'company' => fn () => Setting::publicCompany(),
             'locale' => app()->getLocale(),
         ];

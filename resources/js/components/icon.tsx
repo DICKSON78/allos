@@ -60,10 +60,38 @@ import { YoutubeLogoIcon } from '@phosphor-icons/react/dist/csr/YoutubeLogo';
 import { HeartbeatIcon } from '@phosphor-icons/react/dist/csr/Heartbeat';
 import { TractorIcon } from '@phosphor-icons/react/dist/csr/Tractor';
 import { DeviceMobileIcon } from '@phosphor-icons/react/dist/csr/DeviceMobile';
+import { ArrowLeftIcon } from '@phosphor-icons/react/dist/csr/ArrowLeft';
+import { ChatCircleTextIcon } from '@phosphor-icons/react/dist/csr/ChatCircleText';
+import { FileTextIcon } from '@phosphor-icons/react/dist/csr/FileText';
+import { GearSixIcon } from '@phosphor-icons/react/dist/csr/GearSix';
+import { IdentificationCardIcon } from '@phosphor-icons/react/dist/csr/IdentificationCard';
+import { InfoIcon } from '@phosphor-icons/react/dist/csr/Info';
+import { LinkSimpleIcon } from '@phosphor-icons/react/dist/csr/LinkSimple';
+import { PaperPlaneTiltIcon } from '@phosphor-icons/react/dist/csr/PaperPlaneTilt';
+import { PaperclipIcon } from '@phosphor-icons/react/dist/csr/Paperclip';
+import { PlusIcon } from '@phosphor-icons/react/dist/csr/Plus';
+import { SignOutIcon } from '@phosphor-icons/react/dist/csr/SignOut';
+import { TrashIcon } from '@phosphor-icons/react/dist/csr/Trash';
+import { UploadSimpleIcon } from '@phosphor-icons/react/dist/csr/UploadSimple';
+import { UserCircleIcon } from '@phosphor-icons/react/dist/csr/UserCircle';
 import type { officeIcons } from '@/components/icon-office';
 
-/** The icons of the website, in Phosphor's duotone weight. The office adds its own from icon-office.ts. */
+/** The icons of the website and the applicant portal, in Phosphor's duotone weight. The office adds its own from icon-office.ts. */
 const registry = {
+    ArrowLeft: ArrowLeftIcon,
+    ChatCircleText: ChatCircleTextIcon,
+    FileText: FileTextIcon,
+    GearSix: GearSixIcon,
+    IdentificationCard: IdentificationCardIcon,
+    Info: InfoIcon,
+    LinkSimple: LinkSimpleIcon,
+    PaperPlaneTilt: PaperPlaneTiltIcon,
+    Paperclip: PaperclipIcon,
+    Plus: PlusIcon,
+    SignOut: SignOutIcon,
+    Trash: TrashIcon,
+    UploadSimple: UploadSimpleIcon,
+    UserCircle: UserCircleIcon,
     DeviceMobile: DeviceMobileIcon,
     Tractor: TractorIcon,
     Heartbeat: HeartbeatIcon,

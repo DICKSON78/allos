@@ -56,7 +56,15 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(3)->by($request->ip()),
             Limit::perDay(20)->by($request->ip()),
         ]);
-        RateLimiter::for('apply', fn (Request $request) => Limit::perHour(10)->by($request->ip()));
+        // Whole universities and phone networks share one address, so these are not small.
+        RateLimiter::for('apply', fn (Request $request) => Limit::perHour(20)->by('apply|'.($request->user('applicant')?->id ?? $request->ip())));
+        RateLimiter::for('applicant-login', fn (Request $request) => [
+            Limit::perMinute(5)->by('applicant|'.sha1(Str::lower((string) $request->input('email'))).'|'.$request->ip()), Limit::perMinute(30)->by('applicant|'.$request->ip()),
+        ]);
+        RateLimiter::for('applicant-register', fn (Request $request) => [Limit::perMinute(10)->by('register|'.$request->ip()), Limit::perHour(40)->by('register|'.$request->ip())]);
+        // Each of these may cost an email.
+        RateLimiter::for('applicant-mail', fn (Request $request) => [Limit::perMinute(6)->by('applicant-mail|'.$request->ip()), Limit::perHour(30)->by('applicant-mail|'.$request->ip())]);
+        RateLimiter::for('applicant-write', fn (Request $request) => Limit::perMinute(20)->by('applicant-write|'.$request->user('applicant')?->id));
         RateLimiter::for('errors', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
         RateLimiter::for('hooks', fn (Request $request) => [Limit::perMinute(60)->by($request->route('token')), Limit::perMinute(120)->by($request->ip())]);
         RateLimiter::for('chat', fn (Request $request) => Limit::perMinute(60)->by($request->user()?->id));

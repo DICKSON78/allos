@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Applicant;
 use App\Models\Assessment;
 use App\Models\AssetAssignment;
 use App\Models\AssetMaintenance;
@@ -17,13 +18,16 @@ use App\Models\PayProfile;
 use App\Models\PurchaseOrder;
 use App\Models\Quotation;
 use App\Models\SalesActivity;
+use App\Models\Setting;
 use App\Models\SupplierQuote;
 use App\Models\Task;
 use App\Models\User;
+use App\Models\Vacancy;
 use App\Models\Visitor;
 use App\Notifications\OfficeNotification;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\URL;
 
 class SendReminders extends Command
 {
@@ -137,10 +141,31 @@ class SendReminders extends Command
             $offer->user->notify(new OfficeNotification('A job offer ends in 2 days', "{$offer->number}, {$offer->application->name}", "/office/offers/{$offer->id}", mail: true));
         }
 
+        $this->newJobs();
+
         $planned = AssetMaintenance::with('asset:id,tag,name')->where('status', 'planned')->whereDate('planned_on', today())->get();
 
         foreach ($planned as $job) {
             Notification::send(User::active()->permission('assets.manage')->get(), new OfficeNotification('Maintenance is planned for today', "{$job->asset->tag} {$job->asset->name}: {$job->description}", '/office/asset-maintenance'));
+        }
+    }
+
+    /** Each advert is sent once, to applicants who asked for it. Adverts wait while email is not set up. */
+    private function newJobs(): void
+    {
+        if (! Setting::canSendMail()) {
+            return;
+        }
+
+        foreach (Vacancy::open()->whereNull('alerted_at')->get() as $job) {
+            $job->update(['alerted_at' => now()]);
+            $people = Applicant::where('job_alerts', true)->whereNotNull('email_verified_at')->whereNull('blocked_at')->whereDoesntHave('applications', fn ($q) => $q->where('vacancy_id', $job->id));
+
+            foreach ($people->lazyById(200) as $person) {
+                $facts = implode("\n", array_filter([$job->title, $job->location, $job->summary, $job->closes_on ? "Apply by {$job->closes_on->format('j F Y')}." : null]));
+                $stop = URL::signedRoute('applicant.stop', ['applicant' => $person->id]);
+                $person->mail("New job: {$job->title}", "Dear {$person->name},\n\nWe are looking for somebody new:\n\n{$facts}\n\nYou get this because you asked for news about jobs. To stop it, open {$stop}", 'See the job', url("/careers/{$job->slug}"));
+            }
         }
     }
 }

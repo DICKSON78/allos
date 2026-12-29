@@ -1,7 +1,7 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { Icon } from '@/components/icon';
 import { PageHero } from '@/components/site/page-parts';
-import { Container } from '@/components/site/ui';
+import { ButtonLink, Container } from '@/components/site/ui';
 import { useCompany } from '@/hooks/use-company';
 import { formatDate } from '@/lib/format';
 import { label } from '@/lib/i18n';
@@ -19,6 +19,7 @@ type Vacancy = {
 
 export default function Careers({ vacancies }: { vacancies: Vacancy[] }) {
     const company = useCompany();
+    const me = usePage().props.applicant;
 
     return (
         <>
@@ -30,6 +31,16 @@ export default function Careers({ vacancies }: { vacancies: Vacancy[] }) {
                 text="Our open positions are listed here. Every advert explains the work and how to apply."
             />
             <Container className="space-y-4 pt-16 pb-24">
+                <div className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-ice px-7 py-5">
+                    <p className="flex min-w-0 flex-1 basis-64 items-center gap-3 leading-relaxed">
+                        <Icon name="UserCircle" size={28} className="shrink-0 text-cyan-brand" />
+                        {me ? `You are signed in as ${me.name}.` : 'Have you applied already? Follow your application in the applicant portal.'}
+                    </p>
+                    <span className="flex flex-wrap gap-2.5">
+                        <ButtonLink href="/applicant" size="sm">{me ? 'My applications' : 'Sign in'}</ButtonLink>
+                        {!me && <ButtonLink href="/applicant/register" size="sm" variant="outline">Create an account</ButtonLink>}
+                    </span>
+                </div>
                 {vacancies.length === 0 && (
                     <div className="rounded-3xl border border-[#e2e8f0] bg-mist p-8 sm:p-12">
                         <h2 className="text-2xl font-semibold">

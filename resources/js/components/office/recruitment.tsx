@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { DialogForm } from '@/components/office/form';
 import type { FieldDef } from '@/components/office/form';
 import { SubNav } from '@/components/office/sub-nav';
+import type { Question } from '@/components/office/question-editor';
 import { Modal, Status } from '@/components/office/ui';
 import { formatDateTime, formatTime, isoDate } from '@/lib/format';
 import { label, t } from '@/lib/i18n';
@@ -14,6 +15,7 @@ export const RecruitmentNav = () => (
         pages={[
             { path: '/office/vacancies', label: 'Vacancies', icon: 'Briefcase', can: 'careers.manage', also: ['/office/vacancies/'] },
             { path: '/office/candidates', label: 'Candidates', icon: 'Users', can: 'careers.manage', also: ['/office/candidates/'] },
+            { path: '/office/applicants', label: 'Applicants', icon: 'IdentificationCard', can: 'careers.manage', also: ['/office/applicants/'] },
             { path: '/office/interviews', label: 'Interviews', icon: 'ChatsCircle', also: ['/office/interviews/'] },
             { path: '/office/assessments', label: 'Assessments', icon: 'ClipboardText', also: ['/office/assessments/'] },
             { path: '/office/offers', label: 'Offers', icon: 'FileText', can: 'payroll.view', also: ['/office/offers/'] },
@@ -21,6 +23,9 @@ export const RecruitmentNav = () => (
         ]}
     />
 );
+
+/** What the candidate said about the date in the applicant portal. */
+export const interviewAnswers: Record<string, string> = { yes: 'The candidate will come', no: 'The candidate cannot come', other_time: 'The candidate asks for another time' };
 
 export const stages = ['received', 'shortlisted', 'interview', 'offer'];
 export const linkClass = 'font-medium text-(--o-primary-dark) hover:underline';
@@ -42,6 +47,7 @@ export type Vacancy = {
     owner_id: number | null;
     owner: Person | null;
     criteria: string[];
+    questions: Question[];
     display_status: string;
     applications_count: number;
     hired_count: number;
@@ -49,7 +55,7 @@ export type Vacancy = {
     new_count?: number;
 };
 
-export type VacancyChoices = { types: string[]; defaults: string[]; reasons: string[]; sources: string[]; recruiters: Option[] };
+export type VacancyChoices = { types: string[]; kinds: string[]; defaults: string[]; reasons: string[]; sources: string[]; recruiters: Option[] };
 
 export const vacancyFields = (c: VacancyChoices): FieldDef[] => [
     { name: 'title', label: 'Job title', required: true },
@@ -115,6 +121,8 @@ export type Interview = {
     id: number;
     kind: string;
     status: string;
+    candidate_answer: string | null;
+    candidate_note: string | null;
     starts_at: string;
     ends_at: string;
     room_id: number | null;

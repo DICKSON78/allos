@@ -92,7 +92,9 @@ class InterviewController extends Controller
         }
 
         DB::transaction(function () use ($interview, $kind, $data, $people, $request) {
-            $interview->update(['kind' => $kind]);
+            // A yes to the old time is no yes to the new one.
+            $moved = ! $interview->meeting->starts_at->equalTo($data['starts_at']);
+            $interview->update(['kind' => $kind, ...($moved ? ['candidate_answer' => null, 'candidate_note' => null, 'answered_at' => null] : [])]);
             $this->meetings->save($interview->meeting, $data, $people, $request->user(), fn ($m) => $this->expect($m, $interview->application, $kind, $people));
             $interview->application->record("changed the interview on {$interview->meeting->starts_at->format('j M Y H:i')}");
         });
@@ -194,7 +196,7 @@ class InterviewController extends Controller
         $cards = $i->cardsFor($user);
 
         return [
-            ...$i->only('id', 'kind', 'status'), ...$i->meeting->only('starts_at', 'ends_at', 'room_id', 'room', 'link', 'agenda'), 'meeting_id' => $i->meeting_id,
+            ...$i->only('id', 'kind', 'status', 'candidate_answer', 'candidate_note'), ...$i->meeting->only('starts_at', 'ends_at', 'room_id', 'room', 'link', 'agenda'), 'meeting_id' => $i->meeting_id,
             'interviewers' => $i->meeting->attendees->map(fn ($a) => [...$a->only('id', 'name'), 'done' => $i->scorecards->contains('user_id', $a->id)])->values(),
             'mine' => $i->hasInterviewer($user), 'started' => $i->meeting->starts_at->isPast(), 'hidden' => $i->scorecards->count() - $cards->count(),
             'scorecards' => $cards->map(fn ($c) => [...$c->only('id', 'user', 'scores', 'recommendation', 'comment'), 'average' => round(collect($c->scores)->avg(), 1)])->values(),
@@ -208,11 +210,7 @@ class InterviewController extends Controller
         }
 
         $m = $interview->meeting()->with('room')->first();
-        $where = match ($interview->kind) {
-            'phone' => "We will call you on {$interview->application->phone}.",
-            'video' => 'Online'.($m->link ? ": {$m->link}" : ''),
-            default => 'Place: '.($m->room ? $m->room->name.', ' : '').str_replace("\n", ' ', (string) Setting::company()['address']),
-        };
+        $where = $interview->setRelation('meeting', $m)->place();
         $this->recruitment->email($interview->application->load('vacancy'), 'interview', "Date: {$m->starts_at->format('l, j F Y')}\nTime: {$m->starts_at->format('H:i')} to {$m->ends_at->format('H:i')}\n{$where}");
     }
 

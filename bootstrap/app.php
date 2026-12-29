@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\WebhookController;
 use App\Http\Middleware\EnsureActive;
+use App\Http\Middleware\EnsureApplicant;
 use App\Http\Middleware\EnsureModule;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeaders;
@@ -31,7 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withBroadcasting(__DIR__.'/../routes/channels.php', ['middleware' => ['web', 'auth', 'active']])
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->alias(['active' => EnsureActive::class, 'module' => EnsureModule::class]);
+        $middleware->alias(['active' => EnsureActive::class, 'applicant' => EnsureApplicant::class, 'module' => EnsureModule::class]);
 
         // Strangers do not learn from an office address where the sign-in page is.
         $middleware->redirectGuestsTo(fn (Request $request) => LoginGuard::knows($request) ? route('login') : abort(404));
