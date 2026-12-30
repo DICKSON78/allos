@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Mail\QuotationMail;
 use App\Models\Client;
+use App\Models\Deal;
 use App\Models\Invoice;
 use App\Models\Lead;
 use App\Models\PriceItem;
@@ -13,6 +14,7 @@ use App\Models\SalesActivity;
 use App\Models\SalesTarget;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\SalesService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
@@ -35,6 +37,19 @@ class SalesTest extends TestCase
     private function lead(array $data = []): Lead
     {
         return Lead::create(['name' => 'Asha Juma', 'email' => 'asha@example.com', 'organization' => 'Asha Ltd', 'value' => 5000000, 'owner_id' => $this->seller->id, 'status' => 'new', ...$data]);
+    }
+
+    private function deal(array $data = []): Deal
+    {
+        $client = Client::firstOrCreate(['name' => 'Asha Ltd'], ['email' => 'asha@example.com', 'status' => 'prospect']);
+
+        return app(SalesService::class)->create(['title' => 'School system', 'client_id' => $client->id, 'owner_id' => $this->seller->id, 'currency' => 'TZS', 'value' => 5000000, ...$data]);
+    }
+
+    /** @return array{deal_id: int, client_id: int} */
+    private function for(Deal $deal): array
+    {
+        return $deal->only('client_id') + ['deal_id' => $deal->id];
     }
 
     private function quotation(array $data = []): Quotation
@@ -63,17 +78,21 @@ class SalesTest extends TestCase
 
         $url = "/office/leads/{$lead->id}";
         $this->post("{$url}/move", ['status' => 'qualified'])->assertSessionHasNoErrors();
+        $this->post("{$url}/move", ['status' => 'converted'])->assertSessionHasErrors('status');
         $this->post("{$url}/move", ['status' => 'lost'])->assertSessionHasErrors('lost_reason');
         $this->post("{$url}/move", ['status' => 'lost', 'lost_reason' => 'price', 'lost_note' => 'Too high'])->assertSessionHasNoErrors();
         $this->assertSame(['lost', 'price'], [$lead->refresh()->status, $lead->lost_reason]);
         $this->assertNotNull($lead->closed_at);
         $this->post("{$url}/move", ['status' => 'contacted']);
         $this->assertSame(['contacted', null, null], [$lead->refresh()->status, $lead->lost_reason, $lead->closed_at]);
-        $this->post("{$url}/move", ['status' => 'won']);
-        $this->assertSame(['won', 'Neema'], [$lead->refresh()->status, $lead->client->name]);
-        $this->post("{$url}/convert");
+        $this->post("{$url}/convert", ['deal' => true])->assertSessionHasErrors('title');
+        $this->post("{$url}/convert")->assertSessionHasNoErrors();
+        $this->assertSame(['converted', 'Neema', 'prospect'], [$lead->refresh()->status, $lead->client->name, $lead->client->status]);
+        $this->post("{$url}/convert")->assertSessionHasErrors('client_id');
+        $this->post("{$url}/move", ['status' => 'new'])->assertStatus(422);
+        $this->delete($url)->assertSessionHasErrors('lead');
         $this->assertSame(1, Client::count());
-        $this->get($url)->assertInertia(fn ($p) => $p->where('lead.name', 'Neema')->has('activities', 6));
+        $this->get($url)->assertInertia(fn ($p) => $p->where('lead.name', 'Neema')->has('activities', 5));
 
         // Another lead of the same person is pointed out.
         $again = $this->lead(['email' => 'n@x.test']);
@@ -109,8 +128,9 @@ class SalesTest extends TestCase
 
     public function test_the_client_accepts_online_and_work_begins(): void
     {
-        $lead = $this->lead();
-        $quotation = $this->quotation(['lead_id' => $lead->id]);
+        $deal = $this->deal();
+        $this->post('/office/quotations', ['client_id' => Client::create(['name' => 'Other'])->id, 'deal_id' => $deal->id])->assertSessionHasErrors('deal_id');
+        $quotation = $this->quotation($this->for($deal));
         // 1,000,333 less 10% is 900,300; 18% of that is 162,054.
         $this->assertSame([1000333, 100033, 162054, 1062354, 'draft'], array_values($quotation->only('subtotal', 'discount', 'tax', 'total', 'status')));
         $this->assertMatchesRegularExpression('/^QUO-\d{4}-0001$/', $quotation->number);
@@ -118,7 +138,8 @@ class SalesTest extends TestCase
         $this->get($page)->assertNotFound();
 
         $this->post("/office/quotations/{$quotation->id}/send")->assertSessionHasNoErrors();
-        $this->assertSame('proposal', $lead->refresh()->status);
+        $this->assertSame('Proposal', $deal->refresh()->stage->name);
+        $this->assertSame('Ask what they think of the quotation', $deal->contacts()->latest('id')->first()->subject);
         $this->put("/office/quotations/{$quotation->id}", [])->assertForbidden();
         $this->delete("/office/quotations/{$quotation->id}")->assertForbidden();
         $this->get($page)->assertOk();
@@ -133,9 +154,9 @@ class SalesTest extends TestCase
         $this->post("{$page}/accept", ['name' => 'Asha Juma', 'signature' => self::SIGNATURE])->assertSessionHasNoErrors();
         $this->post("{$page}/decline", ['name' => 'Asha Juma'])->assertSessionHasErrors('decision');
         $this->assertSame(['accepted', 'Asha Juma'], [$quotation->refresh()->status, $quotation->decided_name]);
-        $this->assertSame(['won', 900300], [$lead->refresh()->status, $lead->value]);
-        $client = $lead->client;
-        $this->assertSame([$client->id, 'Asha Ltd'], [$quotation->client_id, $client->name]);
+        $this->assertSame(['won', 900300], [$deal->refresh()->status, $deal->value]);
+        $client = $deal->client;
+        $this->assertSame(['active', 'Asha Ltd'], [$client->status, $client->name]);
         $this->assertSame(1, $this->seller->notifications()->where('data', 'like', '%Quotation accepted%')->count());
 
         // The project and invoices follow from it.
@@ -151,7 +172,7 @@ class SalesTest extends TestCase
         $this->assertSame(0, $quotation->uninvoiced());
         $this->post($invoice, ['percent' => '1', 'due_on' => $due])->assertSessionHasErrors('percent');
         $this->delete("/office/clients/{$client->id}")->assertStatus(422);
-        $this->delete("/office/leads/{$lead->id}")->assertSessionHasErrors('lead');
+        $this->delete("/office/deals/{$deal->id}")->assertSessionHasErrors('deal');
     }
 
     public function test_a_whole_quotation_becomes_an_invoice_with_its_lines(): void
@@ -171,7 +192,7 @@ class SalesTest extends TestCase
 
     public function test_versions_replace_each_other_and_old_offers_expire(): void
     {
-        $quotation = $this->quotation(['lead_id' => $this->lead()->id]);
+        $quotation = $this->quotation($this->for($this->deal()));
         $this->post("/office/quotations/{$quotation->id}/revise")->assertStatus(422);
         $this->post("/office/quotations/{$quotation->id}/send");
         $this->post("/office/quotations/{$quotation->id}/revise")->assertSessionHasNoErrors();
@@ -183,7 +204,7 @@ class SalesTest extends TestCase
         $this->post("/office/quotations/{$new->id}/send");
         $this->assertSame('replaced', $quotation->refresh()->status);
         $this->get("/quotation/{$quotation->token}")->assertNotFound();
-        $this->assertStringEndsWith('-0002', $this->quotation(['lead_id' => Lead::sole()->id])->number);
+        $this->assertStringEndsWith('-0002', $this->quotation($this->for(Deal::sole()))->number);
 
         $this->travel(31)->days();
         $this->assertSame('expired', $new->refresh()->displayStatus());
@@ -198,7 +219,7 @@ class SalesTest extends TestCase
     public function test_quotations_are_emailed_with_the_link(): void
     {
         Mail::fake();
-        $quotation = $this->quotation(['lead_id' => $this->lead()->id]);
+        $quotation = $this->quotation($this->for($this->deal()));
         Setting::insert([['key' => 'mail_host', 'value' => 'mail.example.com']]);
         $this->post("/office/quotations/{$quotation->id}/email", ['to' => 'asha@example.com', 'message' => 'Hello'])->assertSessionHasNoErrors();
         Mail::assertSent(QuotationMail::class, function (QuotationMail $mail) use ($quotation) {
@@ -221,14 +242,21 @@ class SalesTest extends TestCase
         $year = now()->year;
         $this->post('/office/sales-targets', ['user_id' => $this->seller->id, 'month' => "{$year}-03", 'amount' => '1,000,000', 'whole_year' => true])->assertSessionHasNoErrors();
         $this->assertSame(12, SalesTarget::count());
-        $won = $this->lead();
-        $this->lead(['status' => 'qualified', 'value' => 1000000]);
-        $this->lead(['status' => 'lost', 'lost_reason' => 'price', 'closed_at' => now()]);
-        $this->post("/office/leads/{$won->id}/convert");
-        $this->get('/office/sales-report')->assertInertia(fn ($p) => $p->where('won.value', 5000000)->where('lost.count', 1)->where('stages.2.weighted', 400000)->where('people.0.target', 12000000)->where('people.0.won', 5000000)->where('reasons.0.reason', 'price'));
+        $lead = $this->lead();
+        $this->lead();
+        $this->post("/office/leads/{$lead->id}/convert", ['deal' => true, 'title' => 'School system', 'value' => '5,000,000'])->assertSessionHasNoErrors();
+        $won = Deal::sole();
+        $this->deal(['value' => 1000000]);
+        $lost = $this->deal();
+        $this->deal(['currency' => 'USD', 'value' => 999]);
+        $this->post("/office/deals/{$won->id}/move", ['to' => 'won'])->assertSessionHasNoErrors();
+        $this->post("/office/deals/{$lost->id}/move", ['to' => 'lost'])->assertSessionHasErrors('lost_reason');
+        $this->post("/office/deals/{$lost->id}/move", ['to' => 'lost', 'lost_reason' => 'price'])->assertSessionHasNoErrors();
+        $this->get('/office/sales-report')->assertInertia(fn ($p) => $p->where('won.value', 5000000)->where('lost.count', 1)->where('pipelines.0.stages.0.weighted', 200000)->where('pipelines.0.stages.0.reached', 3)->where('pipelines.0.stages.3.reached', 1)->where('leads.converted', 1)->where('people.0.target', 12000000)->where('people.0.won', 5000000)->where('reasons.0.reason', 'price'));
         $this->delete("/office/sales-targets/{$this->seller->id}/{$year}");
         $this->assertSame(0, SalesTarget::count());
 
+        $won = $lead;
         $this->post("/office/leads/{$won->id}/files", ['file' => UploadedFile::fake()->create('brief.pdf', 5)])->assertSessionHasNoErrors();
         $file = $won->attachments()->sole();
         $this->get("/office/attachments/{$file->id}")->assertOk();
@@ -238,7 +266,7 @@ class SalesTest extends TestCase
 
         $csv = fn (string $text) => ['file' => UploadedFile::fake()->createWithContent('leads.csv', $text)];
         $this->post('/office/leads/import', $csv("name,email,value\nA,a@x.test,\"1,000\"\nB,wrong,5"))->assertSessionHasErrors('file');
-        $this->assertSame(3, Lead::count());
+        $this->assertSame(2, Lead::count());
         $this->post('/office/leads/import', $csv("name,email,value,source\nA,a@x.test,\"1,000\",Referral\nB,b@x.test,,"))->assertSessionHasNoErrors();
         $this->assertSame([1000, 'referral', 'manual'], [Lead::firstWhere('name', 'A')->value, Lead::firstWhere('name', 'A')->source, Lead::firstWhere('name', 'B')->source]);
         $this->get('/office/leads/export')->assertOk();

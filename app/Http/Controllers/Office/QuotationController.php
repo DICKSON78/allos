@@ -6,8 +6,8 @@ use App\Http\Controllers\Concerns\PricesLines;
 use App\Http\Controllers\Controller;
 use App\Mail\QuotationMail;
 use App\Models\Client;
+use App\Models\Deal;
 use App\Models\Invoice;
-use App\Models\Lead;
 use App\Models\PriceItem;
 use App\Models\Quotation;
 use App\Models\Setting;
@@ -54,9 +54,9 @@ class QuotationController extends Controller
 
     public function create(Request $request): Response
     {
-        $request->validate(['lead' => ['nullable', 'integer'], 'client' => ['nullable', 'integer']]);
+        $request->validate(['deal' => ['nullable', 'integer'], 'client' => ['nullable', 'integer']]);
 
-        return $this->form(null, ['lead_id' => $request->integer('lead') ?: null, 'client_id' => $request->integer('client') ?: null]);
+        return $this->form(null, ['deal_id' => $request->integer('deal') ?: null, 'client_id' => $request->integer('client') ?: null]);
     }
 
     public function edit(Quotation $quotation): Response
@@ -68,7 +68,7 @@ class QuotationController extends Controller
 
     public function show(Request $request, Quotation $quotation): Response
     {
-        $quotation->load('items', 'lead:id,name,organization,status', 'client:id,name', 'project:id,name', 'creator:id,name', 'revisedFrom:id,number', 'invoices.payments');
+        $quotation->load('items', 'deal:id,title,status', 'client:id,name', 'project:id,name', 'creator:id,name', 'revisedFrom:id,number', 'invoices.payments');
 
         return Inertia::render('office/quotations/show', [
             'quotation' => [...$quotation->makeHidden('invoices')->toArray(), ...$this->summary($quotation), 'link' => $quotation->status === 'draft' ? null : $quotation->publicUrl(), 'uninvoiced' => $quotation->uninvoiced(), 'net' => $quotation->subtotal - $quotation->discount],
@@ -250,12 +250,7 @@ class QuotationController extends Controller
             $quotation->update(['status' => 'sent', 'sent_at' => now()]);
             $quotation->record('sent the quotation');
             Quotation::whereKey($quotation->revised_from_id)->where('status', 'sent')->update(['status' => 'replaced']);
-            $lead = $quotation->lead()->first();
-
-            if ($lead && in_array($lead->status, ['new', 'contacted', 'qualified'], true)) {
-                $lead->update(['status' => 'proposal']);
-                $lead->record('moved it to proposal');
-            }
+            app(SalesService::class)->quoted($quotation);
         });
     }
 
@@ -268,7 +263,7 @@ class QuotationController extends Controller
     {
         return Inertia::render('office/quotations/form', [
             'quotation' => $quotation, 'for' => $for,
-            'leads' => Lead::open()->when($quotation?->lead_id, fn ($q, $id) => $q->orWhere('id', $id))->latest('id')->get(['id', 'name', 'organization', 'email', 'service', 'client_id']),
+            'deals' => Deal::open()->when($quotation?->deal_id, fn ($q, $id) => $q->orWhere('id', $id))->latest('id')->get(['id', 'title', 'client_id', 'currency']),
             'clients' => Client::orderBy('name')->get(['id', 'name', 'email']),
             'currencies' => config('office.currencies'),
             'prices' => PriceItem::where('active', true)->orderBy('name')->get(['id', 'name', 'description', 'unit_price', 'currency']),
@@ -287,15 +282,14 @@ class QuotationController extends Controller
     private function validated(Request $request): array
     {
         $data = $request->validate([
-            'lead_id' => ['nullable', 'required_without:client_id', 'exists:leads,id'], 'client_id' => ['nullable', 'exists:clients,id'],
+            'client_id' => ['required', 'exists:clients,id'], 'deal_id' => ['nullable', Rule::exists('deals', 'id')->where('client_id', $request->input('client_id'))],
             'title' => ['required', 'string', 'max:255'], 'issued_on' => ['required', 'date'], 'valid_until' => ['required', 'date', 'after_or_equal:issued_on'],
             'intro' => ['nullable', 'string', 'max:5000'], 'terms' => ['nullable', 'string', 'max:5000'], ...$this->lineRules(),
-        ], ['lead_id.required_without' => 'Choose a lead or a client.']);
-        $lead = isset($data['lead_id']) ? Lead::find($data['lead_id']) : null;
-        $data['client_id'] ??= $lead?->client_id;
-        $to = $data['client_id'] ? Client::find($data['client_id']) : null;
+        ], ['client_id.required' => 'Choose a client. A lead becomes one with the button Convert.', 'deal_id.exists' => 'This deal belongs to another client.']);
+        $to = Client::find($data['client_id']);
+        $person = isset($data['deal_id']) ? Deal::find($data['deal_id'])->contact : null;
         [$data, $items] = $this->priced($data);
 
-        return [[...$data, 'to_name' => $to->name ?? $lead->title(), 'to_email' => $to->email ?? $lead?->email], $items];
+        return [[...$data, 'to_name' => $to->name, 'to_email' => $person?->email ?? $to->email], $items];
     }
 }

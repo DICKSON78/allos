@@ -90,6 +90,7 @@ class ContractService
 
             $locked->update([...$data, 'status' => $accept ? 'active' : 'declined', 'decided_at' => now()]);
             $locked->record(($accept ? 'signed' : 'declined')." by {$data['decided_name']}");
+            $accept && $locked->client()->first()?->becomeActive();
         });
 
         Notification::send($this->team($contract)->where('id', '!=', auth('web')->id()), new OfficeNotification(

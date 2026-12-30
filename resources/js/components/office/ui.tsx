@@ -126,11 +126,11 @@ export function StatTile({
 }
 
 const tones: Record<string, string> = {
-    warning: 'paused to_pay pending submitted planning on_hold review partial contacted qualified repair high proposal draft medium at_risk late no_check_out partly_received shared expected reported poor damaged choosing shortlisted behind ending not_checked waiting',
+    warning: 'paused to_pay pending submitted planning on_hold review partial contacted qualified repair high proposal draft medium at_risk late no_check_out partly_received shared expected reported poor damaged choosing shortlisted behind ending not_checked waiting prospect',
     danger: 'declined off_track bug rejected overdue lost urgent retired expired absent returned missing broken no_show no strong_no not_moving failed wrong_password wrong_code deleted blocked incident',
     gray: 'credited replaced cancelled archived todo low inactive day_off none disposed closed viewer withdrawn signed_out terminated spam',
     success:
-        'signed_in created passed approved paid done completed won received available active sent accepted assigned present working fulfilled found new good on_track signed published hired held yes strong_yes moving finished checked resolved',
+        'signed_in created passed approved paid done completed won received available active sent accepted assigned present working fulfilled found new good on_track signed published hired held yes strong_yes moving finished checked resolved converted',
 };
 
 export function Status({ value }: { value: string }) {
@@ -387,6 +387,7 @@ export function ActionButton({
     confirm,
     variant = 'outline',
     title,
+    good,
 }: {
     href: string;
     method?: 'post' | 'put' | 'delete';
@@ -396,6 +397,8 @@ export function ActionButton({
     confirm?: string;
     variant?: 'outline' | 'primary' | 'danger';
     title?: string;
+    /** The question is about something welcome, so it is not asked in red. */
+    good?: boolean;
 }) {
     const [open, setOpen] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -440,11 +443,11 @@ export function ActionButton({
                             className="btn-outline"
                             onClick={() => setOpen(false)}
                         >
-                            {t('Keep it')}
+                            {t(good ? 'Not yet' : 'Keep it')}
                         </button>
                         <button
                             type="button"
-                            className="btn-danger"
+                            className={good ? 'btn-primary' : 'btn-danger'}
                             disabled={busy}
                             onClick={send}
                         >

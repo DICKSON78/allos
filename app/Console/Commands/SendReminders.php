@@ -26,6 +26,7 @@ use App\Models\Vacancy;
 use App\Models\Visitor;
 use App\Notifications\OfficeNotification;
 use App\Services\ContractService;
+use App\Services\SalesService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
@@ -106,6 +107,8 @@ class SendReminders extends Command
         foreach ($contacts as $row) {
             User::active()->find($row->owner_id)?->notify(new OfficeNotification('Follow-ups today', "Due today: {$row->today}. Overdue: {$row->late}.", '/office/follow-ups', mail: true));
         }
+
+        app(SalesService::class)->warnCold();
 
         foreach (Quotation::where('status', 'sent')->whereDate('valid_until', today()->addDays(3))->get() as $quotation) {
             User::active()->find($quotation->created_by)?->notify(new OfficeNotification('A quotation ends in 3 days', "{$quotation->number}, {$quotation->to_name}", "/office/quotations/{$quotation->id}", mail: true));

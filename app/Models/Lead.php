@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\HasAttachments;
 use App\Models\Concerns\RecordsActivity;
+use App\Models\Concerns\Tagged;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,12 +12,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Lead extends Model
 {
-    use HasAttachments, RecordsActivity;
+    use HasAttachments, RecordsActivity, Tagged;
 
-    public const STATUSES = ['new', 'contacted', 'qualified', 'proposal', 'won', 'lost'];
+    public const STATUSES = ['new', 'contacted', 'qualified', 'converted', 'lost'];
 
-    /** How likely a lead of this status is to become work, in percent. Used for the forecast. */
-    public const CHANCE = ['new' => 10, 'contacted' => 20, 'qualified' => 40, 'proposal' => 60];
+    /** Those somebody can choose. Converting and losing need more than a status. */
+    public const OPEN = ['new', 'contacted', 'qualified'];
 
     public const SOURCES = ['website', 'referral', 'social', 'event', 'call', 'tender', 'manual'];
 
@@ -24,7 +25,7 @@ class Lead extends Model
 
     protected function casts(): array
     {
-        return ['expected_on' => 'date:Y-m-d', 'closed_at' => 'datetime'];
+        return ['expected_on' => 'date:Y-m-d', 'closed_at' => 'datetime', 'custom' => 'array'];
     }
 
     public function owner(): BelongsTo
@@ -42,14 +43,14 @@ class Lead extends Model
         return $this->hasMany(SalesActivity::class);
     }
 
-    public function quotations(): HasMany
+    public function deals(): HasMany
     {
-        return $this->hasMany(Quotation::class);
+        return $this->hasMany(Deal::class);
     }
 
     public function scopeOpen(Builder $query): void
     {
-        $query->whereNotIn('status', ['won', 'lost']);
+        $query->whereIn('status', self::OPEN);
     }
 
     public function title(): string

@@ -21,9 +21,9 @@ class Quotation extends Model
         return ['issued_on' => 'date:Y-m-d', 'valid_until' => 'date:Y-m-d', 'sent_at' => 'datetime', 'viewed_at' => 'datetime', 'decided_at' => 'datetime', 'strokes' => 'array'];
     }
 
-    public function lead(): BelongsTo
+    public function deal(): BelongsTo
     {
-        return $this->belongsTo(Lead::class);
+        return $this->belongsTo(Deal::class);
     }
 
     public function client(): BelongsTo

@@ -958,6 +958,21 @@
     gap: 8px;
 }
 
+/* On a phone the pages of a module stay on one line that slides. */
+@media (max-width: 767px) {
+    .scroll-tabs {
+        flex-wrap: nowrap;
+        margin-inline: -16px;
+        padding: 2px 16px;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .scroll-tabs > * {
+        flex-shrink: 0;
+    }
+}
+
 .tab {
     display: inline-flex;
     align-items: center;

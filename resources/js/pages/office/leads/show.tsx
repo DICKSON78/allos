@@ -1,32 +1,40 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
+import type { FormEvent } from 'react';
 import { Icon } from '@/components/icon';
 import { ActivityList } from '@/components/office/activity-list';
 import { FilesPanel } from '@/components/office/files-panel';
-import { FormDialog } from '@/components/office/form';
-import { ContactButtons, ContactList, LostDialog, QuoteTable, SalesNav, leadFields, leadValues } from '@/components/office/sales';
-import type { Contact, Lead, LeadChoices, QuoteSummary } from '@/components/office/sales';
-import { ActionButton, Empty, PageHeader, Panel, Status, showErrors } from '@/components/office/ui';
+import { DealTable, Tags, customFacts, typed } from '@/components/office/crm';
+import type { DealRow } from '@/components/office/crm';
+import { FormDialog, FormFields } from '@/components/office/form';
+import type { FieldDef, FormValues } from '@/components/office/form';
+import { ContactButtons, ContactList, LostDialog, SalesNav, leadFields, leadValues } from '@/components/office/sales';
+import type { Contact, Lead, LeadChoices } from '@/components/office/sales';
+import { ActionButton, Empty, Modal, PageHeader, Panel, Status, showErrors } from '@/components/office/ui';
 import { formatDate, formatMoney } from '@/lib/format';
 import { label, t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import type { Attachment, OfficeActivity, Person } from '@/types/office';
+import type { Attachment, OfficeActivity, Option, Person } from '@/types/office';
 
 type Props = LeadChoices & {
     lead: Lead & { attachments: Attachment[] };
     contacts: Contact[];
-    quotations: QuoteSummary[];
+    deals: DealRow[];
+    clients: Person[];
+    pipelines: Option[];
+    currencies: string[];
     activities: OfficeActivity[];
     similar: { leads: { id: number; name: string; organization: string | null; status: string }[]; clients: Person[] };
     types: string[];
 };
 
 export default function LeadPage(props: Props) {
-    const { lead, contacts, quotations, activities, similar, types, users, chance, reasons } = props;
+    const { lead, contacts, deals, activities, similar, types, users, reasons, custom } = props;
     const [losing, setLosing] = useState(false);
+    const [converting, setConverting] = useState(() => lead.status !== 'converted' && new URLSearchParams(window.location.search).has('convert'));
     const url = `/office/leads/${lead.id}`;
-    const open = lead.status in chance;
-    const stages = Object.keys(chance);
+    const open = props.open.includes(lead.status);
+    const stages = props.open;
     const name = lead.organization || lead.name;
     const move = (status: string) => router.post(`${url}/move`, { status }, { preserveScroll: true, onError: showErrors });
     const facts: [string, React.ReactNode][] = [
@@ -39,6 +47,7 @@ export default function LeadPage(props: Props) {
         ['Expected value', lead.value ? formatMoney(lead.value, 'TZS') : '–'],
         ['Expected to close on', formatDate(lead.expected_on)],
         ['Added', formatDate(lead.created_at)],
+        ...customFacts(custom, lead.custom),
         ...(lead.closed_at ? ([['Closed', formatDate(lead.closed_at)]] as [string, string][]) : []),
     ];
 
@@ -51,11 +60,11 @@ export default function LeadPage(props: Props) {
                     variant="outline"
                     title={t('Edit lead')}
                     fields={leadFields(props, lead)}
-                    initial={leadValues(lead)}
+                    initial={leadValues(lead, custom)}
                     action={url}
                     method="put"
                 />
-                {quotations.length === 0 && (
+                {lead.status !== 'converted' && (
                     <ActionButton href={url} method="delete" icon="Trash" title={t('Delete')} confirm={t('Delete this lead with its follow-ups and files?')} />
                 )}
                 {lead.client ? (
@@ -68,19 +77,15 @@ export default function LeadPage(props: Props) {
                             <button type="button" className="btn-outline" onClick={() => setLosing(true)}>
                                 <Icon name="XCircle" size={16} /> {t('Lost')}
                             </button>
-                            <ActionButton href={`${url}/convert`} icon="Handshake" confirm={t('Mark this lead as won and add it as a client?')}>
-                                {t('Won')}
-                            </ActionButton>
+                            <button type="button" className="btn-primary" onClick={() => setConverting(true)}>
+                                <Icon name="Handshake" size={16} /> {t('Convert')}
+                            </button>
                         </>
                     )
                 )}
-                {lead.status !== 'lost' && (
-                    <Link href={`/office/quotations/create?lead=${lead.id}`} className="btn-primary">
-                        <Icon name="FileText" size={16} /> {t('New quotation')}
-                    </Link>
-                )}
             </PageHeader>
             <SalesNav />
+            <Tags on="lead" id={lead.id} tags={lead.tags} />
             {open ? (
                 <ol className="mb-5 flex flex-wrap gap-2" aria-label={t('Status')}>
                     {stages.map((s, i) => {
@@ -97,7 +102,7 @@ export default function LeadPage(props: Props) {
                                         i <= at ? 'border-(--o-primary) bg-(--o-primary) text-white' : 'border-(--o-border) bg-white hover:border-(--o-primary)',
                                     )}
                                 >
-                                    {label(s)} · {chance[s]}%
+                                    {label(s)}
                                 </button>
                             </li>
                         );
@@ -137,7 +142,7 @@ export default function LeadPage(props: Props) {
                         {contacts.length === 0 && <Empty icon="Phone" message={t('No contact yet. Plan the first call.')} />}
                         <ContactList contacts={contacts} types={types} users={users} />
                     </Panel>
-                    <QuoteTable quotations={quotations} />
+                    {deals.length > 0 && <DealTable deals={deals} empty="" />}
                     <Panel title={t('History')} icon="Clock">
                         <ActivityList items={activities} />
                     </Panel>
@@ -166,6 +171,50 @@ export default function LeadPage(props: Props) {
                 </div>
             </div>
             <LostDialog lead={losing ? { id: lead.id, name } : null} reasons={reasons} onClose={() => setLosing(false)} />
+            <Modal open={converting} onClose={() => setConverting(false)} title={t('Convert the lead')} subtitle={t('The person becomes a contact of a client. Follow-ups, tags and answers move along.')}>
+                <Convert {...props} />
+            </Modal>
         </>
+    );
+}
+
+/** To a new client or one that is there already, and with a deal or without. */
+function Convert({ lead, clients, similar, pipelines, currencies }: Props) {
+    const form = useForm<FormValues>({
+        client_id: similar.clients[0]?.id ?? '',
+        client_name: lead.organization || lead.name,
+        deal: true,
+        title: lead.service ?? '',
+        pipeline_id: pipelines[0]?.id ?? '',
+        currency: currencies[0],
+        value: typed(lead.value, 'TZS') ?? '',
+        expected_on: lead.expected_on ?? '',
+    });
+    const fields: FieldDef[] = [
+        { name: 'client_id', label: 'Client', type: 'select', options: clients, none: 'A new client', hint: similar.clients.length ? 'Found by the same email or phone.' : undefined },
+        ...(form.data.client_id ? [] : [{ name: 'client_name', label: 'Name of the client', required: true }]),
+        { name: 'deal', label: 'Start a deal too', type: 'checkbox' },
+        ...(form.data.deal
+            ? ([
+                  { name: 'title', label: 'What could be sold', required: true, placeholder: t('School management system') },
+                  ...(pipelines.length > 1 ? [{ name: 'pipeline_id', label: 'Pipeline', type: 'select', options: pipelines }] : []),
+                  { name: 'currency', label: 'Currency', type: 'select', options: currencies.map((c) => ({ id: c, name: c })), half: true },
+                  { name: 'value', label: 'Expected value', half: true, placeholder: '5,000,000' },
+                  { name: 'expected_on', label: 'Expected to close on', type: 'date', half: true },
+              ] as FieldDef[])
+            : []),
+    ];
+    const send = (e: FormEvent) => {
+        e.preventDefault();
+        form.post(`/office/leads/${lead.id}/convert`);
+    };
+
+    return (
+        <form onSubmit={send}>
+            <FormFields fields={fields} data={form.data} errors={form.errors as Partial<Record<string, string>>} onChange={(name, value) => form.setData(name, value)} />
+            <div className="modal-footer">
+                <button type="submit" className="btn-primary" disabled={form.processing}>{t('Convert')}</button>
+            </div>
+        </form>
     );
 }

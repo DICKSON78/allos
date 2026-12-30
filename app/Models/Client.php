@@ -3,15 +3,32 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasAttachments;
+use App\Models\Concerns\RecordsActivity;
+use App\Models\Concerns\Tagged;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Client extends Model
 {
-    use HasAttachments;
+    use HasAttachments, RecordsActivity, Tagged;
 
-    public const STATUSES = ['active', 'inactive'];
+    /** A prospect has bought nothing yet. */
+    public const STATUSES = ['prospect', 'active', 'inactive'];
+
+    protected function casts(): array
+    {
+        return ['custom' => 'array'];
+    }
+
+    /** Something was agreed. */
+    public function becomeActive(): void
+    {
+        if ($this->status !== 'active') {
+            $this->update(['status' => 'active']);
+            $this->record('became an active client');
+        }
+    }
 
     public function owner(): BelongsTo
     {
@@ -26,6 +43,11 @@ class Client extends Model
     public function leads(): HasMany
     {
         return $this->hasMany(Lead::class);
+    }
+
+    public function deals(): HasMany
+    {
+        return $this->hasMany(Deal::class);
     }
 
     public function quotations(): HasMany

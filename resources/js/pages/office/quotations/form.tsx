@@ -12,7 +12,7 @@ type Props = {
     quotation: {
         id: number;
         number: string;
-        lead_id: number | null;
+        deal_id: number | null;
         client_id: number | null;
         title: string;
         issued_on: string;
@@ -24,18 +24,18 @@ type Props = {
         terms: string | null;
         items: { description: string; quantity: number; unit_price: number }[];
     } | null;
-    for: { lead_id?: number | null; client_id?: number | null };
-    leads: { id: number; name: string; organization: string | null; service: string | null; client_id: number | null }[];
+    for: { deal_id?: number | null; client_id?: number | null };
+    deals: { id: number; title: string; client_id: number; currency: string }[];
     clients: Option[];
     currencies: string[];
     prices: Price[];
     terms: string | null;
 };
 
-export default function QuotationForm({ quotation: q, for: start, leads, clients, currencies, prices, terms }: Props) {
-    const lead = leads.find((l) => l.id === (q?.lead_id ?? start.lead_id));
+export default function QuotationForm({ quotation: q, for: start, deals, clients, currencies, prices, terms }: Props) {
+    const deal = deals.find((d) => d.id === (q?.deal_id ?? start.deal_id));
     const form = useForm<{
-        lead_id: string;
+        deal_id: string;
         client_id: string;
         title: string;
         issued_on: string;
@@ -47,12 +47,12 @@ export default function QuotationForm({ quotation: q, for: start, leads, clients
         terms: string;
         items: LineItem[];
     }>({
-        lead_id: String(lead?.id ?? ''),
-        client_id: String(q?.client_id ?? start.client_id ?? lead?.client_id ?? ''),
-        title: q?.title ?? lead?.service ?? '',
+        deal_id: String(deal?.id ?? ''),
+        client_id: String(q?.client_id ?? start.client_id ?? deal?.client_id ?? ''),
+        title: q?.title ?? deal?.title ?? '',
         issued_on: q?.issued_on ?? isoDate(),
         valid_until: q?.valid_until ?? isoDate(30),
-        currency: q?.currency ?? currencies[0],
+        currency: q?.currency ?? deal?.currency ?? currencies[0],
         discount_percent: String((q?.discount_basis_points ?? 0) / 100),
         tax_percent: String((q?.tax_basis_points ?? 1800) / 100),
         intro: q?.intro ?? '',
@@ -64,12 +64,13 @@ export default function QuotationForm({ quotation: q, for: start, leads, clients
     const back = q ? `/office/quotations/${q.id}` : '/office/quotations';
     const change = (name: string, value: unknown) =>
         form.setData((d) => {
-            const picked = name === 'lead_id' ? leads.find((l) => String(l.id) === value) : undefined;
+            const picked = name === 'deal_id' ? deals.find((x) => String(x.id) === value) : undefined;
 
             return {
                 ...d,
                 [name]: value,
-                ...(name === 'lead_id' ? { client_id: String(picked?.client_id ?? ''), title: d.title || (picked?.service ?? '') } : {}),
+                ...(picked ? { title: d.title || picked.title, currency: picked.currency } : {}),
+                ...(name === 'client_id' ? { deal_id: '' } : {}),
             };
         });
     const submit = (e: FormEvent) => {
@@ -88,8 +89,8 @@ export default function QuotationForm({ quotation: q, for: start, leads, clients
             <form onSubmit={submit} className="card grid max-w-4xl gap-6">
                 <FormFields
                     fields={[
-                        { name: 'lead_id', label: 'Lead', type: 'select', options: leads.map((l) => ({ id: l.id, name: l.organization ? `${l.organization} (${l.name})` : l.name })), none: 'No lead', half: true },
-                        { name: 'client_id', label: 'Client', type: 'select', options: clients, none: 'Not a client yet', half: true, hint: 'A lead becomes a client when it accepts.' },
+                        { name: 'client_id', label: 'Client', type: 'select', options: clients, none: 'Choose', required: true, half: true, hint: 'A lead becomes a client with the button Convert.' },
+                        { name: 'deal_id', label: 'Deal', type: 'select', options: deals.filter((d) => String(d.client_id) === form.data.client_id).map((d) => ({ id: d.id, name: d.title })), none: 'No deal', half: true, hint: 'It is won when the client accepts.' },
                         { name: 'title', label: 'What the quotation is for', required: true, placeholder: t('School management system') },
                         { name: 'issued_on', label: 'Issued', type: 'date', required: true, half: true },
                         { name: 'valid_until', label: 'Valid until', type: 'date', required: true, half: true },

@@ -22,7 +22,7 @@ use Illuminate\Validation\Rules\Password;
 class GoLive extends Command
 {
     /** Set-up and website content. Everything else belongs to the sample accounts. */
-    private const KEEP = ['migrations', 'permissions', 'roles', 'role_has_permissions', 'leave_types', 'settings', 'portfolio_projects', 'vacancies', 'job_applications', 'application_notes', 'application_messages', 'applicants', 'pay_grades', 'pay_components', 'pay_component_pay_grade', 'shifts', 'holidays', 'asset_categories', 'locations', 'price_items', 'contract_templates', 'sla_policies', 'ticket_replies', 'backups'];
+    private const KEEP = ['migrations', 'permissions', 'roles', 'role_has_permissions', 'leave_types', 'settings', 'portfolio_projects', 'vacancies', 'job_applications', 'application_notes', 'application_messages', 'applicants', 'pay_grades', 'pay_components', 'pay_component_pay_grade', 'shifts', 'holidays', 'asset_categories', 'locations', 'price_items', 'contract_templates', 'sla_policies', 'ticket_replies', 'pipelines', 'pipeline_stages', 'custom_fields', 'tags', 'backups'];
 
     protected $signature = 'office:go-live {name} {email}';
 

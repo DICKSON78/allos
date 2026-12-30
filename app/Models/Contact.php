@@ -7,6 +7,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Contact extends Model
 {
+    protected function casts(): array
+    {
+        return ['is_primary' => 'boolean'];
+    }
+
     public function client(): BelongsTo
     {
         return $this->belongsTo(Client::class);

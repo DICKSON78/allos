@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Office;
 
 use App\Http\Controllers\Controller;
+use App\Models\Deal;
+use App\Models\Lead;
 use App\Models\SalesActivity;
 use App\Models\User;
 use App\Notifications\OfficeNotification;
@@ -18,7 +20,7 @@ class SalesActivityController extends Controller
     public function index(Request $request): Response
     {
         $everyone = $request->boolean('everyone');
-        $list = fn () => SalesActivity::with('lead:id,name,organization', 'client:id,name', 'owner:id,name')->when(! $everyone, fn ($q) => $q->where('owner_id', $request->user()->id));
+        $list = fn () => SalesActivity::with('lead:id,name,organization', 'deal:id,title', 'client:id,name', 'owner:id,name')->when(! $everyone, fn ($q) => $q->where('owner_id', $request->user()->id));
 
         return Inertia::render('office/sales/follow-ups', [
             'planned' => $list()->whereNull('done_at')->orderBy('due_at')->limit(500)->get(),
@@ -30,7 +32,9 @@ class SalesActivityController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validated($request);
-        $on = $request->validate(['lead_id' => ['nullable', 'required_without:client_id', 'exists:leads,id'], 'client_id' => ['nullable', 'exists:clients,id'], 'done' => ['boolean']]);
+        $on = $request->validate(['lead_id' => ['nullable', 'required_without_all:client_id,deal_id', 'exists:leads,id'], 'client_id' => ['nullable', 'exists:clients,id'], 'deal_id' => ['nullable', 'exists:deals,id'], 'done' => ['boolean']]);
+        // The history of a client also shows what was about its deals and its earlier lead.
+        $on['client_id'] ??= Deal::whereKey($on['deal_id'] ?? null)->value('client_id') ?? Lead::whereKey($on['lead_id'] ?? null)->value('client_id');
         $done = $on['done'] ?? false;
         unset($on['done']);
         $activity = SalesActivity::create([...$data, ...$on, 'owner_id' => $data['owner_id'] ?? $request->user()->id, 'due_at' => $done ? null : $data['due_at'], 'done_at' => $done ? ($data['due_at'] ?? now()) : null]);
@@ -75,7 +79,11 @@ class SalesActivityController extends Controller
 
     private function url(SalesActivity $activity): string
     {
-        return $activity->lead_id ? "/office/leads/{$activity->lead_id}" : "/office/clients/{$activity->client_id}";
+        return match (true) {
+            (bool) $activity->deal_id => "/office/deals/{$activity->deal_id}",
+            (bool) $activity->client_id => "/office/clients/{$activity->client_id}",
+            default => "/office/leads/{$activity->lead_id}",
+        };
     }
 
     private function validated(Request $request): array

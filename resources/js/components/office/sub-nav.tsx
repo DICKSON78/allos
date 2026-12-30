@@ -1,4 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
+import { useEffect, useRef } from 'react';
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/components/icon';
 import { t } from '@/lib/i18n';
@@ -16,9 +17,19 @@ export type SubPage = {
 export function SubNav({ name, pages }: { name: string; pages: SubPage[] }) {
     const page = usePage();
     const path = page.url.split(/[?#]/)[0];
+    const nav = useRef<HTMLElement>(null);
+
+    // On a phone the line slides, so the page that is open is brought into view.
+    useEffect(() => {
+        const open = nav.current?.querySelector<HTMLElement>('[aria-current]');
+
+        if (nav.current && open) {
+            nav.current.scrollLeft = open.offsetLeft - nav.current.offsetLeft - (nav.current.clientWidth - open.offsetWidth) / 2;
+        }
+    }, [path]);
 
     return (
-        <nav className="tabs mb-5" aria-label={t(name)}>
+        <nav ref={nav} className="tabs scroll-tabs mb-5" aria-label={t(name)}>
             {pages
                 .filter((p) => !p.can || page.props.auth.can.includes(p.can))
                 .map((p) => {

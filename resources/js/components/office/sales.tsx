@@ -2,6 +2,8 @@ import { Link } from '@inertiajs/react';
 import { useState } from 'react';
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/components/icon';
+import { customFields, customValues } from '@/components/office/crm';
+import type { Custom, CustomField, Tag } from '@/components/office/crm';
 import { DialogForm, FormDialog } from '@/components/office/form';
 import type { FieldDef } from '@/components/office/form';
 import { SubNav } from '@/components/office/sub-nav';
@@ -14,11 +16,16 @@ export const SalesNav = () => (
     <SubNav
         name="Sales"
         pages={[
+            { path: '/office/crm', label: 'Overview', icon: 'Gauge' },
             { path: '/office/leads', label: 'Leads', icon: 'Funnel', also: ['/office/leads/'] },
+            { path: '/office/deals', label: 'Deals', icon: 'Target', also: ['/office/deals/'] },
+            { path: '/office/clients', label: 'Clients', icon: 'Handshake', also: ['/office/clients/'] },
+            { path: '/office/contacts', label: 'Contacts', icon: 'AddressBook' },
             { path: '/office/follow-ups', label: 'Follow-ups', icon: 'Phone' },
             { path: '/office/quotations', label: 'Quotations', icon: 'FileText', also: ['/office/quotations/'] },
             { path: '/office/price-list', label: 'Price list', icon: 'Tag' },
             { path: '/office/sales-report', label: 'Report', icon: 'ChartLineUp' },
+            { path: '/office/crm/setup', label: 'Set up', icon: 'GearSix', can: 'crm.admin', also: ['/office/crm/duplicates'] },
         ]}
     />
 );
@@ -44,23 +51,26 @@ export type Lead = {
     expected_on: string | null;
     lost_reason: string | null;
     lost_note: string | null;
-    quotations_count?: number;
+    custom: Custom;
+    tags: Tag[];
     next_due?: string | null;
 };
 
 export type LeadChoices = {
     statuses: string[];
+    /** Those somebody can choose. */
+    open: string[];
     sources: string[];
     reasons: string[];
     services: string[];
     users: Option[];
-    chance: Record<string, number>;
+    custom: CustomField[];
 };
 
 const named = (list: string[]): Option[] =>
     list.map((x) => ({ id: x, name: label(x) }));
 
-/** Winning and losing have their own buttons, so the form offers the open statuses only. */
+/** Converting and losing have their own buttons, so the form offers the open statuses only. */
 export const leadFields = (c: LeadChoices, lead?: Lead): FieldDef[] => [
     { name: 'name', label: 'Name', required: true, half: true },
     { name: 'organization', label: 'Organization', half: true },
@@ -72,16 +82,18 @@ export const leadFields = (c: LeadChoices, lead?: Lead): FieldDef[] => [
         name: 'status',
         label: 'Status',
         type: 'select',
-        options: named(lead && !(lead.status in c.chance) ? [lead.status, ...Object.keys(c.chance)] : Object.keys(c.chance)),
+        options: named(lead && !c.open.includes(lead.status) ? [lead.status, ...c.open] : c.open),
         half: true,
     },
     { name: 'owner_id', label: 'Responsible', type: 'select', options: c.users, none: 'Nobody yet', half: true },
     { name: 'value', label: 'Expected value (TZS)', half: true, placeholder: '5,000,000' },
     { name: 'expected_on', label: 'Expected to close on', type: 'date', half: true },
+    ...customFields(c.custom),
     { name: 'notes', label: 'Notes', type: 'textarea', rows: 3 },
 ];
 
-export const leadValues = (l: Lead) => ({
+export const leadValues = (l: Lead, custom: CustomField[]) => ({
+    ...customValues(custom, l.custom),
     name: l.name,
     organization: l.organization,
     email: l.email,
@@ -95,13 +107,15 @@ export const leadValues = (l: Lead) => ({
     notes: l.notes,
 });
 
-/** Asks why before a lead is marked as lost. */
+/** Asks why before a lead or a deal is marked as lost. */
 export function LostDialog({
     lead,
+    deal,
     reasons,
     onClose,
 }: {
     lead: { id: number; name: string } | null;
+    deal?: boolean;
     reasons: string[];
     onClose: () => void;
 }) {
@@ -118,8 +132,8 @@ export function LostDialog({
                         { name: 'lost_reason', label: 'Why was it lost?', type: 'select', options: named(reasons), required: true },
                         { name: 'lost_note', label: 'Details', placeholder: t('Optional') },
                     ]}
-                    extra={{ status: 'lost' }}
-                    action={`/office/leads/${lead.id}/move`}
+                    extra={deal ? { to: 'lost' } : { status: 'lost' }}
+                    action={`/office/${deal ? 'deals' : 'leads'}/${lead.id}/move`}
                     submit="Mark as lost"
                     onDone={onClose}
                 />
@@ -141,6 +155,8 @@ export type Contact = {
     client_id: number | null;
     lead?: { id: number; name: string; organization: string | null } | null;
     client?: Person | null;
+    deal_id: number | null;
+    deal?: { id: number; title: string } | null;
 };
 
 const icons: Record<string, IconName> = {
@@ -150,6 +166,8 @@ const icons: Record<string, IconName> = {
     visit: 'MapPin',
     demo: 'Laptop',
     task: 'ListChecks',
+    whatsapp: 'ChatCircleText',
+    note: 'PencilSimple',
 };
 
 const contactFields = (types: string[], users: Option[], when: string, required = true): FieldDef[] => [
@@ -168,7 +186,7 @@ export function ContactButtons({
 }: {
     types: string[];
     users: Option[];
-    on: { lead_id: number } | { client_id: number };
+    on: { lead_id: number } | { client_id: number } | { deal_id: number };
 }) {
     return (
         <span className="inline-flex flex-wrap gap-1.5">
@@ -225,13 +243,9 @@ export function ContactList({
                             </span>
                             <div className="min-w-0 flex-1">
                                 <p className="font-medium break-words">{c.subject}</p>
-                                {about && (c.lead || c.client) && (
-                                    <Link
-                                        href={c.lead ? `/office/leads/${c.lead.id}` : `/office/clients/${c.client!.id}`}
-                                        className="text-xs font-medium text-(--o-primary-dark) hover:underline"
-                                    >
-                                        {c.lead ? c.lead.organization || c.lead.name : c.client!.name}
-                                    </Link>
+                                {about && <About contact={c} />}
+                                {!about && c.deal && (
+                                    <Link href={`/office/deals/${c.deal.id}`} className="text-xs font-medium text-(--o-primary-dark) hover:underline">{c.deal.title}</Link>
                                 )}
                                 {c.notes && (
                                     <p className="mt-0.5 break-words whitespace-pre-line">{c.notes}</p>
@@ -306,6 +320,21 @@ export function ContactList({
                 )}
             </Modal>
         </>
+    );
+}
+
+/** The client with the deal, or the lead when there is no client yet. */
+function About({ contact: c }: { contact: Contact }) {
+    const links: [string, string][] = [
+        ...(c.client ? ([[`/office/clients/${c.client.id}`, c.client.name]] as [string, string][]) : []),
+        ...(c.deal ? ([[`/office/deals/${c.deal.id}`, c.deal.title]] as [string, string][]) : []),
+        ...(!c.client && c.lead ? ([[`/office/leads/${c.lead.id}`, c.lead.organization || c.lead.name]] as [string, string][]) : []),
+    ];
+
+    return (
+        <span className="flex flex-wrap gap-x-2 text-xs font-medium text-(--o-primary-dark)">
+            {links.map(([href, name]) => <Link key={href} href={href} className="hover:underline">{name}</Link>)}
+        </span>
     );
 }
 

@@ -104,12 +104,14 @@ const groups: { label: string; items: Item[] }[] = [
     {
         label: 'Sales',
         items: [
+            { path: '/office/crm', label: 'Sales', icon: 'Gauge', can: 'crm.manage' },
             {
                 path: '/office/leads',
                 label: 'Leads',
                 icon: 'Funnel',
                 can: 'crm.manage',
             },
+            { path: '/office/deals', label: 'Deals', icon: 'Target', can: 'crm.manage' },
             {
                 path: '/office/quotations',
                 label: 'Quotations',
@@ -240,8 +242,9 @@ export default function OfficeLayout({ children }: { children: ReactNode }) {
               (p === '/office/finance' &&
                   /^\/office\/(accounts|ageing|suppliers|finance-report)/.test(path)) ||
               (p === '/office/invoices' && path.startsWith('/office/recurring-invoices')) ||
-              (p === '/office/leads' &&
+              (p === '/office/crm' &&
                   /^\/office\/(follow-ups|price-list|sales-report)/.test(path)) ||
+              (p === '/office/clients' && path === '/office/contacts') ||
               (p === '/office/vacancies' &&
                   /^\/office\/(candidates|applicants|interviews|assessments|offers|recruitment-report)/.test(path));
 

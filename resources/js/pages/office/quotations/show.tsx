@@ -25,7 +25,7 @@ type Props = {
         intro: string | null;
         terms: string | null;
         items: { id: number; description: string; quantity: number; unit_price: number }[];
-        lead: { id: number; name: string; organization: string | null } | null;
+        deal: { id: number; title: string } | null;
         client_id: number | null;
         client: Person | null;
         project: Person | null;
@@ -57,8 +57,8 @@ export default function QuotationPage({ quotation: q, invoices, activities, newe
     const left = q.net ? Math.floor((q.uninvoiced / q.net) * 10000) / 100 : 0;
     const link = 'font-medium text-(--o-primary-dark) hover:underline';
     const facts: [string, React.ReactNode][] = [
-        ['Lead', q.lead ? <Link href={`/office/leads/${q.lead.id}`} className={link}>{q.lead.organization || q.lead.name}</Link> : '–'],
-        ['Client', q.client ? <Link href={`/office/clients/${q.client.id}`} className={link}>{q.client.name}</Link> : t('Not a client yet')],
+        ['Client', q.client ? <Link href={`/office/clients/${q.client.id}`} className={link}>{q.client.name}</Link> : '–'],
+        ['Deal', q.deal ? <Link href={`/office/deals/${q.deal.id}`} className={link}>{q.deal.title}</Link> : '–'],
         ['Project', q.project ? <Link href={`/office/projects/${q.project.id}`} className={link}>{q.project.name}</Link> : '–'],
         ['Issued', formatDate(q.issued_on)],
         ['Valid until', formatDate(q.valid_until)],
@@ -109,8 +109,8 @@ export default function QuotationPage({ quotation: q, invoices, activities, newe
                 )}
                 {q.status === 'sent' && (
                     <>
-                        <Answer accept={false} url={url} name={q.lead?.name ?? q.to_name} />
-                        <Answer accept url={url} name={q.lead?.name ?? q.to_name} />
+                        <Answer accept={false} url={url} name={q.to_name} />
+                        <Answer accept url={url} name={q.to_name} />
                     </>
                 )}
                 {q.status === 'accepted' && (

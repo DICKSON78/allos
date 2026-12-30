@@ -20,7 +20,10 @@ use App\Http\Controllers\Office\ChatDeskController;
 use App\Http\Controllers\Office\ClientController;
 use App\Http\Controllers\Office\ContractController;
 use App\Http\Controllers\Office\CreditNoteController;
+use App\Http\Controllers\Office\CrmController;
+use App\Http\Controllers\Office\CrmSetupController;
 use App\Http\Controllers\Office\DashboardController;
+use App\Http\Controllers\Office\DealController;
 use App\Http\Controllers\Office\DocumentController;
 use App\Http\Controllers\Office\EmployeeController;
 use App\Http\Controllers\Office\ExpenseController;
@@ -537,6 +540,50 @@ Route::controller(InvoiceController::class)->middleware('can:finance.manage')->p
 
 // Clients
 Route::middleware('can:crm.manage')->group(function () {
+    Route::controller(CrmController::class)->group(function () {
+        Route::get('crm', 'overview');
+        Route::get('clients/{client}/history', 'history');
+        Route::post('crm/tags/{on}/{id}', 'tag')->whereNumber('id');
+        Route::delete('crm/tags/{on}/{id}/{tag}', 'untag')->whereNumber('id');
+        Route::post('crm/segments', 'storeSegment');
+        Route::put('crm/segments/{segment}', 'updateSegment');
+        Route::delete('crm/segments/{segment}', 'destroySegment');
+        Route::middleware('can:crm.admin')->group(function () {
+            Route::get('crm/duplicates', 'duplicates');
+            Route::post('crm/duplicates/merge', 'merge');
+            Route::post('crm/duplicates/different', 'different');
+        });
+    });
+    Route::controller(CrmSetupController::class)->prefix('crm/setup')->middleware('can:crm.admin')->group(function () {
+        Route::get('/', 'index');
+        Route::post('pipelines', 'storePipeline');
+        Route::put('pipelines/{pipeline}', 'updatePipeline');
+        Route::delete('pipelines/{pipeline}', 'destroyPipeline');
+        Route::post('pipelines/{pipeline}/stages', 'storeStage');
+        Route::put('stages/{stage}', 'updateStage');
+        Route::post('stages/{stage}/move', 'moveStage');
+        Route::delete('stages/{stage}', 'destroyStage');
+        Route::post('fields', 'storeField');
+        Route::put('fields/{field}', 'updateField');
+        Route::delete('fields/{field}', 'destroyField');
+        Route::put('tags/{tag}', 'updateTag');
+        Route::delete('tags/{tag}', 'destroyTag');
+    });
+    Route::controller(DealController::class)->prefix('deals')->group(function () {
+        Route::get('/', 'index');
+        Route::post('/', 'store');
+        Route::get('export', 'export');
+        Route::get('{deal}', 'show')->whereNumber('deal');
+        Route::put('{deal}', 'update');
+        Route::delete('{deal}', 'destroy');
+        Route::post('{deal}/move', 'move');
+        Route::post('{deal}/files', 'attach');
+        Route::delete('{deal}/files/{file}', 'detach')->whereNumber('file');
+    });
+    Route::controller(ClientController::class)->middleware('can:crm.admin')->group(function () {
+        Route::get('clients/import-template', 'importTemplate');
+        Route::post('clients/import', 'import');
+    });
     Route::controller(LeadController::class)->prefix('leads')->group(function () {
         Route::get('/', 'index');
         Route::post('/', 'store');
@@ -584,8 +631,10 @@ Route::middleware('can:crm.manage')->group(function () {
     });
     Route::controller(ClientController::class)->group(function () {
         Route::get('clients', 'clients');
+        Route::get('clients/export', 'export');
+        Route::get('contacts', 'contacts');
         Route::post('clients', 'storeClient');
-        Route::get('clients/{client}', 'client');
+        Route::get('clients/{client}', 'client')->whereNumber('client');
         Route::put('clients/{client}', 'updateClient');
         Route::delete('clients/{client}', 'destroyClient');
         Route::post('clients/{client}/files', 'attach');
