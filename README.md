@@ -48,6 +48,7 @@ All use the password `password`. They are created only when `APP_ENV=local`.
 | Payroll | Grades, allowances and deductions, salary planning, loans, monthly runs with approval, payslips, PAYE, NSSF, HESLB, SDL and WCF |
 | Sales | Leads with a board and follow-ups, quotations that clients accept online, price list, targets, sales report, clients |
 | Contracts | Service, maintenance and retainer contracts and NDAs from templates, approval and signature by a director, a secret link where the client reads and signs, paper contracts with their scan, renewals with reminders 90, 30 and 7 days before the last day of notice, ending with a reason, recurring invoices from a contract. A lawyer should read the four templates before they are used |
+| Support | Tickets from the form at `/support`, from the support mailbox and from staff, with a page for the client, internal notes with mentions, ready answers, promised times for each priority that count working hours only, warnings before and after a promise is missed, merging, tasks from tickets, time against the monthly hours of a contract, stars and a report |
 | Purchases | Requests with approval, letters that ask suppliers for prices, offers next to each other, purchase orders that are signed, sent as PDF or email, revised, closed or cancelled, deliveries with accepted and rejected goods that fill up the stock, bills compared with the order and with what came, blocked suppliers, how well suppliers deliver, rules for the number of offers, a report and reminders about late deliveries |
 | Finance | Bank, cash and mobile money accounts with a bank check, expenses, supplier bills with approval, invoices, credit notes and refunds, recurring invoices and bills, client statements, who owes by age, budgets, income and spending with VAT and withholding tax, closing the books |
 | Recruitment | Vacancies on the website, candidates on a board, interviews with rooms and calendars, scorecards that stay hidden until everybody has given theirs, assessment by the department (results entered one by one or uploaded as a table, with a pass mark), job offers with approval and online signature, the employee created in one step with account, contract and salary, report |
@@ -65,6 +66,12 @@ Roles start as Admin, Director, Manager, HR, Finance, Receptionist and Staff. Ad
 2. HR sends the candidates to a department. Its head, or somebody HR chooses, sees them under **Candidates to assess**.
 3. The department enters the results, or uploads them as a table. The pass mark decides who passes.
 4. HR presses **Create employee** on the page of a candidate who passed. The account is open at once and the first password is shown one time. There are no invitations.
+
+### Support by email
+
+1. Create a mailbox, such as `support@allos.co.tz`, and enter it under **Support → Settings**. Press **Test**.
+2. Enter the outgoing mail server under **Settings**, or clients get no answers by email. Until then, staff copy the link of a ticket.
+3. The scheduler reads the mailbox every minute (`office:support --mailbox`) and watches the promised times (`office:support`). Unread emails from the day it is turned on become tickets. An answer goes to its ticket only when it belongs to the thread **and** comes from somebody of that ticket.
 
 ### Payroll rules
 

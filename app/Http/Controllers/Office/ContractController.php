@@ -9,11 +9,13 @@ use App\Models\ContractTemplate;
 use App\Models\Project;
 use App\Models\Quotation;
 use App\Models\Setting;
+use App\Models\SlaPolicy;
 use App\Models\User;
 use App\Services\ApprovalService;
 use App\Services\ContractService;
 use App\Support\Csv;
 use App\Support\Money;
+use App\Support\SupportHours;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -100,7 +102,7 @@ class ContractController extends Controller
 
     public function show(Request $request, Contract $contract): Response
     {
-        $contract->load('client:id,name,email,address', 'project:id,name', 'quotation:id,number', 'owner:id,name', 'user:id,name', 'renewedFrom:id,number', 'plan:id,title,active,next_on,repeats', 'approvals.decider:id,name', 'approvalSteps', 'attachments.user:id,name');
+        $contract->load('client:id,name,email,address', 'project:id,name', 'quotation:id,number', 'owner:id,name', 'user:id,name', 'slaPolicy:id,name', 'renewedFrom:id,number', 'plan:id,title,active,next_on,repeats', 'approvals.decider:id,name', 'approvalSteps', 'attachments.user:id,name');
         $renewal = $this->contracts->renewal($contract);
 
         return Inertia::render('office/contracts/show', [
@@ -111,6 +113,8 @@ class ContractController extends Controller
             ],
             'activities' => $contract->activities()->with('user:id,name')->latest('id')->limit(100)->get(),
             'canMail' => Setting::canSendMail(),
+            'hours' => $contract->included_minutes && $contract->status === 'active' ? array_slice(SupportHours::months($contract), 0, 12) : [],
+            'tickets' => TicketController::panel($contract->tickets(), $request->user()),
             'seen' => ApprovalService::fingerprint($contract), 'users' => $request->user()->can('crm.manage') ? User::options() : [],
         ]);
     }
@@ -311,14 +315,14 @@ class ContractController extends Controller
         return Inertia::render('office/contracts/form', [
             'contract' => $contract ? [...$contract->only('id', 'number'), ...$this->values($contract)] : null, 'start' => $start,
             'clients' => Client::orderBy('name')->get(['id', 'name']), 'projects' => Project::where('is_template', false)->orderBy('name')->get(['id', 'name', 'client_id']),
-            'users' => User::options(), 'types' => Contract::TYPES, 'renewals' => Contract::RENEWALS, 'currencies' => config('office.currencies'), 'templates' => ContractTemplate::orderBy('name')->get(),
+            'users' => User::options(), 'types' => Contract::TYPES, 'renewals' => Contract::RENEWALS, 'currencies' => config('office.currencies'), 'templates' => ContractTemplate::orderBy('name')->get(), 'policies' => SlaPolicy::orderBy('name')->get(['id', 'name']),
         ]);
     }
 
     private function values(Contract $c): array
     {
         return [
-            ...$c->only('client_id', 'project_id', 'quotation_id', 'owner_id', 'type', 'title', 'body', 'on_paper', 'currency', 'value', 'notice_days', 'renewal', 'renewal_months', 'carry_over', 'extra_rate'),
+            ...$c->only('client_id', 'project_id', 'quotation_id', 'owner_id', 'type', 'title', 'body', 'on_paper', 'currency', 'value', 'notice_days', 'renewal', 'renewal_months', 'carry_over', 'extra_rate', 'sla_policy_id'),
             'starts_on' => $c->starts_on->toDateString(), 'ends_on' => $c->ends_on?->toDateString(), 'included_hours' => $c->included_minutes / 60,
         ];
     }
@@ -330,7 +334,7 @@ class ContractController extends Controller
             'owner_id' => ['nullable', $this->activeUser()], 'type' => ['required', Rule::in(Contract::TYPES)], 'title' => ['required', 'string', 'max:255'], 'on_paper' => ['boolean'], 'body' => ['nullable', 'string', 'max:60000'],
             'currency' => ['required', Rule::in(config('office.currencies'))], 'value' => ['nullable'], 'starts_on' => ['required', 'date'], 'ends_on' => ['nullable', 'required_if:renewal,automatic', 'date', 'after_or_equal:starts_on'],
             'notice_days' => ['required', 'integer', 'between:0,365'], 'renewal' => ['required', Rule::in(Contract::RENEWALS)], 'renewal_months' => ['nullable', 'required_if:renewal,automatic', 'integer', 'between:1,120'],
-            'included_hours' => ['nullable', 'numeric', 'between:0,1000'], 'carry_over' => ['boolean'], 'extra_rate' => ['nullable'], 'file' => ['nullable', 'file', 'max:'.config('office.max_upload_kb')],
+            'included_hours' => ['nullable', 'numeric', 'between:0,1000'], 'carry_over' => ['boolean'], 'extra_rate' => ['nullable'], 'sla_policy_id' => ['nullable', 'exists:sla_policies,id'], 'file' => ['nullable', 'file', 'max:'.config('office.max_upload_kb')],
         ], ['ends_on.required_if' => 'A contract that renews by itself needs a last day.', 'renewal_months.required_if' => 'For how many months does it renew?']);
 
         if ($data['renewal'] === 'automatic' && $data['notice_days'] > $data['renewal_months'] * 28) {

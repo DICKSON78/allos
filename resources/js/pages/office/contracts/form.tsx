@@ -30,6 +30,7 @@ type Values = {
     included_hours: number;
     carry_over: boolean;
     extra_rate: number;
+    sla_policy_id: number | null;
 };
 type Props = {
     contract: (Values & { id: number; number: string }) | null;
@@ -41,11 +42,12 @@ type Props = {
     renewals: string[];
     currencies: string[];
     templates: Template[];
+    policies: Option[];
 };
 
 const words = [':client', ':client_address', ':company', ':company_address', ':title', ':number', ':value', ':starts_on', ':ends_on', ':notice_days', ':hours', ':extra_rate'];
 
-export default function ContractForm({ contract, start, clients, projects, users, types, renewals, currencies, templates }: Props) {
+export default function ContractForm({ contract, start, clients, projects, users, types, renewals, currencies, templates, policies }: Props) {
     const from: Partial<Values> = contract ?? start;
     const plain = (amount?: number) => (amount ? String(amount / 10 ** currencyDecimals(from.currency ?? currencies[0])) : '');
     const form = useForm<FormValues>({
@@ -68,6 +70,7 @@ export default function ContractForm({ contract, start, clients, projects, users
         included_hours: String(from.included_hours || ''),
         carry_over: from.carry_over ?? false,
         extra_rate: plain(from.extra_rate),
+        sla_policy_id: from.sla_policy_id ?? '',
     });
     const [template, setTemplate] = useState('');
     const d = form.data;
@@ -128,6 +131,7 @@ export default function ContractForm({ contract, start, clients, projects, users
                         {fields([
                             { name: 'included_hours', label: 'Hours in each month', type: 'number', step: '0.5', min: '0', half: true, hint: 'Leave empty when no hours are included.' },
                             { name: 'extra_rate', label: 'Price of each hour above that', half: true },
+                            { name: 'sla_policy_id', label: 'How fast support answers', type: 'select', options: policies, none: 'The standard times', half: true },
                             { name: 'carry_over', label: 'Unused hours go to the next month', type: 'checkbox' },
                         ])}
                     </section>

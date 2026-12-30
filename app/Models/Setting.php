@@ -43,6 +43,14 @@ class Setting extends Model
         return [...$defaults, ...static::whereIn('key', array_keys($defaults))->pluck('value', 'key')->all()];
     }
 
+    /** @return array<string, string|null> hours, address and mailbox of support */
+    public static function support(): array
+    {
+        $defaults = config('office.support.settings');
+
+        return [...$defaults, ...static::whereIn('key', array_keys($defaults))->pluck('value', 'key')->all()];
+    }
+
     public static function twoFactor(): string
     {
         return static::whereKey('two_factor')->value('value') ?? config('office.two_factor');

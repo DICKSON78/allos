@@ -26,6 +26,7 @@ $modules = [
     'documents' => ['label' => 'Documents', 'icon' => 'Folder', 'open' => 'open.documents', 'paths' => ['documents', 'folders'], 'permissions' => ['documents.manage' => 'Folders and all documents']],
     'assets' => ['label' => 'Assets and equipment', 'icon' => 'Laptop', 'open' => 'open.assets', 'paths' => ['assets', 'my-equipment', 'asset-requests', 'asset-assignments'], 'permissions' => ['assets.manage' => 'Asset register, stock, audits and deliveries']],
     'reception' => ['label' => 'Reception', 'icon' => 'IdentificationCard', 'open' => 'open.visitors', 'paths' => ['visitors'], 'permissions' => ['reception.manage' => 'Work at the front desk']],
+    'support' => ['label' => 'Support', 'icon' => 'Lifebuoy', 'open' => 'open.support', 'paths' => ['support'], 'permissions' => ['support.manage' => 'See and answer all tickets, reports and settings']],
     'office' => ['label' => 'Office', 'icon' => 'Buildings', 'open' => null, 'permissions' => ['office.manage' => 'Announcements, meeting rooms and chat groups']],
     'website' => ['label' => 'Website', 'icon' => 'Globe', 'open' => 'content.manage'],
     'reports' => ['label' => 'Reports', 'icon' => 'ChartLineUp', 'open' => 'reports.view'],
@@ -105,6 +106,23 @@ return [
         ],
     ],
 
+    // Help for clients. The times are working minutes to the first answer and to the solution, for each priority.
+    'support' => [
+        'times' => ['urgent' => [60, 480], 'high' => [240, 1440], 'medium' => [480, 2400], 'low' => [960, 4800]],
+        // Starting values. Support > Settings changes them. The password of the mailbox is kept apart, encrypted.
+        'settings' => [
+            'support_email' => null, 'support_from' => '08:00', 'support_until' => '17:00', 'support_days' => '1,2,3,4,5', 'support_close_days' => '5',
+            'mailbox_on' => '0', 'mailbox_since' => null, 'imap_host' => null, 'imap_port' => '993', 'imap_username' => null, 'imap_folder' => 'INBOX',
+        ],
+        // What people outside may attach.
+        'files' => 'jpg,jpeg,png,gif,webp,heic,pdf,doc,docx,xls,xlsx,ppt,pptx,odt,ods,csv,txt,log,zip,mp3,m4a,mp4,mov',
+        'replies' => [
+            ['title' => 'We are looking into it', 'body' => "Dear :name,\n\nThank you for telling us. We are looking into it and will write to you as soon as we know more."],
+            ['title' => 'Please send more details', 'body' => "Dear :name,\n\nTo find the cause we need a little more from you:\n\n- What did you do just before it happened?\n- What did you see on the screen? A picture helps.\n- Does it happen every time, and to other people too?"],
+            ['title' => 'It is solved', 'body' => "Dear :name,\n\nThis is solved now. Please try it again, and answer this message if anything is still not right."],
+        ],
+    ],
+
     // Starting values of the rules for buying. Finance changes them on the page Purchases, Report.
     // Without "quotes_from" there is no smallest number of offers.
     'purchasing' => ['quotes' => '3', 'quotes_from' => null, 'order_terms' => "Please write our order number on the delivery note and on the invoice.\nWe pay for goods that were delivered and accepted."],
@@ -136,7 +154,7 @@ return [
     'roles' => [
         'Admin' => ['*'],
         'Director' => [...$everybody, 'finance.view', 'leave.approve', 'spending.approve', 'projects.view-all', 'reports.view', 'payroll.view', 'payroll.approve', 'audit.view', 'contracts.view', 'contracts.approve'],
-        'Manager' => [...$everybody, 'leave.approve', 'spending.approve', 'crm.manage', 'contracts.view', 'projects.create', 'projects.view-all', 'content.manage', 'careers.manage', 'office.manage', 'reception.manage', 'documents.manage', 'reports.view'],
+        'Manager' => [...$everybody, 'leave.approve', 'spending.approve', 'crm.manage', 'contracts.view', 'projects.create', 'projects.view-all', 'content.manage', 'careers.manage', 'office.manage', 'reception.manage', 'documents.manage', 'reports.view', 'support.manage'],
         'HR' => [...$everybody, 'people.manage', 'careers.manage', 'leave.approve', 'documents.manage', 'assets.manage', 'office.manage', 'reception.manage', 'reports.view', 'payroll.view', 'payroll.manage'],
         'Finance' => [...$everybody, 'finance.view', 'contracts.view', 'finance.manage', 'spending.approve', 'assets.manage', 'reports.view', 'payroll.view', 'payroll.manage'],
         'Receptionist' => [...$everybody, 'reception.manage'],

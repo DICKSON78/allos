@@ -36,7 +36,7 @@ const footerServices = [
     ['Cybersecurity', '/services#cybersecurity'],
     ['Logistics Systems', '/solutions#logistics'],
     ['Surveillance Systems', '/solutions#surveillance'],
-    ['System Support', '/services#digital-infrastructure'],
+    ['Get support', '/support'],
 ];
 
 export default function SiteLayout({ children }: { children: ReactNode }) {

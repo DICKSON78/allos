@@ -74,10 +74,14 @@ import { SignOutIcon } from '@phosphor-icons/react/dist/csr/SignOut';
 import { TrashIcon } from '@phosphor-icons/react/dist/csr/Trash';
 import { UploadSimpleIcon } from '@phosphor-icons/react/dist/csr/UploadSimple';
 import { UserCircleIcon } from '@phosphor-icons/react/dist/csr/UserCircle';
+import { LifebuoyIcon } from '@phosphor-icons/react/dist/csr/Lifebuoy';
+import { StarIcon } from '@phosphor-icons/react/dist/csr/Star';
 import type { officeIcons } from '@/components/icon-office';
 
 /** The icons of the website and the applicant portal, in Phosphor's duotone weight. The office adds its own from icon-office.ts. */
 const registry = {
+    Lifebuoy: LifebuoyIcon,
+    Star: StarIcon,
     ArrowLeft: ArrowLeftIcon,
     ChatCircleText: ChatCircleTextIcon,
     FileText: FileTextIcon,

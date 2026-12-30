@@ -49,6 +49,7 @@ class HealthService
             $beat('queue', 'Background work', 'Start "php artisan queue:work". Emails and notifications wait for it.'),
             self::live($check),
             $check('Email', Setting::canSendMail() ? 'good' : 'warning', Setting::canSendMail() ? 'Set up' : 'Not set up', 'Enter the mail server under Settings. Until then nobody gets an email.'),
+            ...self::mailbox($check),
             $check('Newest backup', $old ? 'failed' : 'good', $backup ? $backup->created_at->diffForHumans() : 'None', 'Make a backup now, and see that the scheduler is running.'),
             $check('Copy outside this computer', $backup && $backup->copies && ! $backup->copy_error ? 'good' : 'warning', $backup?->copies ? implode(', ', array_column($backup->copies, 'place')) : 'None', 'Choose a second place under Backups. A broken disk or a theft would take the data and the backups together.'),
             $check('Restore test', $tested && $tested->checked_at->gt(now()->subDays(15)) ? 'good' : 'warning', $tested ? 'Passed '.$tested->checked_at->diffForHumans() : 'Never done', 'Press "Test" next to a backup.'),
@@ -66,6 +67,19 @@ class HealthService
         $step = $bytes > 0 ? min(4, (int) floor(log($bytes, 1024))) : 0;
 
         return round($bytes / 1024 ** $step, $step > 1 ? 1 : 0).' '.['B', 'KB', 'MB', 'GB', 'TB'][$step];
+    }
+
+    /** Nothing while no mailbox is set up. */
+    private static function mailbox(callable $check): array
+    {
+        if (Setting::support()['mailbox_on'] !== '1') {
+            return [];
+        }
+
+        $last = Cache::get('support.mailbox');
+        $old = ! $last || now()->diffInMinutes($last['at'], true) > 10;
+
+        return [$check('Mailbox of support', $old || $last['error'] ? 'failed' : 'good', ! $last ? 'Never read' : ($last['error'] ?? 'Read '.now()->parse($last['at'])->diffForHumans()), 'Look at Support, Settings and press Test.')];
     }
 
     private static function live(callable $check): array

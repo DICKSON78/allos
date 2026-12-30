@@ -108,7 +108,7 @@ export function Facts({ rows }: { rows: [string, ReactNode][] }) {
 }
 
 /** Two bars for each month: money that came in or was earned, and money that went out. */
-export function MonthBars({ months, currency, names }: { months: { month: string; a: number; b: number }[]; currency: string; names: [string, string] }) {
+export function MonthBars({ months, currency = '', names, text = (v) => formatMoney(v, currency) }: { months: { month: string; a: number; b: number }[]; currency?: string; names: [string, string]; text?: (value: number) => string }) {
     const top = Math.max(...months.flatMap((m) => [m.a, m.b]), 1);
     const bars = ['#109fe3', '#2c3892'];
 
@@ -116,7 +116,7 @@ export function MonthBars({ months, currency, names }: { months: { month: string
         <>
             <div className="flex h-52 gap-1 sm:gap-2">
                 {months.map((m) => (
-                    <div key={m.month} className="group relative flex min-w-0 flex-1 flex-col text-center" tabIndex={0} aria-label={`${formatMonth(m.month)}: ${names[0]} ${formatMoney(m.a, currency)}, ${names[1]} ${formatMoney(m.b, currency)}`}>
+                    <div key={m.month} className="group relative flex min-w-0 flex-1 flex-col text-center" tabIndex={0} aria-label={`${formatMonth(m.month)}: ${names[0]} ${text(m.a)}, ${names[1]} ${text(m.b)}`}>
                         <div className="flex flex-1 items-end justify-center gap-0.5">
                             {[m.a, m.b].map((v, i) => (
                                 <div key={i} className="w-full max-w-4 rounded-t-[4px]" style={{ height: v > 0 ? `${Math.max((v / top) * 100, 1)}%` : '2px', background: bars[i], opacity: v > 0 ? 1 : 0.15 }} />
@@ -128,7 +128,7 @@ export function MonthBars({ months, currency, names }: { months: { month: string
                             {[m.a, m.b].map((v, i) => (
                                 <span key={i} className="mt-1 flex items-center gap-1.5 tabular-nums">
                                     <span className="size-2.5 rounded-[3px]" style={{ background: bars[i] }} />
-                                    {names[i]}: {formatMoney(v, currency)}
+                                    {names[i]}: {text(v)}
                                 </span>
                             ))}
                         </div>

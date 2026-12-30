@@ -17,6 +17,7 @@ use App\Models\Parcel;
 use App\Models\PhoneMessage;
 use App\Models\Project;
 use App\Models\Task;
+use App\Models\Ticket;
 use App\Models\User;
 use App\Models\Visitor;
 use App\Services\ApprovalService;
@@ -49,6 +50,8 @@ class DashboardController extends Controller
                 'Active projects' => ! $projects ? null : Project::visibleTo($user)->where('status', 'active')->where('is_template', false)->count(),
                 'Open tasks' => ! $projects ? null : Task::where('assignee_id', $user->id)->where('status', '!=', 'done')->count(),
                 'Overdue tasks' => ! $projects ? null : Task::where('assignee_id', $user->id)->where('status', '!=', 'done')->whereDate('due_on', '<', today())->count(),
+                'My open tickets' => Ticket::whereIn('status', Ticket::OPEN)->where('assignee_id', $user->id)->count() ?: null,
+                'Tickets nobody has' => $user->can('support.manage') ? Ticket::whereIn('status', Ticket::OPEN)->whereNull('assignee_id')->count() : null,
                 'Waiting for my approval' => app(ApprovalService::class)->inbox($user)->count() ?: null,
                 'New leads' => $user->can('crm.manage') ? Lead::where('status', 'new')->count() : null,
                 'Overdue invoices' => $user->can('finance.manage') ? Invoice::where('status', 'sent')->whereDate('due_on', '<', today())->get()->filter(fn ($i) => $i->balance() > 0)->count() : null,

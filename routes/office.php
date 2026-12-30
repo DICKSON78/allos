@@ -61,8 +61,10 @@ use App\Http\Controllers\Office\SignatureController;
 use App\Http\Controllers\Office\StockController;
 use App\Http\Controllers\Office\SupplierController;
 use App\Http\Controllers\Office\SupplierQuoteController;
+use App\Http\Controllers\Office\SupportDeskController;
 use App\Http\Controllers\Office\SystemController;
 use App\Http\Controllers\Office\TaskController;
+use App\Http\Controllers\Office\TicketController;
 use App\Http\Controllers\Office\TimeController;
 use App\Http\Controllers\Office\TimesheetController;
 use App\Http\Controllers\Office\VacancyController;
@@ -619,6 +621,42 @@ Route::controller(ContractController::class)->group(function () {
         Route::post('contract-templates', 'storeTemplate');
         Route::put('contract-templates/{template}', 'updateTemplate');
         Route::delete('contract-templates/{template}', 'destroyTemplate');
+    });
+});
+
+// Support. Everybody opens the tickets they were given or follow; the controller checks each one.
+Route::prefix('support')->group(function () {
+    Route::controller(TicketController::class)->group(function () {
+        Route::get('/', 'index');
+        Route::get('export', 'export');
+        Route::get('{ticket}', 'show')->whereNumber('ticket');
+        Route::put('{ticket}', 'update')->whereNumber('ticket');
+        Route::post('{ticket}/messages', 'reply')->middleware('throttle:60,1');
+        Route::post('{ticket}/status', 'status');
+        Route::post('{ticket}/watch', 'watch');
+        Route::post('{ticket}/task', 'task');
+        Route::post('{ticket}/times', 'logTime');
+        Route::delete('{ticket}/times/{time}', 'removeTime');
+        Route::middleware('can:support.manage')->group(function () {
+            Route::post('/', 'store');
+            Route::post('{ticket}/assign', 'assign');
+            Route::post('{ticket}/merge', 'merge');
+            Route::delete('{ticket}', 'destroy');
+        });
+    });
+    Route::controller(SupportDeskController::class)->middleware('can:support.manage')->group(function () {
+        Route::get('report', 'report');
+        Route::get('report/export', 'export');
+        Route::get('settings', 'settings');
+        Route::put('settings/hours', 'saveHours');
+        Route::put('settings/mailbox', 'saveMailbox')->middleware('can:settings.manage');
+        Route::post('settings/mailbox/test', 'testMailbox')->middleware('can:settings.manage', 'throttle:10,1');
+        Route::post('settings/policies', 'storePolicy');
+        Route::put('settings/policies/{policy}', 'updatePolicy');
+        Route::delete('settings/policies/{policy}', 'destroyPolicy');
+        Route::post('settings/replies', 'storeReply');
+        Route::put('settings/replies/{reply}', 'updateReply');
+        Route::delete('settings/replies/{reply}', 'destroyReply');
     });
 });
 

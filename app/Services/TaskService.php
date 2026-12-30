@@ -134,6 +134,7 @@ class TaskService
             return;
         }
 
+        app(TicketService::class)->taskDone($task);
         $task->project->tellChat("✅ {$this->code($task)} {$task->title}\n".url($task->url()));
 
         $creator = $task->creator()->active()->whereKeyNot(auth()->id() ?? 0)->first();

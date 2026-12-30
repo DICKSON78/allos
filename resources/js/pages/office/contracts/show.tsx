@@ -9,8 +9,10 @@ import { FilesPanel } from '@/components/office/files-panel';
 import { Facts } from '@/components/office/finance';
 import { FormDialog } from '@/components/office/form';
 import { SignatureView } from '@/components/office/signature';
+import { HoursBar, TicketTable } from '@/components/office/support';
+import type { TicketRow } from '@/components/office/support';
 import { ActionButton, DecideButtons, Decision, FileLinks, PageHeader, Panel, Status } from '@/components/office/ui';
-import { formatDate, formatDateTime, formatMoney, isoDate } from '@/lib/format';
+import { formatDate, formatDateTime, formatMoney, formatMonth, isoDate } from '@/lib/format';
 import { label, t } from '@/lib/i18n';
 import type { Approval, ApprovalStep, Attachment, OfficeActivity, Person } from '@/types/office';
 
@@ -45,6 +47,7 @@ type Props = {
         included_minutes: number;
         carry_over: boolean;
         extra_rate: number;
+        sla_policy: Person | null;
         answer_by: string | null;
         sent_at: string | null;
         viewed_at: string | null;
@@ -62,10 +65,12 @@ type Props = {
     };
     activities: OfficeActivity[];
     canMail: boolean;
+    hours: { month: string; included: number; carried: number; used: number; extra: number }[];
+    tickets: TicketRow[] | null;
     seen: string;
 };
 
-export default function ContractPage({ contract: c, activities, canMail, seen }: Props) {
+export default function ContractPage({ contract: c, activities, canMail, seen, hours, tickets }: Props) {
     const { can } = usePage().props.auth;
     const url = `/office/contracts/${c.id}`;
     const manage = can.includes('crm.manage');
@@ -148,6 +153,16 @@ export default function ContractPage({ contract: c, activities, canMail, seen }:
                             {c.attachments.length ? <FileLinks files={c.attachments} /> : <p className="text-(--o-muted)">{t('Add the scan of the signed contract under Files.')}</p>}
                         </Panel>
                     )}
+                    {tickets && c.status === 'active' && (
+                        <Panel title={t('Support')} icon="Lifebuoy">
+                            {hours.length > 0 && (
+                                <ul className="mb-5 grid gap-4 sm:grid-cols-2">
+                                    {hours.map((m) => <li key={m.month}><p className="mb-1 text-xs text-(--o-muted)">{formatMonth(m.month)}</p><HoursBar month={m} /></li>)}
+                                </ul>
+                            )}
+                            <TicketTable short tickets={tickets} empty={t('No tickets for this contract.')} />
+                        </Panel>
+                    )}
                     <Panel title={t('History')} icon="Clock"><ActivityList items={activities} /></Panel>
                 </div>
                 <div className="grid min-w-0 gap-5">
@@ -165,6 +180,7 @@ export default function ContractPage({ contract: c, activities, canMail, seen }:
                                 ['Renewal', { none: t('Ends for good'), manual: t('New contract'), automatic: t('By itself, :count months', { count: c.renewal_months ?? 0 }) }[c.renewal]],
                                 c.included_minutes > 0 && ['Support each month', t(':count hours', { count: c.included_minutes / 60 })],
                                 c.extra_rate > 0 && ['Each hour above that', formatMoney(c.extra_rate, c.currency)],
+                                c.sla_policy && ['Answer times', c.sla_policy.name],
                                 ['Responsible', c.owner?.name],
                                 c.renewed_from && ['Follows', <Link key="f" href={`/office/contracts/${c.renewed_from.id}`} className={contractLink}>{c.renewed_from.number}</Link>],
                                 c.renewal_contract && ['Followed by', <Link key="n" href={`/office/contracts/${c.renewal_contract.id}`} className={contractLink}>{c.renewal_contract.number}</Link>],

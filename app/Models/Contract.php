@@ -70,6 +70,17 @@ class Contract extends Model
         return $this->belongsTo(RecurringInvoice::class, 'recurring_invoice_id');
     }
 
+    /** The times that support promises. Without one, those of the standard. */
+    public function slaPolicy(): BelongsTo
+    {
+        return $this->belongsTo(SlaPolicy::class);
+    }
+
+    public function tickets(): HasMany
+    {
+        return $this->hasMany(Ticket::class);
+    }
+
     public function renewedFrom(): BelongsTo
     {
         return $this->belongsTo(self::class, 'renewed_from_id');
@@ -170,7 +181,7 @@ class Contract extends Model
 
     public function approvalFields(): array
     {
-        return ['client_id', 'type', 'title', 'final_body', 'on_paper', 'currency', 'value', 'starts_on', 'ends_on', 'notice_days', 'renewal', 'renewal_months', 'included_minutes', 'carry_over', 'extra_rate'];
+        return ['client_id', 'type', 'title', 'final_body', 'on_paper', 'currency', 'value', 'starts_on', 'ends_on', 'notice_days', 'renewal', 'renewal_months', 'included_minutes', 'carry_over', 'extra_rate', 'sla_policy_id'];
     }
 
     public function approvalFacts(): array
@@ -179,6 +190,7 @@ class Contract extends Model
             'Client' => $this->client->name, 'Contract' => $this->title, 'Type' => ucfirst($this->type), 'Value' => $this->value ? Money::format($this->value, $this->currency) : null,
             'First day' => $this->starts_on->format('j M Y'), 'Last day' => $this->ends_on?->format('j M Y') ?? 'Open', 'Renewal' => ucfirst($this->renewal),
             'Support each month' => $this->included_minutes ? ($this->included_minutes / 60).' hours' : null,
+            'Answer times' => $this->slaPolicy?->name,
             'Signed on paper' => $this->on_paper ? 'Yes, the scan is attached' : null, 'Text' => $this->on_paper ? null : $this->text(),
         ];
     }

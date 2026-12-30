@@ -2,6 +2,8 @@ import { Link, usePage } from '@inertiajs/react';
 import { Icon } from '@/components/icon';
 import { ContractTable } from '@/components/office/contracts';
 import type { ContractRow } from '@/components/office/contracts';
+import { TicketTable } from '@/components/office/support';
+import type { TicketRow } from '@/components/office/support';
 import { clientFields } from '@/components/office/client-fields';
 import { FilesPanel } from '@/components/office/files-panel';
 import { FormDialog } from '@/components/office/form';
@@ -54,6 +56,8 @@ type Props = {
     quotations: QuoteSummary[];
     /** Null for people who may not read contracts. */
     contracts: ContractRow[] | null;
+    /** Null for people who have nothing to see in support. */
+    tickets: TicketRow[] | null;
     types: string[];
     users: Option[];
     invoices: {
@@ -94,6 +98,7 @@ export default function ClientPage({
     types,
     users,
     contracts,
+    tickets,
 }: Props) {
     const { can } = usePage().props.auth;
     const { name, email, phone, address, tax_id, notes } = client;
@@ -266,6 +271,11 @@ export default function ClientPage({
                     {contracts && (
                         <Panel title={t('Contracts')} icon="Signature" actions={<Link href={`/office/contracts/create?client=${client.id}`} className="btn-outline btn-xs"><Icon name="Plus" size={14} /> {t('Add')}</Link>}>
                             <ContractTable short contracts={contracts} empty={t('No contracts.')} />
+                        </Panel>
+                    )}
+                    {tickets && (
+                        <Panel title={t('Support')} icon="Lifebuoy" actions={<Link href={`/office/support?queue=all&client=${client.id}`} className="btn-outline btn-xs">{t('See all')}</Link>}>
+                            <TicketTable short tickets={tickets} empty={t('No tickets.')} />
                         </Panel>
                     )}
                     <QuoteTable quotations={quotations} />

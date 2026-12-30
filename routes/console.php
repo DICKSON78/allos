@@ -15,6 +15,8 @@ Artisan::command('inspire', function () {
 
 Schedule::command('office:remind meetings')->everyMinute()->withoutOverlapping();
 Schedule::command('office:chat')->everyMinute()->withoutOverlapping();
+Schedule::command('office:support')->everyMinute()->withoutOverlapping(10);
+Schedule::command('office:support --mailbox')->everyMinute()->withoutOverlapping(10)->runInBackground();
 Schedule::command('office:remind daily')->weekdays()->at('08:00');
 Schedule::command('office:repeat')->dailyAt('06:00')->withoutOverlapping();
 // Looks every half hour, so a computer that was off at night makes its backup in the morning.

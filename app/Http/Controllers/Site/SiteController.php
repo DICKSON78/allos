@@ -123,7 +123,7 @@ class SiteController extends Controller
 
     public function sitemap(): HttpResponse
     {
-        $urls = collect([...array_keys(self::PAGES), 'insights', 'projects', 'careers'])->map(fn ($p) => route($p))
+        $urls = collect([...array_keys(self::PAGES), 'support', 'insights', 'projects', 'careers'])->map(fn ($p) => route($p))
             ->merge(Post::published()->pluck('slug')->map(fn ($s) => url("insights/{$s}")))
             ->merge(PortfolioProject::published()->pluck('slug')->map(fn ($s) => url("projects/{$s}")))
             ->merge(Vacancy::open()->pluck('slug')->map(fn ($s) => url("careers/{$s}")));

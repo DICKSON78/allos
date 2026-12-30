@@ -12,10 +12,8 @@ import { BookOpenIcon } from '@phosphor-icons/react/dist/csr/BookOpen';
 import { TicketIcon } from '@phosphor-icons/react/dist/csr/Ticket';
 import { VaultIcon } from '@phosphor-icons/react/dist/csr/Vault';
 import { ScalesIcon } from '@phosphor-icons/react/dist/csr/Scales';
-import { LifebuoyIcon } from '@phosphor-icons/react/dist/csr/Lifebuoy';
 import { CertificateIcon } from '@phosphor-icons/react/dist/csr/Certificate';
 import { FirstAidKitIcon } from '@phosphor-icons/react/dist/csr/FirstAidKit';
-import { StarIcon } from '@phosphor-icons/react/dist/csr/Star';
 import { ClockCounterClockwiseIcon } from '@phosphor-icons/react/dist/csr/ClockCounterClockwise';
 import { ArrowCounterClockwiseIcon } from '@phosphor-icons/react/dist/csr/ArrowCounterClockwise';
 import { BrowserIcon } from '@phosphor-icons/react/dist/csr/Browser';
@@ -106,10 +104,8 @@ export const officeIcons = {
     Ticket: TicketIcon,
     Vault: VaultIcon,
     Scales: ScalesIcon,
-    Lifebuoy: LifebuoyIcon,
     Certificate: CertificateIcon,
     FirstAidKit: FirstAidKitIcon,
-    Star: StarIcon,
     ClockCounterClockwise: ClockCounterClockwiseIcon,
     ArrowCounterClockwise: ArrowCounterClockwiseIcon,
     Browser: BrowserIcon,

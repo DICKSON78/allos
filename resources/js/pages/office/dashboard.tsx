@@ -46,6 +46,8 @@ const tiles: Record<string, [IconName, string]> = {
     'Active projects': ['Kanban', '/office/projects'],
     'Open tasks': ['ListChecks', '/office/my-tasks'],
     'Overdue tasks': ['Warning', '/office/my-tasks'],
+    'My open tickets': ['Ticket', '/office/support?queue=mine'],
+    'Tickets nobody has': ['Lifebuoy', '/office/support?queue=unassigned'],
     'New leads': ['Funnel', '/office/leads'],
     'Overdue invoices': ['Invoice', '/office/invoices'],
     'New applications': ['Tray', '/office/candidates?status=received'],

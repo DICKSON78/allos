@@ -1,5 +1,5 @@
 import { Icon } from '@/components/icon';
-import { Head, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import { useId, useState } from 'react';
 import { PageHero } from '@/components/site/page-parts';
@@ -209,6 +209,10 @@ export default function Contact() {
                     </form>
                 )}
                 <aside className="space-y-8 self-start rounded-3xl bg-navy p-9 text-white/75">
+                    <Link href="/support" className="flex items-center gap-4 rounded-2xl bg-white/8 p-5 transition hover:bg-white/14">
+                        <Icon name="Lifebuoy" size={28} className="text-cyan-brand" />
+                        <span><strong className="block text-white">Already working with us?</strong> Ask our support team for help</span>
+                    </Link>
                     <h2 className="text-xl font-bold text-white">
                         Contact Information
                     </h2>

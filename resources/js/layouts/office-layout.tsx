@@ -43,6 +43,7 @@ const groups: { label: string; items: Item[] }[] = [
         items: [
             { path: '/office/projects', label: 'Projects', icon: 'Kanban', can: 'open.projects' },
             { path: '/office/my-tasks', label: 'My tasks', icon: 'ListChecks', can: 'open.projects' },
+            { path: '/office/support', label: 'Support', icon: 'Lifebuoy', can: 'open.support' },
         ],
     },
     {

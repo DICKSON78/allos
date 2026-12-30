@@ -139,7 +139,7 @@ class ContractService
             $starts = CarbonImmutable::instance($old->ends_on)->addDay();
             $starts = $starts->isPast() ? CarbonImmutable::today() : $starts;
             $new = Contract::create([
-                ...$old->only('client_id', 'project_id', 'owner_id', 'type', 'title', 'body', 'currency', 'value', 'notice_days', 'renewal', 'renewal_months', 'included_minutes', 'carry_over', 'extra_rate'),
+                ...$old->only('client_id', 'project_id', 'owner_id', 'type', 'title', 'body', 'currency', 'value', 'notice_days', 'renewal', 'renewal_months', 'included_minutes', 'carry_over', 'extra_rate', 'sla_policy_id'),
                 'number' => Contract::nextNumber(), 'token' => Str::random(48), 'status' => 'draft', 'user_id' => $by->id, 'renewed_from_id' => $old->id,
                 'starts_on' => $starts, 'ends_on' => $this->later($starts->subDay(), $old->renewal_months ?: $this->months($old)),
             ]);

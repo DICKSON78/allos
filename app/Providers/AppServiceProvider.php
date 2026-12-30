@@ -56,6 +56,7 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(3)->by($request->ip()),
             Limit::perDay(20)->by($request->ip()),
         ]);
+        RateLimiter::for('support', fn (Request $request) => [Limit::perMinute(5)->by('support|'.$request->ip()), Limit::perDay(40)->by('support|'.$request->ip())]);
         // Whole universities and phone networks share one address, so these are not small.
         RateLimiter::for('apply', fn (Request $request) => Limit::perHour(20)->by('apply|'.($request->user('applicant')?->id ?? $request->ip())));
         RateLimiter::for('applicant-login', fn (Request $request) => [

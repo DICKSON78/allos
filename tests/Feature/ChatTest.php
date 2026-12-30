@@ -18,6 +18,17 @@ class ChatTest extends TestCase
 {
     use DatabaseTruncation;
 
+    /** What the migrations put in. The other tests count on it. */
+    protected array $exceptTables = ['migrations', 'test_schema', 'contract_templates', 'sla_policies', 'ticket_replies', 'pipelines', 'pipeline_stages'];
+
+    protected function tearDown(): void
+    {
+        // Nothing takes these rows back, so the next test class would find them.
+        $this->truncateTablesForAllConnections();
+
+        parent::tearDown();
+    }
+
     private function channel(User $owner, string $type, array $members = []): Channel
     {
         $this->actingAs($owner)->post('/office/chat/channels', ['name' => "room-{$type}", 'type' => $type, 'member_ids' => array_map(fn ($u) => $u->id, $members)])->assertSessionHasNoErrors();

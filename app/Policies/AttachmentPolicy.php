@@ -27,6 +27,8 @@ use App\Models\PurchaseRequest;
 use App\Models\ScheduledMessage;
 use App\Models\SupplierQuote;
 use App\Models\Task;
+use App\Models\Ticket;
+use App\Models\TicketMessage;
 use App\Models\User;
 use App\Services\ApprovalService;
 
@@ -65,6 +67,7 @@ class AttachmentPolicy
             $parent instanceof Assessment => Assessment::visibleTo($user)->whereKey($parent->id)->exists(),
             $parent instanceof EmployeeFile => $parent->user_id === $user->id ? $parent->visible : $user->can('people.manage'),
             $parent instanceof Meeting => Meeting::visibleTo($user)->whereKey($parent->id)->exists(),
+            $parent instanceof TicketMessage => Ticket::visibleTo($user)->whereKey($parent->ticket_id)->exists(),
             $parent instanceof Asset => $user->can('assets.manage'),
             default => false,
         };
