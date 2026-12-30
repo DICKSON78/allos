@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { toast } from 'sonner';
 import { Icon } from '@/components/icon';
 import { ActivityList } from '@/components/office/activity-list';
@@ -50,6 +50,7 @@ type Props = {
 const right = 'text-right tabular-nums whitespace-nowrap';
 
 export default function QuotationPage({ quotation: q, invoices, activities, newer, canProject }: Props) {
+    const { can } = usePage().props.auth;
     const url = `/office/quotations/${q.id}`;
     const money = (n: number) => formatMoney(n, q.currency);
     const draft = q.status === 'draft';
@@ -114,6 +115,7 @@ export default function QuotationPage({ quotation: q, invoices, activities, newe
                 )}
                 {q.status === 'accepted' && (
                     <>
+                        {q.client_id && can.includes('contracts.view') && <Link href={`/office/contracts/create?quotation=${q.id}`} className="btn-outline btn-xs"><Icon name="Signature" size={14} /> {t('Make a contract')}</Link>}
                         {canProject && !q.project && q.client_id && (
                             <FormDialog
                                 trigger={t('Start project')}

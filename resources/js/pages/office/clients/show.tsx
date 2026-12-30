@@ -1,4 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
+import { Icon } from '@/components/icon';
+import { ContractTable } from '@/components/office/contracts';
+import type { ContractRow } from '@/components/office/contracts';
 import { clientFields } from '@/components/office/client-fields';
 import { FilesPanel } from '@/components/office/files-panel';
 import { FormDialog } from '@/components/office/form';
@@ -49,6 +52,8 @@ type Props = {
     canDelete: boolean;
     activities: Contact[];
     quotations: QuoteSummary[];
+    /** Null for people who may not read contracts. */
+    contracts: ContractRow[] | null;
     types: string[];
     users: Option[];
     invoices: {
@@ -88,6 +93,7 @@ export default function ClientPage({
     quotations,
     types,
     users,
+    contracts,
 }: Props) {
     const { can } = usePage().props.auth;
     const { name, email, phone, address, tax_id, notes } = client;
@@ -257,6 +263,11 @@ export default function ClientPage({
                             ))}
                         </ul>
                     </Panel>
+                    {contracts && (
+                        <Panel title={t('Contracts')} icon="Signature" actions={<Link href={`/office/contracts/create?client=${client.id}`} className="btn-outline btn-xs"><Icon name="Plus" size={14} /> {t('Add')}</Link>}>
+                            <ContractTable short contracts={contracts} empty={t('No contracts.')} />
+                        </Panel>
+                    )}
                     <QuoteTable quotations={quotations} />
                     {invoices.length > 0 && (
                         <DataTable

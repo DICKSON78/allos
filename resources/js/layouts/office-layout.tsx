@@ -115,6 +115,7 @@ const groups: { label: string; items: Item[] }[] = [
                 icon: 'FileText',
                 can: 'crm.manage',
             },
+            { path: '/office/contracts', label: 'Contracts', icon: 'Signature', can: 'contracts.view' },
             {
                 path: '/office/clients',
                 label: 'Clients',

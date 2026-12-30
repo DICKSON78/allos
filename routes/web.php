@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Applicant\ApplicationController;
+use App\Http\Controllers\Site\ContractController;
 use App\Http\Controllers\Site\OfferController;
 use App\Http\Controllers\Site\QuotationController;
 use App\Http\Controllers\Site\SiteController;
@@ -31,6 +32,14 @@ Route::controller(QuotationController::class)->prefix('quotation/{token}')->midd
 
 // The candidate answers a job offer in the same way.
 Route::controller(OfferController::class)->prefix('offer/{token}')->middleware('throttle:60,1')->group(function () {
+    Route::get('/', 'show');
+    Route::get('pdf', 'pdf');
+    Route::post('accept', 'accept')->middleware('throttle:10,1');
+    Route::post('decline', 'decline')->middleware('throttle:10,1');
+});
+
+// The client reads and signs a contract.
+Route::controller(ContractController::class)->prefix('contract/{token}')->middleware('throttle:60,1')->group(function () {
     Route::get('/', 'show');
     Route::get('pdf', 'pdf');
     Route::post('accept', 'accept')->middleware('throttle:10,1');

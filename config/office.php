@@ -22,6 +22,7 @@ $modules = [
     'purchases' => ['label' => 'Purchases', 'icon' => 'ShoppingCart', 'open' => 'open.purchases', 'paths' => ['purchases']],
     'finance' => ['label' => 'Finance', 'icon' => 'Gauge', 'open' => 'finance.view', 'permissions' => ['finance.manage' => 'Invoices, bills, payments, purchase orders and suppliers']],
     'sales' => ['label' => 'Sales and clients', 'icon' => 'Funnel', 'open' => 'crm.manage'],
+    'contracts' => ['label' => 'Contracts', 'icon' => 'Signature', 'open' => 'contracts.view', 'paths' => ['contracts', 'contract-templates'], 'permissions' => ['contracts.approve' => 'Approve and sign contracts']],
     'documents' => ['label' => 'Documents', 'icon' => 'Folder', 'open' => 'open.documents', 'paths' => ['documents', 'folders'], 'permissions' => ['documents.manage' => 'Folders and all documents']],
     'assets' => ['label' => 'Assets and equipment', 'icon' => 'Laptop', 'open' => 'open.assets', 'paths' => ['assets', 'my-equipment', 'asset-requests', 'asset-assignments'], 'permissions' => ['assets.manage' => 'Asset register, stock, audits and deliveries']],
     'reception' => ['label' => 'Reception', 'icon' => 'IdentificationCard', 'open' => 'open.visitors', 'paths' => ['visitors'], 'permissions' => ['reception.manage' => 'Work at the front desk']],
@@ -109,7 +110,7 @@ return [
     'purchasing' => ['quotes' => '3', 'quotes_from' => null, 'order_terms' => "Please write our order number on the delivery note and on the invoice.\nWe pay for goods that were delivered and accepted."],
 
     // What the "from" of an approval level is counted in. Kinds of requests without an entry have no size.
-    'approval_units' => ['leave' => 'days', 'overtime' => 'hours', 'expense' => 'TZS', 'purchase' => 'TZS', 'order' => 'TZS', 'bill' => 'TZS', 'loan' => 'TZS', 'payroll' => 'TZS', 'offer' => 'TZS'],
+    'approval_units' => ['leave' => 'days', 'overtime' => 'hours', 'expense' => 'TZS', 'purchase' => 'TZS', 'order' => 'TZS', 'bill' => 'TZS', 'loan' => 'TZS', 'payroll' => 'TZS', 'offer' => 'TZS', 'contract' => 'TZS'],
 
     // The usual levels in a company. A suggestion on the page Approval levels, not in force until somebody saves it.
     'approval_levels' => [
@@ -123,6 +124,7 @@ return [
         'loan' => [['name' => 'Human resources', 'kind' => 'role', 'role' => 'HR'], ['name' => 'Director', 'kind' => 'role', 'role' => 'Director', 'signature' => true]],
         'payroll' => [['name' => 'Finance', 'kind' => 'role', 'role' => 'Finance'], ['name' => 'Director', 'kind' => 'role', 'role' => 'Director', 'signature' => true]],
         'offer' => [['name' => 'Director', 'kind' => 'role', 'role' => 'Director', 'signature' => true]],
+        'contract' => [['name' => 'Director', 'kind' => 'role', 'role' => 'Director', 'signature' => true]],
         'equipment' => [['name' => 'Manager', 'kind' => 'manager'], ['name' => 'Equipment desk', 'kind' => 'permission']],
     ],
 
@@ -133,10 +135,10 @@ return [
     // Admin always has everything.
     'roles' => [
         'Admin' => ['*'],
-        'Director' => [...$everybody, 'finance.view', 'leave.approve', 'spending.approve', 'projects.view-all', 'reports.view', 'payroll.view', 'payroll.approve', 'audit.view'],
-        'Manager' => [...$everybody, 'leave.approve', 'spending.approve', 'crm.manage', 'projects.create', 'projects.view-all', 'content.manage', 'careers.manage', 'office.manage', 'reception.manage', 'documents.manage', 'reports.view'],
+        'Director' => [...$everybody, 'finance.view', 'leave.approve', 'spending.approve', 'projects.view-all', 'reports.view', 'payroll.view', 'payroll.approve', 'audit.view', 'contracts.view', 'contracts.approve'],
+        'Manager' => [...$everybody, 'leave.approve', 'spending.approve', 'crm.manage', 'contracts.view', 'projects.create', 'projects.view-all', 'content.manage', 'careers.manage', 'office.manage', 'reception.manage', 'documents.manage', 'reports.view'],
         'HR' => [...$everybody, 'people.manage', 'careers.manage', 'leave.approve', 'documents.manage', 'assets.manage', 'office.manage', 'reception.manage', 'reports.view', 'payroll.view', 'payroll.manage'],
-        'Finance' => [...$everybody, 'finance.view', 'finance.manage', 'spending.approve', 'assets.manage', 'reports.view', 'payroll.view', 'payroll.manage'],
+        'Finance' => [...$everybody, 'finance.view', 'contracts.view', 'finance.manage', 'spending.approve', 'assets.manage', 'reports.view', 'payroll.view', 'payroll.manage'],
         'Receptionist' => [...$everybody, 'reception.manage'],
         'Staff' => $everybody,
     ],

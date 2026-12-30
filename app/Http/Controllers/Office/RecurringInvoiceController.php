@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Office;
 use App\Http\Controllers\Concerns\PricesLines;
 use App\Http\Controllers\Controller;
 use App\Models\Client;
+use App\Models\Contract;
 use App\Models\PriceItem;
 use App\Models\Project;
 use App\Models\RecurringInvoice;
@@ -13,6 +14,7 @@ use App\Support\Repeats;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -27,9 +29,11 @@ class RecurringInvoiceController extends Controller
         return Inertia::render('office/finance/recurring', ['plans' => RecurringInvoice::with('client:id,name')->withCount('invoices')->orderByDesc('active')->orderBy('next_on')->get(), 'mail' => Setting::canSendMail()]);
     }
 
-    public function create(): Response
+    public function create(Request $request): Response
     {
-        return $this->form(null);
+        $contract = $request->user()->can('contracts.view') ? Contract::running()->whereNull('recurring_invoice_id')->find($request->integer('contract')) : null;
+
+        return $this->form(null, $contract);
     }
 
     public function edit(RecurringInvoice $plan): Response
@@ -39,7 +43,15 @@ class RecurringInvoiceController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        RecurringInvoice::create([...$this->validated($request), 'created_by' => $request->user()->id, 'active' => true]);
+        $data = $this->validated($request);
+        $contract = $request->validate(['contract_id' => ['nullable', 'integer']])['contract_id'] ?? null;
+        DB::transaction(function () use ($request, $data, $contract) {
+            $plan = RecurringInvoice::create([...$data, 'created_by' => $request->user()->id, 'active' => true]);
+
+            if ($contract && $request->user()->can('contracts.view')) {
+                Contract::running()->whereKey($contract)->where('client_id', $plan->client_id)->whereNull('recurring_invoice_id')->firstOrFail()->update(['recurring_invoice_id' => $plan->id]);
+            }
+        });
 
         return $this->done('Plan saved. The invoices are made by themselves.', '/office/recurring-invoices');
     }
@@ -73,10 +85,11 @@ class RecurringInvoiceController extends Controller
         return $this->done('Plan deleted. Its invoices stay.');
     }
 
-    private function form(?RecurringInvoice $plan): Response
+    private function form(?RecurringInvoice $plan, ?Contract $contract = null): Response
     {
         return Inertia::render('office/finance/recurring-form', [
-            'plan' => $plan, 'clients' => Client::orderBy('name')->get(['id', 'name', 'email']), 'projects' => Project::where('is_template', false)->orderBy('name')->get(['id', 'name', 'client_id']),
+            'plan' => $plan, 'contract' => $contract ? [...$contract->only('id', 'number', 'title', 'client_id', 'project_id', 'currency', 'value'), 'starts_on' => max($contract->starts_on->toDateString(), today()->toDateString()), 'ends_on' => $contract->renewal === 'automatic' ? null : $contract->ends_on?->toDateString()] : null,
+            'clients' => Client::orderBy('name')->get(['id', 'name', 'email']), 'projects' => Project::where('is_template', false)->orderBy('name')->get(['id', 'name', 'client_id']),
             'currencies' => config('office.currencies'), 'repeats' => array_keys(Repeats::MONTHS),
             'prices' => PriceItem::where('active', true)->orderBy('name')->get(['id', 'name', 'description', 'unit_price', 'currency']),
         ]);

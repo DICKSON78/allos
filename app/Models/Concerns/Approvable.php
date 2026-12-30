@@ -48,6 +48,12 @@ trait Approvable
         return 'pending';
     }
 
+    /** Whether the only level needs a signature, as long as nobody made rules for this kind. */
+    public static function approvalNeedsSignature(): bool
+    {
+        return false;
+    }
+
     public static function requesterColumn(): string
     {
         return 'user_id';

@@ -9,6 +9,7 @@ use App\Models\ApprovalStep;
 use App\Models\AssetRequest;
 use App\Models\AttendanceCorrection;
 use App\Models\Bill;
+use App\Models\Contract;
 use App\Models\Expense;
 use App\Models\JobOffer;
 use App\Models\LeaveRequest;
@@ -35,7 +36,7 @@ class ApprovalService
 {
     public const TYPES = [
         'leave' => LeaveRequest::class, 'overtime' => Overtime::class, 'correction' => AttendanceCorrection::class, 'expense' => Expense::class, 'purchase' => PurchaseRequest::class, 'order' => PurchaseOrder::class,
-        'bill' => Bill::class, 'loan' => Loan::class, 'payroll' => PayrollRun::class, 'offer' => JobOffer::class, 'equipment' => AssetRequest::class,
+        'bill' => Bill::class, 'loan' => Loan::class, 'payroll' => PayrollRun::class, 'offer' => JobOffer::class, 'equipment' => AssetRequest::class, 'contract' => Contract::class,
     ];
 
     public static function type(Model $item): string
@@ -229,7 +230,7 @@ class ApprovalService
         $boss = $boss && $boss !== $requester->id && User::active()->whereKey($boss)->exists() ? $boss : null;
 
         if ($levels->isEmpty()) {
-            $levels->push(new ApprovalLevel(['name' => 'Approval', 'kind' => 'permission', 'signature' => false]));
+            $levels->push(new ApprovalLevel(['name' => 'Approval', 'kind' => 'permission', 'signature' => $item::approvalNeedsSignature()]));
         }
 
         foreach ($levels as $i => $l) {

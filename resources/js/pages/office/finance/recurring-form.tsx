@@ -26,6 +26,8 @@ type Props = {
         notes: string | null;
         items: { description: string; quantity: number; unit_price: number }[];
     } | null;
+    /** The contract that this plan is made for. */
+    contract: { id: number; number: string; title: string; client_id: number; project_id: number | null; currency: string; value: number; starts_on: string; ends_on: string | null } | null;
     clients: (Option & { email: string | null })[];
     projects: (Option & { client_id: number | null })[];
     currencies: string[];
@@ -33,8 +35,9 @@ type Props = {
     prices: Price[];
 };
 
-export default function RecurringForm({ plan, clients, projects, currencies, repeats, prices }: Props) {
+export default function RecurringForm({ plan, contract, clients, projects, currencies, repeats, prices }: Props) {
     const form = useForm<{
+        contract_id: number | null;
         title: string;
         client_id: string;
         project_id: string;
@@ -49,19 +52,20 @@ export default function RecurringForm({ plan, clients, projects, currencies, rep
         notes: string;
         items: LineItem[];
     }>({
-        title: plan?.title ?? '',
-        client_id: String(plan?.client_id ?? clients[0]?.id ?? ''),
-        project_id: String(plan?.project_id ?? ''),
+        contract_id: contract?.id ?? null,
+        title: plan?.title ?? contract?.title ?? '',
+        client_id: String(plan?.client_id ?? contract?.client_id ?? clients[0]?.id ?? ''),
+        project_id: String(plan?.project_id ?? contract?.project_id ?? ''),
         repeats: plan?.repeats ?? repeats[0],
-        next_on: plan?.next_on ?? isoDate(1),
-        ends_on: plan?.ends_on ?? '',
+        next_on: plan?.next_on ?? contract?.starts_on ?? isoDate(1),
+        ends_on: plan?.ends_on ?? contract?.ends_on ?? '',
         due_days: String(plan?.due_days ?? 30),
         email: plan?.email ?? false,
-        currency: plan?.currency ?? currencies[0],
+        currency: plan?.currency ?? contract?.currency ?? currencies[0],
         discount_percent: String((plan?.discount_basis_points ?? 0) / 100),
         tax_percent: String((plan?.tax_basis_points ?? 0) / 100),
         notes: plan?.notes ?? '',
-        items: plan?.items.map((i) => toLine(i, plan.currency)) ?? [emptyLine()],
+        items: plan?.items.map((i) => toLine(i, plan.currency)) ?? [contract ? toLine({ description: contract.title, quantity: 1, unit_price: contract.value }, contract.currency) : emptyLine()],
     });
     const { items, ...rest } = form.data;
     const errors = form.errors as Partial<Record<string, string>>;
@@ -79,7 +83,7 @@ export default function RecurringForm({ plan, clients, projects, currencies, rep
 
     return (
         <>
-            <PageHeader title={plan ? t('Edit plan') : t('New plan')} subtitle={t('The invoice is made on each date by itself')} icon="ArrowClockwise" back="/office/recurring-invoices" />
+            <PageHeader title={plan ? t('Edit plan') : t('New plan')} subtitle={contract ? t('For the contract :number', { number: contract.number }) : t('The invoice is made on each date by itself')} icon="ArrowClockwise" back="/office/recurring-invoices" />
             <form onSubmit={submit} className="card grid max-w-4xl gap-6">
                 <FormFields
                     fields={[

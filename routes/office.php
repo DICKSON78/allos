@@ -18,6 +18,7 @@ use App\Http\Controllers\Office\CandidateController;
 use App\Http\Controllers\Office\ChatController;
 use App\Http\Controllers\Office\ChatDeskController;
 use App\Http\Controllers\Office\ClientController;
+use App\Http\Controllers\Office\ContractController;
 use App\Http\Controllers\Office\CreditNoteController;
 use App\Http\Controllers\Office\DashboardController;
 use App\Http\Controllers\Office\DocumentController;
@@ -590,6 +591,34 @@ Route::middleware('can:crm.manage')->group(function () {
         Route::post('clients/{client}/contacts', 'storeContact');
         Route::put('contacts/{contact}', 'updateContact');
         Route::delete('contacts/{contact}', 'destroyContact');
+    });
+});
+
+// Finance and directors read contracts; sales prepares them.
+Route::controller(ContractController::class)->group(function () {
+    Route::get('contracts', 'index');
+    Route::get('contracts/export', 'export');
+    Route::get('contracts/{contract}', 'show')->whereNumber('contract');
+    Route::get('contracts/{contract}/pdf', 'pdf');
+    Route::post('contracts/{contract}/decide', 'decide');
+    Route::middleware('can:crm.manage')->group(function () {
+        Route::get('contracts/create', 'create');
+        Route::post('contracts', 'store');
+        Route::get('contracts/{contract}/edit', 'edit');
+        Route::put('contracts/{contract}', 'update');
+        Route::delete('contracts/{contract}', 'destroy');
+        Route::post('contracts/{contract}/email', 'email')->middleware('throttle:20,1');
+
+        foreach (['submit', 'send', 'answer', 'extend', 'reopen', 'withdraw', 'renew', 'terminate', 'assign'] as $action) {
+            Route::post("contracts/{contract}/{$action}", $action);
+        }
+
+        Route::post('contracts/{contract}/files', 'attach');
+        Route::delete('contracts/{contract}/files/{file}', 'detach')->whereNumber('file');
+        Route::get('contract-templates', 'templates');
+        Route::post('contract-templates', 'storeTemplate');
+        Route::put('contract-templates/{template}', 'updateTemplate');
+        Route::delete('contract-templates/{template}', 'destroyTemplate');
     });
 });
 

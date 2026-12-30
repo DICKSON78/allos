@@ -1,3 +1,5 @@
+import { UserSwitchIcon } from '@phosphor-icons/react/dist/csr/UserSwitch';
+import { SignatureIcon } from '@phosphor-icons/react/dist/csr/Signature';
 import { TableIcon } from '@phosphor-icons/react/dist/csr/Table';
 import { ThumbsUpIcon } from '@phosphor-icons/react/dist/csr/ThumbsUp';
 import { CalendarPlusIcon } from '@phosphor-icons/react/dist/csr/CalendarPlus';
@@ -90,6 +92,8 @@ import { XCircleIcon } from '@phosphor-icons/react/dist/csr/XCircle';
 
 /** What only the office shows. Its layout loads this, so visitors of the website do not. */
 export const officeIcons = {
+    UserSwitch: UserSwitchIcon,
+    Signature: SignatureIcon,
     Table: TableIcon,
     ThumbsUp: ThumbsUpIcon,
     CalendarPlus: CalendarPlusIcon,

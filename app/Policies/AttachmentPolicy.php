@@ -9,6 +9,7 @@ use App\Models\Asset;
 use App\Models\Attachment;
 use App\Models\Bill;
 use App\Models\Client;
+use App\Models\Contract;
 use App\Models\Document;
 use App\Models\EmployeeFile;
 use App\Models\Expense;
@@ -54,6 +55,7 @@ class AttachmentPolicy
             $parent instanceof PurchaseOrder => PurchaseOrder::visibleTo($user)->whereKey($parent->id)->exists(),
             $parent instanceof GoodsReceipt => PurchaseOrder::visibleTo($user)->whereKey($parent->purchase_order_id)->exists(),
             $parent instanceof LeaveRequest => $parent->user_id === $user->id || $user->can('leave.approve') || $user->can('people.manage'),
+            $parent instanceof Contract => $user->can('contracts.view'),
             $parent instanceof Lead, $parent instanceof Client => $user->can('crm.manage'),
             // Interviewers and assessors may read the CV, not the other papers of a candidate.
             $parent instanceof JobApplication => $user->can('careers.manage')

@@ -25,6 +25,7 @@ use App\Models\User;
 use App\Models\Vacancy;
 use App\Models\Visitor;
 use App\Notifications\OfficeNotification;
+use App\Services\ContractService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
@@ -141,6 +142,7 @@ class SendReminders extends Command
             $offer->user->notify(new OfficeNotification('A job offer ends in 2 days', "{$offer->number}, {$offer->application->name}", "/office/offers/{$offer->id}", mail: true));
         }
 
+        app(ContractService::class)->daily();
         $this->newJobs();
 
         $planned = AssetMaintenance::with('asset:id,tag,name')->where('status', 'planned')->whereDate('planned_on', today())->get();
