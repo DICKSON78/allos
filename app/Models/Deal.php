@@ -62,6 +62,16 @@ class Deal extends Model
         return $this->hasMany(SalesActivity::class);
     }
 
+    public function emails(): HasMany
+    {
+        return $this->hasMany(CrmEmail::class);
+    }
+
+    public function runs(): HasMany
+    {
+        return $this->hasMany(SequenceRun::class);
+    }
+
     public function moves(): HasMany
     {
         return $this->hasMany(DealMove::class);

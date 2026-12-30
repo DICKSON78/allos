@@ -46,6 +46,8 @@ class SalesService
             $locked->contacts()->update(['client_id' => $client->id]);
             $locked->update(['status' => 'converted', 'closed_at' => now(), 'client_id' => $client->id, 'owner_id' => $owner, 'lost_reason' => null, 'lost_note' => null]);
             $locked->record("converted it to {$client->name}");
+            $locked->emails()->update(['client_id' => $client->id, 'contact_id' => $contact->id]);
+            CrmMailService::stopRuns('converted', lead: $locked->id);
 
             if (blank($data['title'] ?? null)) {
                 return $client;
@@ -57,6 +59,7 @@ class SalesService
             ]);
             $deal->tags()->sync($locked->tags->modelKeys());
             $locked->contacts()->update(['deal_id' => $deal->id]);
+            $locked->emails()->update(['deal_id' => $deal->id]);
 
             return $deal;
         });
@@ -121,6 +124,7 @@ class SalesService
 
             $locked->update(['status' => $result, 'closed_at' => now(), 'lost_reason' => $reason, 'lost_note' => $note]);
             $locked->moves()->create(['pipeline_stage_id' => $locked->pipeline_stage_id, 'result' => $result, 'user_id' => auth()->id(), 'moved_at' => now()]);
+            CrmMailService::stopRuns('closed', deal: $locked->id);
             $locked->record($result === 'won' ? 'won the deal' : 'lost the deal: '.str_replace('_', ' ', (string) $reason));
 
             return true;

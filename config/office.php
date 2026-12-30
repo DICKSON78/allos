@@ -123,6 +123,34 @@ return [
         ],
     ],
 
+    'crm' => [
+        // Starting values. Sales > Set up changes them. The password of the mailbox is kept apart, encrypted.
+        'settings' => [
+            'sales_email' => null, 'sales_mailbox_on' => '0', 'sales_mailbox_since' => null, 'sales_imap_host' => null, 'sales_imap_port' => '993', 'sales_imap_username' => null, 'sales_imap_folder' => 'INBOX',
+            // Mail servers of a hosting package stop everything when too much goes out in an hour.
+            'campaign_per_hour' => '100',
+        ],
+        'templates' => [
+            ['name' => 'Thank you for writing to us', 'subject' => 'Your question to {company}', 'body' => "Dear {first_name|Sir or Madam},\n\nThank you for writing to us. I would like to understand what you need, so that we can propose the right thing.\n\nWhen would a call of 15 minutes suit you this week?"],
+            ['name' => 'After a demo', 'subject' => 'Thank you for your time', 'body' => "Dear {first_name|Sir or Madam},\n\nThank you for your time today. As agreed, we will now prepare a proposal for {organization|you}.\n\nIf you think of another question, just answer this email."],
+            ['name' => 'What do you think of our quotation?', 'subject' => 'Our quotation', 'body' => "Dear {first_name|Sir or Madam},\n\nA few days ago we sent you our quotation. Have you had time to look at it?\n\nI am happy to explain any part of it, or to change what does not fit."],
+        ],
+        'scores' => [
+            ['name' => 'Gave a phone number', 'points' => 10, 'rules' => [['field' => 'phone', 'op' => 'filled', 'value' => null]]],
+            ['name' => 'Came through somebody we know', 'points' => 20, 'rules' => [['field' => 'source', 'op' => 'is', 'value' => 'referral']]],
+            ['name' => 'Answered an email', 'points' => 25, 'rules' => [['field' => 'answered', 'op' => 'yes', 'value' => null]]],
+            ['name' => 'Is worth more than TZS 5,000,000', 'points' => 20, 'rules' => [['field' => 'value', 'op' => 'more', 'value' => 5000000]]],
+            ['name' => 'Is with us for more than 60 days', 'points' => -20, 'rules' => [['field' => 'created', 'op' => 'older_than', 'value' => 60]]],
+        ],
+        'sequences' => [
+            ['name' => 'Enquiry from the website', 'auto' => true, 'rules' => [['field' => 'source', 'op' => 'is', 'value' => 'website']], 'steps' => [
+                ['kind' => 'email', 'wait_days' => 0, 'subject' => 'Your question to {company}', 'body' => "Dear {first_name|Sir or Madam},\n\nThank you for writing to us. We have read your message and will call you soon.\n\nIs there a time that suits you best?"],
+                ['kind' => 'call', 'wait_days' => 1, 'subject' => 'Call {name}'],
+                ['kind' => 'email', 'wait_days' => 3, 'subject' => 'Can we still help you?', 'body' => "Dear {first_name|Sir or Madam},\n\nWe have not been able to speak yet. If you still need help, just answer this email and tell us when we may call."],
+            ]],
+        ],
+    ],
+
     // Starting values of the rules for buying. Finance changes them on the page Purchases, Report.
     // Without "quotes_from" there is no smallest number of offers.
     'purchasing' => ['quotes' => '3', 'quotes_from' => null, 'order_terms' => "Please write our order number on the delivery note and on the invoice.\nWe pay for goods that were delivered and accepted."],

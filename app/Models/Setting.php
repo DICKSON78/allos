@@ -51,6 +51,14 @@ class Setting extends Model
         return [...$defaults, ...static::whereIn('key', array_keys($defaults))->pluck('value', 'key')->all()];
     }
 
+    /** @return array<string, string|null> mailbox of sales, and how fast campaigns go out */
+    public static function crm(): array
+    {
+        $defaults = config('office.crm.settings');
+
+        return [...$defaults, ...static::whereIn('key', array_keys($defaults))->pluck('value', 'key')->all()];
+    }
+
     public static function twoFactor(): string
     {
         return static::whereKey('two_factor')->value('value') ?? config('office.two_factor');

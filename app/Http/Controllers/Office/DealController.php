@@ -55,7 +55,8 @@ class DealController extends Controller
         return Inertia::render('office/deals/show', [
             'deal' => $deal, 'cold' => Deal::cold()->whereKey($deal->id)->exists(),
             'stages' => $deal->pipeline->stages->map(self::stage(...)),
-            'contacts' => $deal->contacts()->with('owner:id,name')->orderByRaw('done_at IS NOT NULL')->orderBy('due_at')->orderByDesc('done_at')->get(),
+            ...CrmEmailController::panel($deal),
+            'contacts' => $deal->contacts()->whereNull('crm_email_id')->with('owner:id,name')->orderByRaw('done_at IS NOT NULL')->orderBy('due_at')->orderByDesc('done_at')->get(),
             'quotations' => $deal->quotations()->latest('id')->get()->map(fn ($q) => [...$q->only('id', 'number', 'title', 'currency', 'total'), 'issued_on' => $q->issued_on->toDateString(), 'display_status' => $q->displayStatus()]),
             'activities' => $deal->activities()->with('user:id,name')->latest('id')->limit(100)->get(),
             'types' => SalesActivity::TYPES, ...$this->choices(),

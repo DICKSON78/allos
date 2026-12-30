@@ -36,6 +36,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Strangers do not learn from an office address where the sign-in page is.
         $middleware->redirectGuestsTo(fn (Request $request) => LoginGuard::knows($request) ? route('login') : abort(404));
+        // Mail programs post here themselves when somebody presses their own button to unsubscribe.
+        $middleware->preventRequestForgery(except: ['unsubscribe/*']);
         $middleware->append(SecurityHeaders::class);
         $middleware->web(append: [
             HandleInertiaRequests::class,

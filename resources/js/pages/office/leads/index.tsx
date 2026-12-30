@@ -144,6 +144,7 @@ export default function Leads(props: Props) {
                         { label: 'Source', cell: (l) => label(l.source) },
                         { label: 'Responsible', cell: (l) => l.owner?.name ?? '–' },
                         { label: 'Tags', cell: (l) => <span className="flex max-w-52 flex-wrap gap-1">{l.tags.map((x) => <TagChip key={x.id} tag={x} />)}</span> },
+                        { label: 'Score', className: 'tabular-nums', cell: (l) => l.score || '–' },
                         { label: 'Next step', cell: (l) => <NextStep lead={l} /> },
                         { label: 'Value', className: 'text-right tabular-nums whitespace-nowrap', cell: (l) => (l.value ? tzs(l.value) : '–') },
                         { label: 'Status', cell: (l) => <Status value={l.status} /> },
@@ -223,6 +224,7 @@ function Card({ lead: l }: { lead: Lead }) {
                     </span>
                 )}
                 {l.lost_reason && <span>{label(l.lost_reason)}</span>}
+                {l.score !== 0 && !l.closed_at && <span className="inline-flex items-center gap-1 tabular-nums" title={t('Score')}><Icon name="Star" /> {l.score}</span>}
                 {l.value > 0 && <span className="tabular-nums">{tzs(l.value)}</span>}
                 {l.owner && (
                     <span className="ml-auto">

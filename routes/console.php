@@ -17,6 +17,9 @@ Schedule::command('office:remind meetings')->everyMinute()->withoutOverlapping()
 Schedule::command('office:chat')->everyMinute()->withoutOverlapping();
 Schedule::command('office:support')->everyMinute()->withoutOverlapping(10);
 Schedule::command('office:support --mailbox')->everyMinute()->withoutOverlapping(10)->runInBackground();
+Schedule::command('office:crm')->everyMinute()->withoutOverlapping(15)->runInBackground();
+Schedule::command('office:crm --mailbox')->everyMinute()->withoutOverlapping(10)->runInBackground();
+Schedule::command('office:crm --score')->dailyAt('05:00');
 Schedule::command('office:remind daily')->weekdays()->at('08:00');
 Schedule::command('office:repeat')->dailyAt('06:00')->withoutOverlapping();
 // Looks every half hour, so a computer that was off at night makes its backup in the morning.

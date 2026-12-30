@@ -19,7 +19,7 @@ class Lead extends Model
     /** Those somebody can choose. Converting and losing need more than a status. */
     public const OPEN = ['new', 'contacted', 'qualified'];
 
-    public const SOURCES = ['website', 'referral', 'social', 'event', 'call', 'tender', 'manual'];
+    public const SOURCES = ['website', 'email', 'referral', 'social', 'event', 'call', 'tender', 'manual'];
 
     public const LOST_REASONS = ['price', 'competitor', 'no_budget', 'no_answer', 'timing', 'not_a_fit', 'other'];
 
@@ -46,6 +46,16 @@ class Lead extends Model
     public function deals(): HasMany
     {
         return $this->hasMany(Deal::class);
+    }
+
+    public function emails(): HasMany
+    {
+        return $this->hasMany(CrmEmail::class);
+    }
+
+    public function runs(): HasMany
+    {
+        return $this->hasMany(SequenceRun::class);
     }
 
     public function scopeOpen(Builder $query): void

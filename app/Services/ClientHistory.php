@@ -2,8 +2,10 @@
 
 namespace App\Services;
 
+use App\Models\CampaignRecipient;
 use App\Models\Client;
 use App\Models\Contract;
+use App\Models\CrmEmail;
 use App\Models\Deal;
 use App\Models\DealMove;
 use App\Models\Invoice;
@@ -16,11 +18,12 @@ use App\Models\User;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 /** Everything that ever happened with a client, from every part of the office, newest first. */
 class ClientHistory
 {
-    public const KINDS = ['contact', 'deal', 'quotation', 'contract', 'invoice', 'project', 'ticket'];
+    public const KINDS = ['contact', 'deal', 'quotation', 'contract', 'invoice', 'project', 'ticket', 'email'];
 
     private const SIZE = 30;
 
@@ -51,7 +54,7 @@ class ClientHistory
 
     private function contact(Client $client, User $user, ?CarbonImmutable $before): Collection
     {
-        return $this->some(SalesActivity::with('owner:id,name', 'deal:id,title')->where('client_id', $client->id)->whereNotNull('done_at'), 'done_at', $before)
+        return $this->some(SalesActivity::with('owner:id,name', 'deal:id,title')->where('client_id', $client->id)->whereNull('crm_email_id')->whereNotNull('done_at'), 'done_at', $before)
             ->map(fn ($a) => $this->item('contact', $a->done_at, $a->subject, $a->notes, $a->deal?->url(), $a->owner?->name, $a->type));
     }
 
@@ -106,6 +109,15 @@ class ClientHistory
 
         return $this->some($mine(), 'created_at', $before)->map(fn ($t) => $this->item('ticket', $t->created_at, "Ticket {$t->number}: {$t->subject}", null, $t->url(), $t->name))
             ->concat($this->some($mine()->whereNotNull('resolved_at'), 'resolved_at', $before)->map(fn ($t) => $this->item('ticket', $t->resolved_at, "Ticket {$t->number} solved", $t->rating ? "{$t->rating} of 5 stars" : null, $t->url(), null, 'won')));
+    }
+
+    private function email(Client $client, User $user, ?CarbonImmutable $before): Collection
+    {
+        $mails = $this->some(CrmEmail::with('user:id,name')->where('client_id', $client->id)->whereIn('status', ['sent', 'received']), 'created_at', $before)
+            ->map(fn ($m) => $this->item('email', $m->created_at, ($m->from_client ? 'Email from ' : 'Email to ')."{$m->name}: {$m->subject}", Str::limit($m->body, 300), $m->url(), $m->from_client ? null : $m->user?->name));
+
+        return $mails->concat($this->some(CampaignRecipient::with('campaign:id,name')->where('client_id', $client->id)->where('status', 'sent'), 'sent_at', $before)
+            ->map(fn ($r) => $this->item('email', $r->sent_at, "Campaign: {$r->campaign->name}", $r->clicked_at ? "{$r->name} opened a link" : "To {$r->name}", $r->campaign->url())));
     }
 
     private function some(mixed $query, string $column, ?CarbonImmutable $before): Collection

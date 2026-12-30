@@ -12,6 +12,8 @@ use App\Models\PriceItem;
 use App\Models\SalesActivity;
 use App\Models\User;
 use App\Notifications\OfficeNotification;
+use App\Services\AutomationService;
+use App\Services\CrmMailService;
 use App\Services\SalesService;
 use App\Support\Csv;
 use App\Support\Segments;
@@ -48,7 +50,8 @@ class LeadController extends Controller
 
         return Inertia::render('office/leads/show', [
             'lead' => $lead->load('owner:id,name', 'client:id,name', 'tags:id,name,color', 'attachments.user:id,name'),
-            'contacts' => $lead->contacts()->with('owner:id,name')->orderByRaw('done_at IS NOT NULL')->orderBy('due_at')->orderByDesc('done_at')->get(),
+            ...CrmEmailController::panel($lead),
+            'contacts' => $lead->contacts()->whereNull('crm_email_id')->with('owner:id,name')->orderByRaw('done_at IS NOT NULL')->orderBy('due_at')->orderByDesc('done_at')->get(),
             'deals' => $lead->deals()->with('stage:id,name')->latest('id')->get(['id', 'title', 'status', 'currency', 'value', 'pipeline_stage_id']),
             'activities' => $lead->activities()->with('user:id,name')->latest('id')->limit(100)->get(),
             'similar' => [
@@ -70,6 +73,7 @@ class LeadController extends Controller
             return $lead;
         });
         $this->tellOwner($lead, null, $request->user());
+        app(AutomationService::class)->arrived($lead);
 
         return $this->done('Lead added.', "/office/leads/{$lead->id}");
     }
@@ -92,6 +96,7 @@ class LeadController extends Controller
             $this->setStatus($lead, $status);
         });
         $this->tellOwner($lead, $before, $request->user());
+        app(AutomationService::class)->score($lead);
 
         return $this->done('Lead updated.');
     }
@@ -104,6 +109,7 @@ class LeadController extends Controller
 
         DB::transaction(function () use ($lead) {
             AttachmentController::purge($lead);
+            $lead->emails()->get()->each(AttachmentController::purge(...));
             $lead->activities()->delete();
             $lead->delete();
         });
@@ -195,6 +201,9 @@ class LeadController extends Controller
 
         DB::transaction(fn () => array_map(fn ($l) => Lead::create($l)->record('imported the lead'), $leads));
 
+        // Points yes, but no automatic emails to a list.
+        app(AutomationService::class)->score();
+
         return $this->done(count($leads).' leads imported.');
     }
 
@@ -206,6 +215,7 @@ class LeadController extends Controller
 
         $lead->update(['status' => $status, 'closed_at' => $status === 'lost' ? now() : null, ...($status === 'lost' ? [] : ['lost_reason' => null, 'lost_note' => null])]);
         $lead->record("moved it to {$status}");
+        $status === 'lost' && CrmMailService::stopRuns('lost', lead: $lead->id);
     }
 
     private function tellOwner(Lead $lead, ?int $before, User $by): void

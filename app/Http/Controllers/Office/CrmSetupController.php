@@ -6,16 +6,21 @@ use App\Http\Controllers\Controller;
 use App\Models\CustomField;
 use App\Models\Pipeline;
 use App\Models\PipelineStage;
+use App\Models\Setting;
 use App\Models\Tag;
+use App\Services\SalesMailbox;
 use App\Support\Segments;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 /** Pipelines with their stages, fields of our own, and tags. */
 class CrmSetupController extends Controller
@@ -26,6 +31,7 @@ class CrmSetupController extends Controller
             'pipelines' => Pipeline::with(['stages' => fn ($q) => $q->withCount('deals')])->withCount('deals')->orderByDesc('active')->orderBy('position')->orderBy('id')->get(),
             'fields' => CustomField::orderBy('position')->orderBy('id')->get()->groupBy('on'), 'types' => CustomField::TYPES,
             'tags' => Tag::orderBy('name')->get(['id', 'name', 'color'])->map(fn ($t) => [...$t->toArray(), 'used' => DB::table('taggables')->where('tag_id', $t->id)->count()]), 'colors' => Tag::COLORS,
+            'settings' => Setting::crm(), 'hasPassword' => Setting::secret('sales_imap_password') !== null, 'mailbox' => Cache::get('crm.mailbox'), 'canMail' => Setting::canSendMail(),
         ]);
     }
 
@@ -196,5 +202,53 @@ class CrmSetupController extends Controller
         $options = array_values(array_unique(array_filter(array_map(fn ($o) => mb_substr(trim($o), 0, 100), preg_split('/\r?\n/', $data['options'] ?? '') ?: []))));
 
         return ['label' => $data['label'], 'required' => $data['required'] ?? false, 'options' => $type === 'choice' ? $options : null];
+    }
+
+    public function saveMail(Request $request): RedirectResponse
+    {
+        $on = $request->boolean('sales_mailbox_on');
+        $data = $request->validate([
+            'campaign_per_hour' => ['required', 'integer', 'between:10,5000'], 'sales_mailbox_on' => ['boolean'], 'sales_email' => ['nullable', Rule::requiredIf($on), 'email', 'max:255'],
+            'sales_imap_host' => ['nullable', Rule::requiredIf($on), 'string', 'max:255', 'regex:/^[a-z0-9.-]+$/i'], 'sales_imap_port' => ['required', Rule::in([993, 143])], 'sales_imap_username' => ['nullable', Rule::requiredIf($on), 'string', 'max:255'],
+            'sales_imap_password' => ['nullable', 'string', 'max:255'], 'sales_imap_folder' => ['required', 'string', 'max:255'],
+        ], ['sales_imap_port.in' => 'Use 993, or 143 with STARTTLS.']);
+
+        // Two readers of one mailbox would take emails away from each other.
+        if ($on && Setting::support()['mailbox_on'] === '1' && Str::lower((string) $data['sales_imap_username']) === Str::lower((string) Setting::support()['imap_username'])) {
+            throw ValidationException::withMessages(['sales_imap_username' => 'Support reads this mailbox already, and brings answers to sales here. Use another mailbox, or leave this off.']);
+        }
+
+        // An empty password field means "keep the one that is saved".
+        if (filled($data['sales_imap_password'] ?? null)) {
+            $data['sales_imap_password'] = Crypt::encryptString($data['sales_imap_password']);
+        } else {
+            unset($data['sales_imap_password']);
+
+            if ($on && Setting::secret('sales_imap_password') === null) {
+                throw ValidationException::withMessages(['sales_imap_password' => 'Enter the password of the mailbox.']);
+            }
+        }
+
+        // Old emails that nobody opened are no leads of today.
+        $since = $on && Setting::crm()['sales_mailbox_on'] !== '1' ? ['sales_mailbox_since' => today()->toDateString()] : [];
+        Setting::put([...$data, 'sales_mailbox_on' => $on ? '1' : '0', ...$since]);
+        Cache::forget('crm.mailbox');
+
+        return $this->done('Saved.');
+    }
+
+    public function testMail(SalesMailbox $mailbox): RedirectResponse
+    {
+        if (! Setting::crm()['sales_imap_host']) {
+            throw ValidationException::withMessages(['mailbox' => 'Save the mailbox first.']);
+        }
+
+        try {
+            $count = $mailbox->test();
+        } catch (Throwable $e) {
+            throw ValidationException::withMessages(['mailbox' => 'The mailbox did not open: '.Str::limit($e->getPrevious()?->getMessage() ?: $e->getMessage(), 300)]);
+        }
+
+        return $this->done("It works. There are {$count} emails in the mailbox.");
     }
 }

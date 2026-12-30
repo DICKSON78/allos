@@ -45,6 +45,11 @@ class Client extends Model
         return $this->hasMany(Lead::class);
     }
 
+    public function emails(): HasMany
+    {
+        return $this->hasMany(CrmEmail::class);
+    }
+
     public function deals(): HasMany
     {
         return $this->hasMany(Deal::class);

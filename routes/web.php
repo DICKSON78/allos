@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Applicant\ApplicationController;
 use App\Http\Controllers\Site\ContractController;
+use App\Http\Controllers\Site\MailingController;
 use App\Http\Controllers\Site\OfferController;
 use App\Http\Controllers\Site\QuotationController;
 use App\Http\Controllers\Site\SiteController;
@@ -58,6 +59,14 @@ Route::controller(SupportController::class)->group(function () {
         Route::post('solved', 'solved')->middleware('throttle:10,1,write');
         Route::post('rating', 'rate')->middleware('throttle:10,1,write');
     });
+});
+
+// The links in mailings: to stop them, and to the page that was asked for.
+Route::controller(MailingController::class)->middleware('throttle:60,1,mailing')->group(function () {
+    Route::get('unsubscribe/{token}', 'show');
+    Route::post('unsubscribe/{token}', 'out');
+    Route::post('subscribe-again/{token}', 'again');
+    Route::get('c/{token}/{link}', 'open')->whereNumber('link');
 });
 
 Route::get('verify/{code}', VerifyController::class)->middleware('throttle:60,1');

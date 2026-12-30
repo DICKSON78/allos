@@ -62,6 +62,8 @@ class ClientController extends Controller
         return Inertia::render('office/clients/show', [
             'client' => $client->load(['owner:id,name', 'tags:id,name,color', 'contacts' => fn ($q) => $q->orderByDesc('is_primary')->orderBy('name'), 'attachments.user:id,name', 'projects' => fn ($q) => $q->visibleTo($request->user())]),
             'canDelete' => ! $this->isUsed($client),
+            ...CrmEmailController::panel($client),
+            'lastContact' => $client->salesActivities()->max('done_at'),
             'planned' => $client->salesActivities()->with('owner:id,name', 'deal:id,title')->whereNull('done_at')->orderBy('due_at')->limit(50)->get(),
             'history' => $history->of($client, $request->user()), 'kinds' => $history->allowed($request->user()),
             'deals' => $client->deals()->with('stage:id,name,chance', 'owner:id,name')->orderByRaw("deals.status = 'open' desc")->latest('id')->get(['id', 'title', 'status', 'currency', 'value', 'pipeline_stage_id', 'owner_id', 'expected_on', 'closed_at']),
@@ -94,6 +96,7 @@ class ClientController extends Controller
         abort_if($this->isUsed($client), 422, 'A client with deals, projects, contracts, tickets, quotations or invoices cannot be deleted.');
         DB::transaction(function () use ($client) {
             AttachmentController::purge($client);
+            $client->emails()->get()->each(AttachmentController::purge(...));
             $client->activities()->delete();
             $client->delete();
         });

@@ -1,15 +1,17 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/components/icon';
 import type { FieldDef, FormValues } from '@/components/office/form';
+import { RuleRows, freshRule, sayRule } from '@/components/office/rules';
+import type { Field, Rule } from '@/components/office/rules';
 import { ActionButton, DataTable, Empty, Modal, Status, showErrors } from '@/components/office/ui';
 import { api } from '@/lib/api';
 import { currencyDecimals, formatDate, formatDateTime, formatMoney } from '@/lib/format';
 import { label, t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import type { Option, Person } from '@/types/office';
+import type { Person } from '@/types/office';
 
 /** 12,500,000 -> "TZS 12.5M", so it fits a tile. */
 export const shortMoney = (n: number, currency: string) => {
@@ -127,16 +129,7 @@ export function Tags({ on, id, tags }: { on: 'lead' | 'client' | 'deal'; id: num
 
 // Segments
 
-type Rule = { field: string; op: string; value: string | number | null };
-type Field = { key: string; label: string; type: string; ops: string[]; options?: Option[] };
 export type SegmentBar = { on: string; fields: Field[]; saved: { id: number; name: string; rules: Rule[]; match: string; user_id: number | null }[]; rules: Rule[]; match: string; segment: number | null };
-
-const words: Record<string, string> = {
-    contains: 'contains', contains_not: 'does not contain', is: 'is', is_not: 'is not', empty: 'is empty', filled: 'is filled in', more: 'more than', less: 'less than',
-    older_than: 'more days ago than', within: 'in the last days', next: 'in the next days', before: 'before', after: 'after', yes: 'yes', no: 'no',
-};
-const alone = ['empty', 'filled', 'yes', 'no'];
-const days = ['older_than', 'within', 'next'];
 
 /** Chooses a saved segment, or asks a new question about the list below. */
 export function Segments({ bar, url, keep = {} }: { bar: SegmentBar; url: string; keep?: Record<string, string | number | null | undefined> }) {
@@ -146,12 +139,6 @@ export function Segments({ bar, url, keep = {} }: { bar: SegmentBar; url: string
         router.get(url, Object.fromEntries(Object.entries({ ...keep, ...query }).filter(([, v]) => v !== null && v !== undefined && v !== '')) as Record<string, string>, { preserveState: true, preserveScroll: true });
     const current = bar.saved.find((s) => s.id === bar.segment);
     const mine = current && (current.user_id ? current.user_id === user.id : can.includes('crm.admin'));
-    const say = (r: Rule) => {
-        const f = bar.fields.find((x) => x.key === r.field);
-        const value = f?.options?.find((o) => String(o.id) === String(r.value))?.name ?? r.value;
-
-        return f ? [t(f.label), t(words[r.op]), value].filter((x) => x !== null).join(' ') : t('A field that is gone');
-    };
 
     return (
         <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -167,7 +154,7 @@ export function Segments({ bar, url, keep = {} }: { bar: SegmentBar; url: string
             {bar.rules.map((r, i) => (
                 <span key={i} className="inline-flex items-center gap-1.5 text-xs">
                     {i > 0 && <span className="text-(--o-muted)">{t(bar.match === 'any' ? 'or' : 'and')}</span>}
-                    <span className="rounded-full bg-(--o-tint) px-3 py-1 font-medium text-(--o-primary-dark)">{say(r)}</span>
+                    <span className="rounded-full bg-(--o-tint) px-3 py-1 font-medium text-(--o-primary-dark)">{sayRule(r, bar.fields)}</span>
                 </span>
             ))}
             {bar.rules.length > 0 && (
@@ -182,61 +169,17 @@ export function Segments({ bar, url, keep = {} }: { bar: SegmentBar; url: string
 }
 
 function RuleForm({ bar, current, share, onShow, onSaved }: { bar: SegmentBar; current?: SegmentBar['saved'][number]; share: boolean; onShow: (rules: Rule[], match: string) => void; onSaved: () => void }) {
-    const fresh = (field = bar.fields[0]): Rule => ({ field: field.key, op: field.ops[0], value: field.options?.[0]?.id ?? '' });
-    const [rules, setRules] = useState<Rule[]>(bar.rules.length ? bar.rules : [fresh()]);
+    const [rules, setRules] = useState<Rule[]>(bar.rules.length ? bar.rules : [freshRule(bar.fields[0])]);
     const [match, setMatch] = useState(bar.match);
     const [name, setName] = useState(current?.name ?? '');
     const [shared, setShared] = useState(current ? current.user_id === null : false);
     const [error, setError] = useState('');
-    const id = useId();
-    const change = (i: number, part: Partial<Rule>) => setRules(rules.map((r, n) => (n === i ? { ...r, ...part } : r)));
     const save = (over: boolean) =>
         router[over ? 'put' : 'post'](over ? `/office/crm/segments/${current!.id}` : '/office/crm/segments', { on: bar.on, name, match, shared, rules }, { onError: (e) => setError(Object.values(e)[0]), onSuccess: onSaved });
 
     return (
         <form onSubmit={(e) => { e.preventDefault(); onShow(rules, match); }}>
-            <div className="space-y-3">
-                {rules.map((r, i) => {
-                    const f = bar.fields.find((x) => x.key === r.field) ?? bar.fields[0];
-
-                    return (
-                        <div key={i} className="flex flex-wrap items-center gap-2">
-                            <select className="form-select min-w-40 flex-1" aria-label={t('Field')} value={f.key} onChange={(e) => change(i, fresh(bar.fields.find((x) => x.key === e.target.value)))}>
-                                {bar.fields.map((x) => <option key={x.key} value={x.key}>{t(x.label)}</option>)}
-                            </select>
-                            <select className="form-select min-w-36 flex-1" aria-label={t('Question')} value={r.op} onChange={(e) => change(i, { op: e.target.value, value: f.options ? r.value : '' })}>
-                                {f.ops.map((o) => <option key={o} value={o}>{t(words[o])}</option>)}
-                            </select>
-                            {alone.includes(r.op) ? <span className="hidden min-w-36 flex-1 sm:block" /> : f.options ? (
-                                <select className="form-select min-w-36 flex-1" aria-label={t('Answer')} value={r.value ?? ''} onChange={(e) => change(i, { value: e.target.value })}>
-                                    {f.options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-                                </select>
-                            ) : (
-                                <input
-                                    className="form-input min-w-36 flex-1"
-                                    aria-label={t('Answer')}
-                                    required
-                                    type={days.includes(r.op) || f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text'}
-                                    step={days.includes(r.op) ? 1 : 'any'}
-                                    min={days.includes(r.op) ? 0 : undefined}
-                                    placeholder={days.includes(r.op) ? t('Days') : undefined}
-                                    value={r.value ?? ''}
-                                    onChange={(e) => change(i, { value: e.target.value })}
-                                />
-                            )}
-                            <button type="button" className="btn-outline btn-xs" aria-label={t('Remove this condition')} onClick={() => setRules(rules.filter((_, n) => n !== i))}><Icon name="X" size={14} /></button>
-                        </div>
-                    );
-                })}
-            </div>
-            <div className="mt-3 flex flex-wrap items-center gap-4">
-                <button type="button" className="btn-outline btn-xs" disabled={rules.length >= 20} onClick={() => setRules([...rules, fresh()])}><Icon name="Plus" size={14} /> {t('Another condition')}</button>
-                {rules.length > 1 && ['all', 'any'].map((m) => (
-                    <label key={m} className="inline-flex items-center gap-2 text-sm">
-                        <input type="radio" name={`${id}m`} className="accent-(--o-primary)" checked={match === m} onChange={() => setMatch(m)} /> {t(m === 'all' ? 'All have to fit' : 'One is enough')}
-                    </label>
-                ))}
-            </div>
+            <RuleRows fields={bar.fields} rules={rules} match={match} onChange={(r, m) => { setRules(r); setMatch(m); }} />
             <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-(--o-border) pt-4">
                 <input className="form-input max-w-60" placeholder={t('Name, to keep it as a segment')} aria-label={t('Name of the segment')} maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
                 {share && <label className="inline-flex items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-(--o-primary)" checked={shared} onChange={(e) => setShared(e.target.checked)} /> {t('For everybody')}</label>}

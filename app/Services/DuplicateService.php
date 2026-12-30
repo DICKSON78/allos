@@ -16,9 +16,9 @@ use Illuminate\Support\Str;
 class DuplicateService
 {
     /** Every table that belongs to a client. A test compares this with the database. */
-    public const CLIENT_TABLES = ['contacts', 'contracts', 'deals', 'invoices', 'leads', 'projects', 'quotations', 'recurring_invoices', 'sales_activities', 'tickets'];
+    public const CLIENT_TABLES = ['campaign_recipients', 'contacts', 'contracts', 'crm_emails', 'deals', 'invoices', 'leads', 'projects', 'quotations', 'recurring_invoices', 'sales_activities', 'tickets'];
 
-    public const LEAD_TABLES = ['deals', 'sales_activities'];
+    public const LEAD_TABLES = ['campaign_recipients', 'crm_emails', 'deals', 'sales_activities', 'sequence_runs'];
 
     /** @return list<array{why: string, ids: list<int>}> */
     public function find(string $on): array
@@ -101,7 +101,7 @@ class DuplicateService
 
         foreach ($gone->contacts()->get() as $c) {
             if ($c->email && ($same = $known[Str::lower($c->email)] ?? null)) {
-                foreach (['tickets', 'deals'] as $table) {
+                foreach (['tickets', 'deals', 'crm_emails', 'sequence_runs', 'campaign_recipients'] as $table) {
                     DB::table($table)->where('contact_id', $c->id)->update(['contact_id' => $same->id]);
                 }
 

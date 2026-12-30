@@ -21,6 +21,7 @@ export default function Quotations({ quotations, statuses, status, search }: Pro
     return (
         <>
             <PageHeader title={t('Quotations')} subtitle={t('Offers to leads and clients, which they can accept online')} icon="FileText">
+                <Link href="/office/price-list" className="btn-outline"><Icon name="Tag" size={16} /> {t('Price list')}</Link>
                 <Link href="/office/quotations/create" className="btn-primary">
                     <Icon name="Plus" size={16} /> {t('New quotation')}
                 </Link>

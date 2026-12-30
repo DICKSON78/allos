@@ -22,10 +22,10 @@ export const SalesNav = () => (
             { path: '/office/clients', label: 'Clients', icon: 'Handshake', also: ['/office/clients/'] },
             { path: '/office/contacts', label: 'Contacts', icon: 'AddressBook' },
             { path: '/office/follow-ups', label: 'Follow-ups', icon: 'Phone' },
-            { path: '/office/quotations', label: 'Quotations', icon: 'FileText', also: ['/office/quotations/'] },
-            { path: '/office/price-list', label: 'Price list', icon: 'Tag' },
+            { path: '/office/crm/emails', label: 'Emails', icon: 'EnvelopeSimple', also: ['/office/crm/emails', '/office/crm/campaigns', '/office/crm/templates'] },
+            { path: '/office/quotations', label: 'Quotations', icon: 'FileText', also: ['/office/quotations/', '/office/price-list'] },
             { path: '/office/sales-report', label: 'Report', icon: 'ChartLineUp' },
-            { path: '/office/crm/setup', label: 'Set up', icon: 'GearSix', can: 'crm.admin', also: ['/office/crm/duplicates'] },
+            { path: '/office/crm/setup', label: 'Set up', icon: 'GearSix', can: 'crm.admin', also: ['/office/crm/duplicates', '/office/crm/automation'] },
         ]}
     />
 );
@@ -50,6 +50,7 @@ export type Lead = {
     value: number;
     expected_on: string | null;
     lost_reason: string | null;
+    score: number;
     lost_note: string | null;
     custom: Custom;
     tags: Tag[];

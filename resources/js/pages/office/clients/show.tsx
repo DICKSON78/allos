@@ -11,6 +11,8 @@ import { FilesPanel } from '@/components/office/files-panel';
 import { Facts } from '@/components/office/finance';
 import { FormDialog } from '@/components/office/form';
 import type { FieldDef } from '@/components/office/form';
+import { EmailsPanel } from '@/components/office/mail';
+import type { MailPanel } from '@/components/office/mail';
 import {
     ContactButtons,
     ContactList,
@@ -63,6 +65,8 @@ type Props = {
     };
     canDelete: boolean;
     planned: Contact[];
+    lastContact: string | null;
+    mail: MailPanel;
     history: HistoryPage;
     kinds: string[];
     deals: DealRow[];
@@ -121,7 +125,7 @@ export default function ClientPage(props: Props) {
             <div className="mb-5 grid grid-cols-2 gap-4 xl:grid-cols-4">
                 <StatTile name={t('Open deals')} value={open.length ? sums(open) || open.length : '–'} icon="Target" />
                 <StatTile name={t('Won so far')} value={sums(deals.filter((d) => d.status === 'won')) || '–'} icon="CheckCircle" />
-                <StatTile name={t('Last contact')} value={formatDate(history.items.find((i) => i.kind === 'contact')?.at)} icon="Phone" />
+                <StatTile name={t('Last contact')} value={formatDate(props.lastContact)} icon="Phone" />
                 <StatTile name={t('Client since')} value={formatDate(client.created_at)} icon="CalendarBlank" />
             </div>
             <div className="grid items-start gap-5 xl:grid-cols-[1fr_420px]">
@@ -130,6 +134,7 @@ export default function ClientPage(props: Props) {
                         {planned.length === 0 && <Empty icon="CalendarCheck" message={t('Nothing planned. Plan the next step.')} />}
                         <ContactList contacts={planned} types={types} users={users} />
                     </Panel>
+                    <EmailsPanel mail={props.mail} on="client" id={client.id} />
                     <DealTable deals={deals} empty={t('No deals yet.')} />
                     <Panel title={t('Everything that happened')} icon="Clock">
                         <History first={history} kinds={kinds} url={`/office/clients/${client.id}/history`} />

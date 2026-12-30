@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Models\Vacancy;
 use App\Notifications\LeadNotification;
 use App\Notifications\OfficeNotification;
+use App\Services\AutomationService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -113,8 +114,10 @@ class SiteController extends Controller
         // "website" is hidden from people; only bots fill it in. They get the same answer.
         if (! $request->filled('website')) {
             $lead = Lead::create([...$data, 'source' => 'website', 'status' => 'new']);
+            app(AutomationService::class)->arrived($lead);
             $note = new OfficeNotification('New website enquiry', $lead->name.($lead->organization ? " ({$lead->organization})" : ''), "/office/leads/{$lead->id}");
-            Notification::send(User::active()->permission('crm.manage')->get(), $note);
+            // Whoever got it was told already.
+            $lead->owner_id || Notification::send(User::active()->permission('crm.manage')->get(), $note);
             Notification::route('mail', Setting::company()['leads_email'])->notify(new LeadNotification($lead));
         }
 

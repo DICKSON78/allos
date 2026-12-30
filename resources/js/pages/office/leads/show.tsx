@@ -8,6 +8,8 @@ import { DealTable, Tags, customFacts, typed } from '@/components/office/crm';
 import type { DealRow } from '@/components/office/crm';
 import { FormDialog, FormFields } from '@/components/office/form';
 import type { FieldDef, FormValues } from '@/components/office/form';
+import { EmailsPanel } from '@/components/office/mail';
+import type { MailPanel } from '@/components/office/mail';
 import { ContactButtons, ContactList, LostDialog, SalesNav, leadFields, leadValues } from '@/components/office/sales';
 import type { Contact, Lead, LeadChoices } from '@/components/office/sales';
 import { ActionButton, Empty, Modal, PageHeader, Panel, Status, showErrors } from '@/components/office/ui';
@@ -25,6 +27,7 @@ type Props = LeadChoices & {
     currencies: string[];
     activities: OfficeActivity[];
     similar: { leads: { id: number; name: string; organization: string | null; status: string }[]; clients: Person[] };
+    mail: MailPanel;
     types: string[];
 };
 
@@ -42,6 +45,7 @@ export default function LeadPage(props: Props) {
         ['Email', <a key="e" href={`mailto:${lead.email}`} className="break-all text-(--o-primary-dark) hover:underline">{lead.email}</a>],
         ['Phone', lead.phone ? <a key="p" href={`tel:${lead.phone.replaceAll(' ', '')}`} className="text-(--o-primary-dark) hover:underline">{lead.phone}</a> : '–'],
         ['Interested in', lead.service ?? '–'],
+        ['Score', lead.score],
         ['Source', label(lead.source)],
         ['Responsible', lead.owner?.name ?? t('Nobody yet')],
         ['Expected value', lead.value ? formatMoney(lead.value, 'TZS') : '–'],
@@ -142,6 +146,7 @@ export default function LeadPage(props: Props) {
                         {contacts.length === 0 && <Empty icon="Phone" message={t('No contact yet. Plan the first call.')} />}
                         <ContactList contacts={contacts} types={types} users={users} />
                     </Panel>
+                    <EmailsPanel mail={props.mail} on="lead" id={lead.id} />
                     {deals.length > 0 && <DealTable deals={deals} empty="" />}
                     <Panel title={t('History')} icon="Clock">
                         <ActivityList items={activities} />

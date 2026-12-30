@@ -10,10 +10,12 @@ use App\Http\Controllers\Office\AssetController;
 use App\Http\Controllers\Office\AttachmentController;
 use App\Http\Controllers\Office\AttendanceController;
 use App\Http\Controllers\Office\AuditController;
+use App\Http\Controllers\Office\AutomationController;
 use App\Http\Controllers\Office\BillController;
 use App\Http\Controllers\Office\BudgetController;
 use App\Http\Controllers\Office\CalendarController;
 use App\Http\Controllers\Office\CallController;
+use App\Http\Controllers\Office\CampaignController;
 use App\Http\Controllers\Office\CandidateController;
 use App\Http\Controllers\Office\ChatController;
 use App\Http\Controllers\Office\ChatDeskController;
@@ -21,6 +23,7 @@ use App\Http\Controllers\Office\ClientController;
 use App\Http\Controllers\Office\ContractController;
 use App\Http\Controllers\Office\CreditNoteController;
 use App\Http\Controllers\Office\CrmController;
+use App\Http\Controllers\Office\CrmEmailController;
 use App\Http\Controllers\Office\CrmSetupController;
 use App\Http\Controllers\Office\DashboardController;
 use App\Http\Controllers\Office\DealController;
@@ -554,6 +557,58 @@ Route::middleware('can:crm.manage')->group(function () {
             Route::post('crm/duplicates/different', 'different');
         });
     });
+    Route::controller(CrmEmailController::class)->group(function () {
+        Route::get('crm/emails', 'index');
+        Route::get('crm/emails/{email}', 'show')->whereNumber('email');
+        Route::post('crm/emails/write/{on}/{id}', 'write')->whereNumber('id')->middleware('throttle:30,1,crm-mail');
+        Route::post('crm/emails/{email}/answer', 'answer')->whereNumber('email')->middleware('throttle:30,1,crm-mail');
+        Route::post('crm/emails/{email}/again', 'again')->whereNumber('email')->middleware('throttle:30,1,crm-mail');
+        Route::post('crm/emails/{email}/unread', 'unread')->whereNumber('email');
+        Route::post('crm/mailings/out', 'out');
+        Route::post('crm/mailings/back', 'back');
+        Route::get('crm/templates', 'templates');
+        Route::post('crm/templates', 'storeTemplate');
+        Route::put('crm/templates/{template}', 'updateTemplate');
+        Route::delete('crm/templates/{template}', 'destroyTemplate');
+    });
+    Route::controller(CampaignController::class)->prefix('crm/campaigns')->group(function () {
+        Route::get('/', 'index');
+        Route::get('create', 'create');
+        Route::post('/', 'store');
+        Route::post('audience', 'audience');
+        Route::get('{campaign}', 'show')->whereNumber('campaign');
+        Route::get('{campaign}/edit', 'edit');
+        Route::put('{campaign}', 'update');
+        Route::delete('{campaign}', 'destroy');
+        Route::post('{campaign}/copy', 'copy');
+        Route::post('{campaign}/test', 'test')->middleware('throttle:10,1,crm-mail');
+        Route::get('{campaign}/export', 'export');
+        // Writing to hundreds of people at once is for those who set up sales.
+        Route::middleware('can:crm.admin')->group(function () {
+            Route::post('{campaign}/start', 'start');
+            Route::post('{campaign}/pause', 'pause');
+            Route::post('{campaign}/resume', 'resume');
+            Route::post('{campaign}/cancel', 'cancel');
+        });
+    });
+    Route::controller(AutomationController::class)->group(function () {
+        Route::post('crm/runs/{on}/{id}', 'start')->whereNumber('id');
+        Route::post('crm/runs/{run}/stop', 'stop')->whereNumber('run');
+        Route::prefix('crm/automation')->middleware('can:crm.admin')->group(function () {
+            Route::get('/', 'index');
+            Route::post('assign', 'storeAssign');
+            Route::put('assign/{rule}', 'updateAssign');
+            Route::delete('assign/{rule}', 'destroyAssign');
+            Route::post('assign/{rule}/up', 'upAssign');
+            Route::post('score', 'storeScore');
+            Route::put('score/{rule}', 'updateScore');
+            Route::delete('score/{rule}', 'destroyScore');
+            Route::post('sequences', 'storeSequence');
+            Route::get('sequences/{sequence}', 'sequence');
+            Route::put('sequences/{sequence}', 'updateSequence');
+            Route::delete('sequences/{sequence}', 'destroySequence');
+        });
+    });
     Route::controller(CrmSetupController::class)->prefix('crm/setup')->middleware('can:crm.admin')->group(function () {
         Route::get('/', 'index');
         Route::post('pipelines', 'storePipeline');
@@ -566,6 +621,10 @@ Route::middleware('can:crm.manage')->group(function () {
         Route::post('fields', 'storeField');
         Route::put('fields/{field}', 'updateField');
         Route::delete('fields/{field}', 'destroyField');
+        Route::middleware('can:settings.manage')->group(function () {
+            Route::put('mail', 'saveMail');
+            Route::post('mail/test', 'testMail');
+        });
         Route::put('tags/{tag}', 'updateTag');
         Route::delete('tags/{tag}', 'destroyTag');
     });

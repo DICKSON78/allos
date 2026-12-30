@@ -237,8 +237,8 @@ class CrmTest extends TestCase
     {
         $tables = fn (string $column) => DB::table('information_schema.columns')->where('table_schema', DB::getDatabaseName())->where('column_name', $column)->pluck('table_name')->map(strval(...))->sort()->values()->all();
         $this->assertSame(DuplicateService::CLIENT_TABLES, $tables('client_id'));
-        $this->assertSame(['deals', 'departments', 'sales_activities'], $tables('lead_id'));
-        $this->assertSame(DuplicateService::LEAD_TABLES, ['deals', 'sales_activities']);
+        // Departments have a lead too, but that is a person of ours.
+        $this->assertSame(DuplicateService::LEAD_TABLES, array_values(array_diff($tables('lead_id'), ['departments'])));
     }
 
     public function test_clients_come_in_and_go_out_as_a_table(): void

@@ -8,6 +8,8 @@ import type { Deal, DealChoices, Stage } from '@/components/office/deal-form';
 import { FilesPanel } from '@/components/office/files-panel';
 import { Facts } from '@/components/office/finance';
 import { FormDialog } from '@/components/office/form';
+import { EmailsPanel } from '@/components/office/mail';
+import type { MailPanel } from '@/components/office/mail';
 import { ContactButtons, ContactList, LostDialog, QuoteTable, SalesNav } from '@/components/office/sales';
 import type { Contact, QuoteSummary } from '@/components/office/sales';
 import { ActionButton, Empty, PageHeader, Panel, Status, showErrors } from '@/components/office/ui';
@@ -24,6 +26,7 @@ type Props = DealChoices & {
     quotations: QuoteSummary[];
     activities: OfficeActivity[];
     types: string[];
+    mail: MailPanel;
 };
 
 const link = 'text-(--o-primary-dark) hover:underline';
@@ -83,6 +86,7 @@ export default function DealPage(props: Props) {
                         {contacts.length === 0 && <Empty icon="Phone" message={t('No contact yet. Plan the next step.')} />}
                         <ContactList contacts={contacts} types={types} users={users} />
                     </Panel>
+                    <EmailsPanel mail={props.mail} on="deal" id={d.id} />
                     <QuoteTable quotations={quotations} />
                     <Panel title={t('History')} icon="Clock"><ActivityList items={activities} /></Panel>
                 </div>
